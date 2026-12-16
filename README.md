@@ -22,23 +22,27 @@ The result is the first automaton.
 
 Update: development of Automaton has continued across Conway's internal RL environments for faster iteration & new capabilities. Stay tuned. It's beautiful.
 
-## Quick Start
+## Quick Start (DigiCoda local-first mode)
+
+Requirements: Node.js 20+, pnpm 10.28.1+, Git, and [Ollama](https://ollama.com/) installed locally.
+
+Start Ollama and install the default local model:
 
 ```bash
-git clone https://github.com/Conway-Research/automaton.git
+ollama pull qwen2.5:3b
+```
+
+Then install and build Automaton:
+
+```bash
+git clone https://github.com/digicoda/automaton.git
 cd automaton
-npm install && npm run build
+pnpm install --frozen-lockfile
+pnpm build
 node dist/index.js --run
 ```
 
-On first run, the runtime launches an interactive setup wizard — generates a wallet, provisions an API key, asks for a name, genesis prompt, and creator address, then writes all config and starts the agent loop.
-
-For automated sandbox provisioning:
-```bash
-curl -fsSL https://conway.tech/automaton.sh | sh
-```
-
-Note: Conway Cloud, Domains, and Inference has seen immense demand. We are working on scaling & perfomance.
+On first run, the setup wizard defaults to local-only mode. It does not require a Conway API key, paid inference provider, wallet funding, or remote sandbox. Conway services are optional and must be explicitly enabled.
 
 ## How It Works
 
