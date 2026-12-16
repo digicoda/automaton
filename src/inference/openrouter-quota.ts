@@ -55,7 +55,6 @@ export class OpenRouterQuotaManager {
 
   reserveRequest(now = new Date()): FreeQuotaStatus {
     const dayKey = now.toISOString().slice(0, 10);
-    const minuteKey = Math.floor(now.getTime() / 60_000).toString();
     const timestamp = now.toISOString();
 
     const reserve = this.db.transaction(() => {
