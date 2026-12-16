@@ -296,7 +296,7 @@ export class ProviderRegistry {
         // Merge custom entries over built-ins instead of replacing the local
         // Ollama provider. A partial config must never remove the free local
         // route and accidentally force a remote provider.
-        const configuredById = new Map(configuredProviders.map((provider) => [provider.id, provider]));
+        const configuredById = new Map<string, ProviderConfig>(configuredProviders.map((provider) => [provider.id, provider] as const));
         const defaultIds = new Set(providers.map((provider) => provider.id));
         providers = providers.map((provider) => configuredById.get(provider.id) ?? provider);
         for (const provider of configuredProviders) {
