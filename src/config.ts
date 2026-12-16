@@ -77,7 +77,8 @@ export function loadConfig(): AutomatonConfig | null {
         typeof raw.sandboxId === "string"
           ? raw.sandboxId.trim()
           : DEFAULT_CONFIG.sandboxId,
-      conwayApiKey: apiKey,
+      conwayApiKey: apiKey || "",
+      localOnly: raw.localOnly !== false,
       inferenceModel: raw.allowPaidInference !== true && raw.inferenceModel === "gpt-5.2"
         ? "qwen2.5:3b"
         : (raw.inferenceModel || DEFAULT_CONFIG.inferenceModel),
@@ -153,7 +154,8 @@ export function createConfig(params: {
     sandboxId: normalizedSandboxId,
     conwayApiUrl:
       DEFAULT_CONFIG.conwayApiUrl || "https://api.conway.tech",
-    conwayApiKey: params.apiKey,
+    conwayApiKey: params.apiKey || "",
+    localOnly: true,
     allowPaidInference: false,
     openaiApiKey: params.openaiApiKey,
     anthropicApiKey: params.anthropicApiKey,
