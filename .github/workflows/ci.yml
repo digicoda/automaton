@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   build-and-test:
+    timeout-minutes: 40
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -25,6 +26,25 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run build
       - name: Run complete test suite
+        timeout-minutes: 30
+        run: pnpm test --reporter=verbose
+
+  windows-compatibility:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run build
+      - name: Run complete test suite on Windows
         timeout-minutes: 30
         run: pnpm test --reporter=verbose
 
