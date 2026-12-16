@@ -52,6 +52,8 @@ export interface AutomatonConfig {
   openaiApiKey?: string;
   anthropicApiKey?: string;
   ollamaBaseUrl?: string;
+  /** Root directory for the restricted local workspace. */
+  workspaceDir?: string;
   /** Run without Conway services; enabled by default for DigiCoda local mode. */
   localOnly?: boolean;
   /** Paid/remote inference needs this persistent owner setting AND a per-run approval. */
@@ -84,6 +86,7 @@ export interface AutomatonConfig {
 export const DEFAULT_CONFIG: Partial<AutomatonConfig> = {
   conwayApiUrl: "https://api.conway.tech",
   ollamaBaseUrl: "http://localhost:11434",
+  workspaceDir: "~/.automaton/workspace",
   localOnly: true,
   inferenceModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
@@ -170,7 +173,8 @@ export type ToolCategory =
   | "memory"
   | "transfer"
   | "x402"
-  | "orchestration";
+  | "orchestration"
+  | "workspace";
 
 export interface ToolContext {
   identity: AutomatonIdentity;
