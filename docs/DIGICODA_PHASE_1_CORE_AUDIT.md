@@ -1,0 +1,78 @@
+# DigiCoda Automaton — Phase 1 Core Audit
+
+**Branch:** `phase-1/core-audit`  
+**Audit baseline:** `main`  
+**Status:** Initial source audit; implementation not yet validated by a local build or test run.
+
+## Scope and non-negotiable constraints
+
+- Preserve the upstream Automaton agent loop, memory, skills, policy, and other reusable core capabilities where practical.
+- Make local-first operation the default, with Ollama as the default inference provider.
+- No paid API fallback, wallet funding, purchases, transfers, self-replication, or external publishing without explicit creator approval.
+- Keep Windows and Ubuntu/Linux support in scope; desktop application and local web dashboard remain required roadmap deliverables.
+- Social Agent repository/integration is explicitly out of scope.
+- Keep upstream MIT license and copyright notices intact. DigiCoda changes must not be represented as exclusive ownership of upstream code.
+
+## Confirmed findings from the current source
+
+### Startup is Conway-dependent
+
+- `src/index.ts` imports Conway wallet/provisioning, Conway client, and Conway inference modules directly.
+- Runtime startup currently requires a Conway API key and exits when it is absent.
+- Startup creates a Conway client and attempts one-time identity registration.
+- State-repository initialization is coupled to the Conway client.
+- Heartbeat and agent-loop interfaces receive the Conway client.
+
+### Financial actions are not disabled by default
+
+- Startup invokes `bootstrapTopup` and attempts to obtain a minimum credit top-up through USDC.
+- Wallet and chain identity are initialized during runtime startup.
+- The repository includes treasury/spend policy and on-chain/replication capabilities that need an explicit deny-by-default boundary for the DigiCoda product.
+
+### Paid inference remains the default path
+
+- `DEFAULT_MODEL_STRATEGY_CONFIG` uses `gpt-5.2`, `gpt-5-mini`, and enables model fallback.
+- `src/conway/inference.ts` routes unknown/unregistered model IDs to Conway.
+- Ollama support exists, but it is not the default and is not sufficient by itself to guarantee zero paid-provider fallback.
+
+### CI currently masks important failures
+
+- CI treats test timeout exit code 124 as success.
+- Security audit uses `pnpm audit --audit-level=high || true`, so high-severity findings do not fail CI.
+- These behaviors must be corrected before the project can claim a passing quality gate.
+
+### Build and package baseline
+
+- Root package declares pnpm 10.28.1 and Node.js >=20.
+- TypeScript strict mode is enabled.
+- Workspace includes `packages/*`.
+- Root package declares MIT; preserve all upstream notices.
+- A full inventory of lockfiles, dependencies, test coverage, licenses, and security findings remains outstanding.
+
+## Phase 1 work plan
+
+1. Map every runtime dependency on Conway API, wallet/provisioning, credit balance, top-up, on-chain transactions, replication, and external services.
+2. Define a provider-neutral local runtime contract; keep Conway adapters isolated and opt-in.
+3. Add explicit local-first configuration and fail-closed paid-provider behavior.
+4. Make financial and irreversible capabilities disabled by default and require creator approval at the policy boundary.
+5. Separate local state versioning from Conway infrastructure.
+6. Correct CI so timeouts, test failures, and high-severity dependency audit findings are visible failures.
+7. Add tests for no-key local startup, Ollama routing, no paid fallback, and disabled financial actions.
+8. Run build, typecheck, tests, dependency audit, and license inventory; record exact results.
+
+## Quality-gate status
+
+| Gate | Status |
+|---|---|
+| Private repository access | Verified |
+| Isolated development branch | Created |
+| Initial startup/dependency audit | In progress |
+| Complete security review | Not yet run |
+| Dependency/license inventory | Not yet run |
+| Build/typecheck | Not yet run in this environment |
+| Test suite | Not yet run in this environment |
+| Windows installer validation | Pending |
+| Ubuntu installer validation | Pending |
+| Desktop/Web UI validation | Pending |
+
+No claim of build or test success is made until those commands have actually run in a reproducible environment.
