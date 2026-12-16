@@ -124,3 +124,13 @@ Validation still outstanding:
 - Full local-only startup is **not yet complete**: `src/index.ts` still requires Conway credentials for the wider sandbox/identity/heartbeat contracts, and wallet identity is still initialized. Do not treat this branch as a fully standalone offline runtime yet.
 - Verified free hosted inference APIs and task connectors have not been enabled. Remote providers are conservatively treated as paid until a provider-specific, verified quota/terms adapter exists.
 - Next engineering task: decouple startup, heartbeat, identity and tool capabilities from Conway without weakening the local workspace sandbox or re-enabling financial actions.
+
+
+## Local-only startup implementation
+
+- New setup now asks before provisioning or contacting Conway. The default answer keeps the installation local-only and skips the provisioning request.
+- Local-only startup no longer requires a Conway API key. It uses a fail-closed disabled Conway adapter, skips remote identity registration, remote state-repository initialization, social relay setup, and remote heartbeat jobs.
+- Local-only mode disables Conway, financial, VM, replication, self-modification, Git-push and registry tool categories, and skips the Conway-backed orchestrator/funding subsystem.
+- The agent loop no longer polls Conway credits/USDC in local-only mode. It uses a local-mode status and local Ollama inference without inventing a provider-credit balance in the agent prompt.
+- Explicit remote mode remains available during setup, but remote inference still requires separate paid-provider enablement and one-run approval. Conway inference itself remains disabled in the direct inference adapter.
+- Wallet identity is still generated locally because the upstream identity and agent-loop contracts require a chain identity. Local-only mode does not register it or use it to spend funds.
