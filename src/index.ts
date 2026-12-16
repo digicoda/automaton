@@ -290,7 +290,7 @@ async function run(): Promise<void> {
   // Resolve Ollama base URL: env var takes precedence over config
   const ollamaBaseUrl = (process.env.OLLAMA_BASE_URL || config.ollamaBaseUrl || "http://localhost:11434")
     .replace(/\/v1\/?$/, "")
-    .replace(/\\/$/, "");
+    .replace(/\/$/, "");
 
   // In local-only mode, Ollama must be a loopback service and the configured
   // model must already exist. Fail fast rather than entering an unusable agent loop.
