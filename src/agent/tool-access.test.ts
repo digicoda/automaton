@@ -36,6 +36,16 @@ describe("runtime tool access policy", () => {
     }
   });
 
+  it("requires remote approval for social side effects", () => {
+    expect(isToolAllowedInRuntime("social", true, true)).toBe(false);
+    expect(isToolAllowedInRuntime("social", false, false)).toBe(false);
+    expect(isToolAllowedInRuntime("social", false, true)).toBe(true);
+  });
+
+  it("denies unknown categories by default", () => {
+    expect(isToolAllowedInRuntime("unknown" as never, false, true)).toBe(false);
+  });
+
   it("keeps local memory and read-only skill tools available", () => {
     expect(isToolAllowedInRuntime("memory", true, false)).toBe(true);
     expect(isToolAllowedInRuntime("skills", true, false)).toBe(true);
