@@ -137,6 +137,7 @@ export function createConfig(params: {
   sandboxId: string;
   walletAddress: string;
   apiKey: string;
+  localOnly?: boolean;
   openaiApiKey?: string;
   anthropicApiKey?: string;
   ollamaBaseUrl?: string;
@@ -155,7 +156,7 @@ export function createConfig(params: {
     conwayApiUrl:
       DEFAULT_CONFIG.conwayApiUrl || "https://api.conway.tech",
     conwayApiKey: params.apiKey || "",
-    localOnly: true,
+    localOnly: params.localOnly ?? true,
     allowPaidInference: false,
     openaiApiKey: params.openaiApiKey,
     anthropicApiKey: params.anthropicApiKey,
