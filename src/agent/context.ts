@@ -36,6 +36,10 @@ export { DEFAULT_TOKEN_BUDGET };
 export function estimateTokens(text: string): number {
   const content = text ?? "";
   const legacyEstimate = Math.ceil(content.length / 4);
+  // Tiktoken's WASM encoder can take minutes on very large repeated/history
+  // strings. Large context payloads use the conservative character estimate
+  // so context assembly stays bounded and CI/low-RAM machines remain usable.
+  if (content.length > 8_192) return legacyEstimate;
   try {
     if (!tokenCounter) {
       tokenCounter = createTokenCounter();
