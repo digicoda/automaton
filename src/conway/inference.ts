@@ -58,6 +58,24 @@ export function createInferenceClient(
   const quotaManager = openrouterApiKey && options.openrouterQuotaDbPath
     ? new OpenRouterQuotaManager(options.openrouterQuotaDbPath)
     : undefined;
+  let lastQuotaRefreshAt = 0;
+  const refreshOpenRouterQuota = async (): Promise<void> => {
+    if (!quotaManager || !openrouterApiKey || Date.now() - lastQuotaRefreshAt < 30_000) return;
+    const response = await httpClient.request("https://openrouter.ai/api/v1/key", {
+      method: "GET",
+      headers: { Authorization: `Bearer ${openrouterApiKey}` },
+      timeout: 10_000,
+    });
+    if (!response.ok) throw new Error(`OpenRouter quota check failed: HTTP ${response.status}`);
+    const payload = await response.json() as {
+      data?: { free_model_daily_requests?: { used?: number; limit?: number } };
+    };
+    const quota = payload.data?.free_model_daily_requests;
+    if (typeof quota?.used === "number" && typeof quota.limit === "number") {
+      quotaManager.syncRemoteDailyUsage(quota.used, quota.limit);
+    }
+    lastQuotaRefreshAt = Date.now();
+  };
   const httpClient = new ResilientHttpClient({
     baseTimeout: INFERENCE_TIMEOUT_MS,
     retryableStatuses: [429, 500, 502, 503, 504],
@@ -114,6 +132,7 @@ export function createInferenceClient(
     // provider, or network failure falls back to the configured local model.
     if (backend === "ollama" && openrouterApiKey && quotaManager) {
       try {
+        await refreshOpenRouterQuota();
         quotaManager.reserveRequest();
         const freeBody = { ...body, model: "openrouter/free" };
         return await chatViaOpenAiCompatible({
@@ -223,10 +242,6 @@ export function resolveInferenceBackend(
     const provider = keys.getModelProvider(model);
     if (!provider) {
       throw new Error(`No provider is registered for model "${model}". Refusing implicit paid fallback.`);
-    }
-    if (provider === "openrouter") {
-      if (!keys.openrouterApiKey) throw new Error("OpenRouter provider selected but OPENROUTER_API_KEY is not configured.");
-      return "openrouter";
     }
     if (provider === "ollama") {
       if (!keys.ollamaBaseUrl) throw new Error("Ollama model selected but OLLAMA_BASE_URL is not configured.");
