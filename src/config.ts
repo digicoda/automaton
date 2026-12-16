@@ -60,7 +60,8 @@ export function loadConfig(): AutomatonConfig | null {
     const isKnownRemoteModel = (modelId: unknown): boolean =>
       typeof modelId === "string" &&
       /^(gpt-|o[1-9](?:-|$)|claude|gemini|command-|openai\/|anthropic\/)/i.test(modelId);
-    if (raw.allowPaidInference !== true) {
+    const remoteInferenceEnabled = raw.localOnly === false && raw.allowPaidInference === true;
+    if (!remoteInferenceEnabled) {
       if (isKnownRemoteModel(modelStrategy.inferenceModel)) modelStrategy.inferenceModel = "qwen2.5:3b";
       if (isKnownRemoteModel(modelStrategy.lowComputeModel)) modelStrategy.lowComputeModel = "qwen2.5:3b";
       if (isKnownRemoteModel(modelStrategy.criticalModel)) modelStrategy.criticalModel = "qwen2.5:3b";
@@ -82,7 +83,7 @@ export function loadConfig(): AutomatonConfig | null {
           : DEFAULT_CONFIG.sandboxId,
       conwayApiKey: apiKey || "",
       localOnly: raw.localOnly !== false,
-      inferenceModel: raw.allowPaidInference !== true && isKnownRemoteModel(raw.inferenceModel)
+      inferenceModel: !remoteInferenceEnabled && isKnownRemoteModel(raw.inferenceModel)
         ? "qwen2.5:3b"
         : (raw.inferenceModel || DEFAULT_CONFIG.inferenceModel),
       allowPaidInference: raw.allowPaidInference === true,
