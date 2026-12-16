@@ -306,13 +306,15 @@ async function run(): Promise<void> {
     lowComputeModel: config.modelStrategy?.lowComputeModel || "qwen2.5:3b",
     openaiApiKey: config.openaiApiKey,
     anthropicApiKey: config.anthropicApiKey,
-    openrouterApiKey: process.env.OPENROUTER_API_KEY,
+    openrouterApiKey: process.env.AUTOMATON_ENABLE_OPENROUTER_FREE === "1"
+      ? process.env.OPENROUTER_API_KEY
+      : undefined,
     openrouterQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     ollamaBaseUrl,
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
   });
 
-  if (process.env.OPENROUTER_API_KEY) {
+  if (process.env.AUTOMATON_ENABLE_OPENROUTER_FREE === "1" && process.env.OPENROUTER_API_KEY) {
     logger.info(`[${new Date().toISOString()}] Free inference API: OpenRouter free-only routing enabled; quota is verified before each usage window.`);
   } else {
     logger.info(`[${new Date().toISOString()}] Free inference API: not configured; using local Ollama.`);
