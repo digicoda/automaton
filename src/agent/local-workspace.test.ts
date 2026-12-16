@@ -25,6 +25,7 @@ describe("restricted local workspace", () => {
     expect(() => resolveWorkspacePath(root, "../outside.txt")).toThrow(/traversal/);
     expect(() => resolveWorkspacePath(root, path.resolve(root, "outside.txt"))).toThrow(/Absolute paths/);
     expect(() => resolveWorkspacePath(root, "C:\\Windows\\system.ini")).toThrow(/Absolute paths/);
+    expect(() => resolveWorkspacePath(root, "C:secret.txt")).toThrow(/Absolute paths/);
   });
 
   it("rejects a symlink as the workspace root", () => {
