@@ -51,6 +51,8 @@ export interface AutomatonConfig {
   conwayApiKey: string;
   openaiApiKey?: string;
   anthropicApiKey?: string;
+  /** OpenRouter key; only the free-model route is used automatically. */
+  openrouterApiKey?: string;
   ollamaBaseUrl?: string;
   /** Root directory for the restricted local workspace. */
   workspaceDir?: string;
@@ -1157,7 +1159,7 @@ export const DEFAULT_MEMORY_BUDGET: MemoryBudget = {
 
 // === Phase 2.3: Inference & Model Strategy Types ===
 
-export type ModelProvider = "openai" | "anthropic" | "conway" | "ollama" | "other";
+export type ModelProvider = "openai" | "anthropic" | "conway" | "ollama" | "openrouter" | "other";
 
 export type InferenceTaskType =
   | "agent_turn"
