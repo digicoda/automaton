@@ -23,7 +23,7 @@ describe("OpenRouterQuotaManager", () => {
     const now = new Date("2026-12-16T12:00:00.000Z");
     for (let i = 0; i < 20; i += 1) ledger.reserveRequest(now);
     expect(ledger.getStatus(now).minuteRemaining).toBe(0);
-    expect(() => ledger.reserveRequest(now)).toThrow(/per-minute quota exhausted/);
+    expect(() => ledger.reserveRequest(now)).toThrow(/rolling 60-second quota exhausted/);
     ledger.close();
 
     const reopened = new OpenRouterQuotaManager(path.join(directories[0], "quota.sqlite"));
