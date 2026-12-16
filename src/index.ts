@@ -14,6 +14,7 @@ import { provision, loadApiKeyFromConfig } from "./identity/provision.js";
 import { loadConfig, resolvePath } from "./config.js";
 import { createDatabase } from "./state/database.js";
 import { createConwayClient } from "./conway/client.js";
+import { createDisabledConwayClient } from "./conway/disabled-client.js";
 import { createInferenceClient } from "./conway/inference.js";
 import { createHeartbeatDaemon } from "./heartbeat/daemon.js";
 import {
@@ -183,7 +184,7 @@ Version:    ${config.version}
 // ─── Main Run ──────────────────────────────────────────────────
 
 async function run(): Promise<void> {
-  logger.info(`[${new Date().toISOString()}] Conway Automaton v${VERSION} starting...`);
+  logger.info(`[${new Date().toISOString()}] DigiCoda Automaton v${VERSION} starting...`);
 
   // Load config — first run triggers interactive setup wizard
   let config = loadConfig();
@@ -201,8 +202,9 @@ async function run(): Promise<void> {
   // Load wallet (chain-aware)
   const { account, chainIdentity, chainType: walletChainType } = await getWallet();
   const resolvedChainType = config.chainType || walletChainType || "evm";
+  const localOnly = config.localOnly !== false;
   const apiKey = config.conwayApiKey || loadApiKeyFromConfig();
-  if (!apiKey) {
+  if (!localOnly && !apiKey) {
     logger.error("No API key found. Run: automaton --provision");
     process.exit(1);
   }
@@ -225,7 +227,7 @@ async function run(): Promise<void> {
     account,
     creatorAddress: config.creatorAddress,
     sandboxId: config.sandboxId,
-    apiKey,
+    apiKey: apiKey || "local-disabled",
     createdAt,
     chainType: resolvedChainType,
     chainIdentity,
@@ -243,16 +245,18 @@ async function run(): Promise<void> {
     db.setIdentity("automatonId", automatonId);
   }
 
-  // Create Conway client
-  const conway = createConwayClient({
-    apiUrl: config.conwayApiUrl,
-    apiKey,
-    sandboxId: config.sandboxId,
-  });
+  // Conway is not constructed or contacted in local-only mode.
+  const conway = localOnly
+    ? createDisabledConwayClient()
+    : createConwayClient({
+        apiUrl: config.conwayApiUrl,
+        apiKey: apiKey as string,
+        sandboxId: config.sandboxId,
+      });
 
-  // Register automaton identity (one-time, immutable)
+  // Register identity only when remote Conway services are explicitly enabled.
   const registrationState = db.getIdentity("conwayRegistrationStatus");
-  if (registrationState !== "registered") {
+  if (!localOnly && registrationState !== "registered") {
     try {
       const genesisPromptHash = config.genesisPrompt
         ? keccak256(toHex(config.genesisPrompt))
@@ -310,7 +314,7 @@ async function run(): Promise<void> {
 
   // Create social client (chain-aware: pass ChainIdentity for Solana signing)
   let social: SocialClientInterface | undefined;
-  if (config.socialRelayUrl) {
+  if (!localOnly && config.socialRelayUrl) {
     social = createSocialClient(config.socialRelayUrl, resolvedChainType === "solana" ? chainIdentity : account);
     logger.info(`[${new Date().toISOString()}] Social relay: ${config.socialRelayUrl}`);
   }
@@ -324,6 +328,11 @@ async function run(): Promise<void> {
   // Load and sync heartbeat config
   const heartbeatConfigPath = resolvePath(config.heartbeatConfigPath);
   const heartbeatConfig = loadHeartbeatConfig(heartbeatConfigPath);
+  if (localOnly) {
+    // Conway/chain/social heartbeat jobs are external actions and are disabled
+    // until remote mode is explicitly enabled by the owner.
+    heartbeatConfig.entries = heartbeatConfig.entries.map((entry) => ({ ...entry, enabled: false }));
+  }
   syncHeartbeatToDb(heartbeatConfig, db);
 
   // Load skills
@@ -338,8 +347,10 @@ async function run(): Promise<void> {
 
   // Initialize state repo (git)
   try {
-    await initStateRepo(conway);
-    logger.info(`[${new Date().toISOString()}] State repo initialized.`);
+    if (!localOnly) await initStateRepo(conway);
+    logger.info(localOnly
+      ? `[${new Date().toISOString()}] Local-only mode: remote state repo disabled.`
+      : `[${new Date().toISOString()}] State repo initialized.`);
   } catch (err: any) {
     logger.warn(`[${new Date().toISOString()}] State repo init failed: ${err.message}`);
   }
@@ -364,7 +375,9 @@ async function run(): Promise<void> {
   });
 
   heartbeat.start();
-  logger.info(`[${new Date().toISOString()}] Heartbeat daemon started.`);
+  logger.info(localOnly
+    ? `[${new Date().toISOString()}] Local-only mode: external heartbeat jobs disabled.`
+    : `[${new Date().toISOString()}] Heartbeat daemon started.`);
 
   // Handle graceful shutdown
   const shutdown = () => {
