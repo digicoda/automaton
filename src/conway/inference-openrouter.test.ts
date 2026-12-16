@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createInferenceClient } from "./inference.js";
+
+const directories: string[] = [];
+function quotaPath() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "automaton-inference-"));
+  directories.push(directory);
+  return path.join(directory, "quota.sqlite");
+}
+function completion(model: string) {
+  return new Response(JSON.stringify({
+    id: "test-response",
+    model,
+    choices: [{ finish_reason: "stop", message: { role: "assistant", content: "working response" } }],
+    usage: { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 },
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  for (const directory of directories.splice(0)) fs.rmSync(directory, { recursive: true, force: true });
+});
+
+describe("OpenRouter free-first runtime routing", () => {
+  it("uses the free-only OpenRouter route before Ollama when quota is available", async () => {
+    const requests: Array<{ url: string; body?: any }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      requests.push({ url, body });
+      if (url.endsWith("/api/v1/key")) {
+        return new Response(JSON.stringify({ data: { free_model_daily_requests: { used: 3, limit: 50 } } }), { status: 200 });
+      }
+      if (url.includes("openrouter.ai")) return completion("free-provider/model");
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("Unexpected URL " + url);
+    }));
+
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterApiKey: "test-openrouter-key",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+    const result = await client.chat([{ role: "user", content: "test" }]);
+    expect(result.message.content).toBe("working response");
+    expect(requests.some((request) => request.url.includes("openrouter.ai/api/v1/chat/completions") && request.body?.model === "openrouter/free")).toBe(true);
+    expect(requests.some((request) => request.url.includes("localhost:11434"))).toBe(false);
+  });
+
+  it("falls back to Ollama when the live free daily quota is exhausted", async () => {
+    const requests: Array<{ url: string; body?: any }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      requests.push({ url, body });
+      if (url.endsWith("/api/v1/key")) {
+        return new Response(JSON.stringify({ data: { free_model_daily_requests: { used: 50, limit: 50 } } }), { status: 200 });
+      }
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("OpenRouter should not be called after quota exhaustion");
+    }));
+
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterApiKey: "test-openrouter-key",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+    const result = await client.chat([{ role: "user", content: "test" }]);
+    expect(result.model).toBe("qwen2.5:3b");
+    expect(requests.some((request) => request.url.includes("localhost:11434") && request.body?.model === "qwen2.5:3b")).toBe(true);
+    expect(requests.some((request) => request.url.includes("openrouter.ai/api/v1/chat/completions"))).toBe(false);
+  });
+});
