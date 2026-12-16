@@ -219,11 +219,28 @@ describe("InferenceRouter", () => {
   beforeEach(() => {
     registry = new ModelRegistry(db);
     registry.initialize();
-    budget = new InferenceBudgetTracker(db, DEFAULT_MODEL_STRATEGY_CONFIG);
+    // These legacy routing/budget tests explicitly enable mocked paid models.
+    // Production defaults remain local-only and keep every remote model disabled.
+    registry.setEnabled("gpt-5.2", true);
+    registry.setEnabled("gpt-5-mini", true);
+    budget = new InferenceBudgetTracker(db, {
+      ...DEFAULT_MODEL_STRATEGY_CONFIG,
+      inferenceModel: "gpt-5.2",
+      lowComputeModel: "gpt-5-mini",
+      criticalModel: "gpt-5-mini",
+    });
     router = new InferenceRouter(db, registry, budget);
   });
 
   describe("selectModel", () => {
+    it("uses the local Ollama model when the production default strategy is selected", () => {
+      const localBudget = new InferenceBudgetTracker(db, DEFAULT_MODEL_STRATEGY_CONFIG);
+      const localRouter = new InferenceRouter(db, registry, localBudget);
+      const model = localRouter.selectModel("normal", "agent_turn");
+      expect(model?.modelId).toBe("qwen2.5:3b");
+      expect(model?.provider).toBe("ollama");
+    });
+
     it("returns correct model for normal/agent_turn", () => {
       const model = router.selectModel("normal", "agent_turn");
       expect(model).not.toBeNull();
