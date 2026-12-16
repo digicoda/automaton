@@ -133,7 +133,9 @@ Validation still outstanding:
 - Local-only startup has been decoupled from Conway credentials and remote registration/provisioning. A local wallet identity is still initialized for upstream type compatibility, but local-only startup does not register it or authorize transactions.
 - OpenRouter free inference is now implemented in the live inference client behind explicit `OPENROUTER_API_KEY` plus `AUTOMATON_ENABLE_OPENROUTER_FREE=1` opt-in. It verifies the provider's live free quota, reserves each model request in a persistent SQLite ledger, enforces the daily allowance and rolling 60-second request limit, and falls back only to Ollama.
 - Task-specific external connectors (job search, client hunting, research/search/news, and code-hosting APIs) are still not wired into runtime. Each needs its own verified pricing, quota, data-use and terms adapter before activation.
-- Build, typecheck, test-suite and dependency-audit execution remain unverified; no GitHub Actions run or status check has been returned for the current feature-branch commits. Do not treat Phase 0 quality gate as passed.
+- Targeted validation performed in the available isolated runtime: strict TypeScript compile passed for the new Ollama health and provider-selection modules; runtime checks passed for loopback-only URL enforcement, installed/missing model detection, Free API-before-Ollama selection, and Ollama fallback. The quota SQL schema/upsert/reconciliation statements also passed a SQLite execution check.
+- Full repository `pnpm typecheck`, `pnpm build`, complete Vitest suite, native `better-sqlite3` runtime tests, and dependency audit remain unverified. GitHub Actions returned no workflow runs or status checks for the latest feature-branch commit, and this environment cannot access the user's local PC or the private repository's build workspace. The CI workflow now also includes `workflow_dispatch` for manual validation once Actions is available.
+- Do not treat Phase 0 quality gate as passed until the complete repository checks execute successfully on the branch.
 
 
 ## Local-only startup implementation
