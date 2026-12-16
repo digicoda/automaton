@@ -18,6 +18,7 @@ function createLedger() {
 
 afterEach(() => {
   for (const ledger of ledgers.splice(0)) {
+    ledger.close();
   }
   for (const directory of directories.splice(0)) {
     fs.rmSync(directory, { recursive: true, force: true });
