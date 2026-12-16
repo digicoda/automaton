@@ -144,7 +144,7 @@ export function createConfig(params: {
     allowPaidInference: false,
     openaiApiKey: params.openaiApiKey,
     anthropicApiKey: params.anthropicApiKey,
-    ollamaBaseUrl: params.ollamaBaseUrl,
+    ollamaBaseUrl: params.ollamaBaseUrl || "http://localhost:11434",
     inferenceModel: DEFAULT_CONFIG.inferenceModel || "qwen2.5:3b",
     maxTokensPerTurn: DEFAULT_CONFIG.maxTokensPerTurn || 4096,
     heartbeatConfigPath:
