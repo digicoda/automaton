@@ -5,7 +5,14 @@ import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
 describe("task connector policy and registry", () => {
   it("keeps connectors disabled until explicit owner opt-in", () => {
     expect(createTaskConnectorTools({})).toEqual([]);
-    expect(getTaskConnectorManifests().map((item) => item.id)).toContain("jobicy");
+    const manifests = getTaskConnectorManifests();
+    expect(manifests.map((item) => item.id)).toContain("jobicy");
+    const jobicy = manifests.find((item) => item.id === "jobicy");
+    expect(jobicy?.pricing).toBe("free");
+    expect(jobicy?.authentication).toBe("none");
+    expect(jobicy?.quota.maxRequestsPerSecond).toBe(30);
+    expect(jobicy?.attributionRequired).toBe(true);
+    expect(jobicy?.sensitiveDataAllowed).toBe(false);
   });
 
   it("registers the free, read-only Jobicy tool after explicit opt-in", () => {
