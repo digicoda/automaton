@@ -30,6 +30,12 @@ describe("runtime tool access policy", () => {
     expect(isToolAllowedInRuntime("skills", true, false, "list_skills")).toBe(true);
   });
 
+  it("always blocks purchases, wallet transfers and external outreach", () => {
+    for (const name of ["topup_credits", "transfer_credits", "x402_fetch", "register_domain", "manage_dns", "send_message", "git_push"]) {
+      expect(isToolAllowedInRuntime("conway", false, true, name)).toBe(false);
+    }
+  });
+
   it("keeps local memory and read-only skill tools available", () => {
     expect(isToolAllowedInRuntime("memory", true, false)).toBe(true);
     expect(isToolAllowedInRuntime("skills", true, false)).toBe(true);
