@@ -1,0 +1,46 @@
+# DigiCoda provider and task-connector policy
+
+## Runtime selection order
+
+1. **Free API / verified free credits** — only when configured by the owner, the task is supported, and remaining quota is known to be greater than zero.
+2. **Ollama local** — the default no-provider-cost inference fallback.
+3. **Paid API** — only when the owner enabled that provider, explicitly approved the current run, and the estimated cost is within a configured remaining budget.
+4. If no eligible provider exists, report that the task cannot currently run. Never silently switch to paid service.
+
+A provider outage, timeout, rate limit, unknown quota, or missing key must never be interpreted as permission to spend money.
+
+## Separate AI inference from task APIs
+
+Inference providers generate or reason over text/code. Task connectors perform specific work and may have independent quotas and terms.
+
+| Workload | Connector categories to evaluate |
+|---|---|
+| Job search | Job-board/search APIs, public career pages, RSS feeds |
+| Client hunting | Search APIs, business directories with permitted access, company websites |
+| Research | Search/news APIs, public datasets, RSS |
+| Content writing | Inference provider plus optional grammar/SEO APIs |
+| Coding/development | Inference provider, Git hosting APIs, package registries, documentation search |
+
+A search API is not an LLM provider. Its connector must independently declare its pricing/quota, allowed use, data retention, rate limits, and whether commercial use is permitted.
+
+## Provider registration requirements
+
+Every connector/provider must declare:
+- stable provider ID and supported workloads;
+- API base URL and authentication method (secrets stored locally, never committed);
+- pricing type: free, free-credit, or paid;
+- quota source and last verification time;
+- rate limits, data retention, training/data-use terms, and commercial-use terms;
+- timeout/retry limits and a disable switch;
+- whether it can return untrusted content (default yes; sanitize before agent use).
+
+Unknown quota is **not** free quota. Free credits expiring or changing terms must be rechecked by the owner. No provider may initiate purchases, auto-top-ups, or paid plan upgrades.
+
+## Initial provider families to evaluate (not yet enabled)
+
+- Free/open-model inference endpoints with explicit free quotas.
+- Ollama local inference.
+- Owner-configured paid inference endpoints, including Conway-compatible endpoints if retained.
+- Search/job/business data connectors with free tiers or public access, only where their terms permit the intended use.
+
+This is a policy and architecture baseline, not a claim that any named service currently offers a permanent free tier. Verify current official pricing and terms before shipping an integration.
