@@ -104,12 +104,12 @@ export async function runSetupWizard(): Promise<AutomatonConfig> {
   console.log(chalk.green(`  Creator: ${creatorAddress}\n`));
 
   console.log(chalk.white("  Optional: bring your own inference provider keys (press Enter to skip)."));
-  const openaiApiKey = await promptOptional("OpenAI API key (sk-..., optional)");
+  const openaiApiKey = await promptOptional("OpenAI API key (this session only; optional)");
   if (openaiApiKey && !openaiApiKey.startsWith("sk-")) {
     console.log(chalk.yellow("  Warning: OpenAI keys usually start with sk-. Saving anyway."));
   }
 
-  const anthropicApiKey = await promptOptional("Anthropic API key (sk-ant-..., optional)");
+  const anthropicApiKey = await promptOptional("Anthropic API key (this session only; optional)");
   if (anthropicApiKey && !anthropicApiKey.startsWith("sk-ant-")) {
     console.log(chalk.yellow("  Warning: Anthropic keys usually start with sk-ant-. Saving anyway."));
   }
@@ -126,7 +126,10 @@ export async function runSetupWizard(): Promise<AutomatonConfig> {
       anthropicApiKey ? "Anthropic" : null,
       ollamaBaseUrl ? "Ollama" : null,
     ].filter(Boolean).join(", ");
-    console.log(chalk.green(`  Provider keys/URLs saved: ${providers}\n`));
+    console.log(chalk.green(`  Provider settings supplied: ${providers}`));
+    if (openaiApiKey || anthropicApiKey) {
+      console.log(chalk.dim("  Third-party API keys are session-only here; set OPENAI_API_KEY / ANTHROPIC_API_KEY in your environment for later runs.\n"));
+    }
   } else {
     console.log(chalk.dim("  No remote provider keys set. Inference defaults to local Ollama.\n"));
   }
