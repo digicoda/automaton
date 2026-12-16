@@ -139,3 +139,14 @@ Validation still outstanding:
 - Local-only setup now validates that the configured Ollama model is actually discoverable before starting the agent loop; if missing, it stops with the exact `ollama pull` command instead of attempting a paid fallback.
 - Financial, replication, and self-modification tool categories are hard-disabled until a dedicated per-action approval workflow exists.
 - The legacy setup migration treats remote inference as enabled only when both `localOnly: false` and `allowPaidInference: true` are explicitly persisted.
+
+
+## Local-only implementation boundaries and current validation
+
+- Setup now defaults to local-only and skips Conway provisioning unless the user opts in.
+- To permit remote infrastructure actions for one process run, the operator must start the process with `AUTOMATON_APPROVE_REMOTE_ACTIONS=1` and set `localOnly: false`. Credentials alone do not enable these tools.
+- Financial, transfer, x402, replication, self-modification, and skill mutation tools remain blocked. There is not yet a per-action approval UI, so these capabilities stay unavailable.
+- Local-only mode currently disables remote VM, Git, registry and orchestration actions. A restricted local workspace/file-editing execution layer is still required before the agent can perform full autonomous coding locally.
+- The wallet keypair is still generated/stored locally because upstream identity types require a chain identity; local-only mode does not register it or use it for transactions.
+- Free hosted inference and task APIs are not yet activated. They need explicit quota accounting, provider-specific privacy/retention review and commercial-use verification before they can be preferred over Ollama.
+- CI has not reported a run or status for the branch commits. Added tests, TypeScript checks, build and dependency audit therefore remain **unverified**. No successful test result is claimed.
