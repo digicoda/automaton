@@ -65,6 +65,7 @@ import { createWorkerInferenceBridge } from "./worker-inference-bridge.js";
 import { ProviderRegistry } from "../inference/provider-registry.js";
 import { UnifiedInferenceClient } from "../inference/inference-client.js";
 import { isIdleOnlyTool } from "./idle-only-tools.js";
+import { isToolAllowedInRuntime } from "./tool-access.js";
 
 const logger = createLogger("loop");
 const MAX_TOOL_CALLS_PER_TURN = 10;
@@ -98,20 +99,10 @@ export async function runAgentLoop(
 
   const builtinTools = createBuiltinTools(identity.sandboxId);
   const installedTools = loadInstalledTools(db);
-  // Money movement, replication and self-modification remain hard-disabled.
-  // Remote infrastructure actions require both remote mode and a one-run
-  // approval flag; they are never enabled merely because credentials exist.
-  const alwaysBlockedCategories = new Set([
-    "financial", "replication", "self_mod", "transfer", "x402",
-  ]);
-  const remoteActionCategories = new Set([
-    "conway", "vm", "git", "registry", "orchestration",
-  ]);
   const remoteActionsApproved =
     !config.localOnly && process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS === "1";
   const tools = [...builtinTools, ...installedTools].filter((tool) =>
-    !alwaysBlockedCategories.has(tool.category) &&
-    (remoteActionsApproved || !remoteActionCategories.has(tool.category)),
+    isToolAllowedInRuntime(tool.category, config.localOnly === true, remoteActionsApproved),
   );
   const toolContext: ToolContext = {
     identity,
