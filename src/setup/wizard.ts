@@ -128,7 +128,7 @@ export async function runSetupWizard(): Promise<AutomatonConfig> {
     ].filter(Boolean).join(", ");
     console.log(chalk.green(`  Provider keys/URLs saved: ${providers}\n`));
   } else {
-    console.log(chalk.dim("  No provider keys set. Inference will default to Conway.\n"));
+    console.log(chalk.dim("  No remote provider keys set. Inference defaults to local Ollama.\n"));
   }
 
   // ─── Financial Safety Policy ─────────────────────────────────
