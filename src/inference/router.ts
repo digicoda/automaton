@@ -187,9 +187,12 @@ export class InferenceRouter {
    * Priority:
    *   1. First routing-matrix candidate present in the registry
    *   2. User-configured model(s) from ModelStrategyConfig
-   *      (free/Ollama models are allowed at any tier, including dead)
+   *      (free/Ollama models may be used in active tiers without cost)
    */
   selectModel(tier: SurvivalTier, taskType: InferenceTaskType): ModelEntry | null {
+    // A dead agent must not invoke any inference provider, including local models.
+    if (tier === "dead") return null;
+
     const TIER_ORDER: Record<string, number> = {
       dead: 0, critical: 1, low_compute: 2, normal: 3, high: 4,
     };
