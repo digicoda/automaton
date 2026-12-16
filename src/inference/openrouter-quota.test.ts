@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { OpenRouterQuotaManager } from "./openrouter-quota.js";
+
+const directories: string[] = [];
+function createLedger() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "automaton-quota-"));
+  directories.push(directory);
+  return new OpenRouterQuotaManager(path.join(directory, "quota.sqlite"));
+}
+
+afterEach(() => {
+  for (const directory of directories.splice(0)) {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+describe("OpenRouterQuotaManager", () => {
+  it("persists and enforces the free daily and per-minute limits", () => {
+    const ledger = createLedger();
+    const now = new Date("2026-12-16T12:00:00.000Z");
+    for (let i = 0; i < 20; i += 1) ledger.reserveRequest(now);
+    expect(ledger.getStatus(now).minuteRemaining).toBe(0);
+    expect(() => ledger.reserveRequest(now)).toThrow(/per-minute quota exhausted/);
+    ledger.close();
+
+    const reopened = new OpenRouterQuotaManager(path.join(directories[0], "quota.sqlite"));
+    expect(reopened.getStatus(now).dailyUsed).toBe(20);
+    reopened.close();
+  });
+
+  it("uses authoritative remote daily usage and account limit", () => {
+    const ledger = createLedger();
+    const now = new Date("2026-12-16T12:00:00.000Z");
+    ledger.syncRemoteDailyUsage(47, 50, now);
+    expect(ledger.getStatus(now).dailyRemaining).toBe(3);
+    ledger.reserveRequest(now);
+    expect(ledger.getStatus(now).dailyUsed).toBe(48);
+    ledger.close();
+  });
+
+  it("stops at the default 50-request free daily allowance", () => {
+    const ledger = createLedger();
+    const now = new Date("2026-12-16T00:00:00.000Z");
+    for (let i = 0; i < 50; i += 1) {
+      // Use distinct minute buckets to isolate the daily limit.
+      ledger.reserveRequest(new Date(now.getTime() + i * 60_000));
+    }
+    expect(ledger.getStatus(new Date(now.getTime() + 49 * 60_000)).dailyRemaining).toBe(0);
+    expect(() => ledger.reserveRequest(new Date(now.getTime() + 50 * 60_000))).toThrow(/daily quota exhausted/);
+    ledger.close();
+  });
+});
