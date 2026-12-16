@@ -1253,7 +1253,7 @@ export interface ModelStrategyConfig {
 }
 
 export const DEFAULT_MODEL_STRATEGY_CONFIG: ModelStrategyConfig = {
-  inferenceModel: "gpt-5.2",
+  inferenceModel: "qwen2.5:3b",
   lowComputeModel: "qwen2.5:3b",
   criticalModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
