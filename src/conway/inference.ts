@@ -16,6 +16,7 @@ import type {
 } from "../types.js";
 import { ResilientHttpClient } from "./http-client.js";
 import { OpenRouterQuotaManager } from "../inference/openrouter-quota.js";
+import { selectProvider } from "../inference/provider-routing.js";
 
 const INFERENCE_TIMEOUT_MS = 60_000;
 
@@ -137,6 +138,24 @@ export function createInferenceClient(
     if (backend === "ollama" && openrouterApiKey && quotaManager) {
       try {
         await refreshOpenRouterQuota();
+        const providerChoice = selectProvider("general", [
+          {
+            id: "openrouter",
+            tier: "free_api",
+            enabled: true,
+            supports: ["general"],
+            remainingFreeCredits: quotaManager.getStatus().dailyRemaining,
+          },
+          {
+            id: "ollama",
+            tier: "ollama",
+            enabled: true,
+            supports: ["general"],
+          },
+        ]);
+        if (providerChoice?.tier !== "free_api") {
+          throw new Error("No verified OpenRouter free quota remains; using Ollama.");
+        }
         quotaManager.reserveRequest();
         const freeBody = { ...body, model: "openrouter/free" };
         return await chatViaOpenAiCompatible({
