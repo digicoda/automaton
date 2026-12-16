@@ -66,6 +66,7 @@ import { ProviderRegistry } from "../inference/provider-registry.js";
 import { UnifiedInferenceClient } from "../inference/inference-client.js";
 import { isIdleOnlyTool } from "./idle-only-tools.js";
 import { isToolAllowedInRuntime } from "./tool-access.js";
+import { createLocalWorkspaceTools } from "./local-workspace.js";
 
 const logger = createLogger("loop");
 const MAX_TOOL_CALLS_PER_TURN = 10;
@@ -98,10 +99,13 @@ export async function runAgentLoop(
     options;
 
   const builtinTools = createBuiltinTools(identity.sandboxId);
+  const localWorkspaceTools = config.localOnly
+    ? createLocalWorkspaceTools(config.workspaceDir || "~/.automaton/workspace")
+    : [];
   const installedTools = loadInstalledTools(db);
   const remoteActionsApproved =
     !config.localOnly && process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS === "1";
-  const tools = [...builtinTools, ...installedTools].filter((tool) =>
+  const tools = [...builtinTools, ...localWorkspaceTools, ...installedTools].filter((tool) =>
     isToolAllowedInRuntime(tool.category, config.localOnly === true, remoteActionsApproved, tool.name),
   );
   const toolContext: ToolContext = {
