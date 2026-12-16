@@ -25,7 +25,11 @@ describe("Agent Loop", () => {
   let identity: ReturnType<typeof createTestIdentity>;
   let config: ReturnType<typeof createTestConfig>;
 
+  const originalRemoteApproval = process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS;
+
   beforeEach(() => {
+    // Explicitly authorize the remote adapter only in these mock-based tests.
+    process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS = "1";
     db = createTestDb();
     conway = new MockConwayClient();
     identity = createTestIdentity();
@@ -33,6 +37,11 @@ describe("Agent Loop", () => {
   });
 
   afterEach(() => {
+    if (originalRemoteApproval === undefined) {
+      delete process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS;
+    } else {
+      process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS = originalRemoteApproval;
+    }
     vi.restoreAllMocks();
     db.close();
   });
