@@ -178,7 +178,7 @@ export const DEFAULT_ROUTING_MATRIX: RoutingMatrix = {
 // === Default Model Strategy Config ===
 
 export const DEFAULT_MODEL_STRATEGY_CONFIG: ModelStrategyConfig = {
-  inferenceModel: "gpt-5.2",
+  inferenceModel: "qwen2.5:3b",
   lowComputeModel: "gpt-5-mini",
   criticalModel: "gpt-5-mini",
   maxTokensPerTurn: 4096,
