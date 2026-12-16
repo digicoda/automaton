@@ -212,4 +212,4 @@ Validation still outstanding:
 - OpenRouter inference tests now track and close each client before deleting temporary quota databases. This avoids leaked SQLite handles/WAL files and improves reliability on Windows as well as Linux.
 - Added a regression test that calls close twice to verify shutdown cleanup is idempotent.
 
-Validation status: changes are committed to `phase-1/core-audit`; GitHub Actions still reports no workflow runs for the latest push. This lifecycle change is not claimed as fully tested until the repository CI and native SQLite test suite execute successfully.
+Validation status at commit `ed611e569148bb051b0e09a9c4c8768ef3d74017`: repository CI had not yet reported a run. The repository owner has since enabled fork pull-request workflows and confirmed read-only repository/package workflow permissions in GitHub Settings. A follow-up push is being made to verify that the CI workflow now starts. This lifecycle change is not claimed as fully tested until the repository CI and native SQLite test suite execute successfully.
