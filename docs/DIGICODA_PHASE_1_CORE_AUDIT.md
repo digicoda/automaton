@@ -165,3 +165,12 @@ Validation still outstanding:
 
 
 - A restricted local workspace has now been added for local-only mode. It exposes only list/read/write text-file tools under `~/.automaton/workspace`, caps individual files at 1 MiB, rejects absolute paths, traversal and symlinks, and applies private directory/file permissions. It does not expose a host shell, arbitrary filesystem access, deletion, Git push, or VM execution.
+
+
+## 2026-12-16 runtime cancellation fix
+
+- Live source review found that InferenceRouter created an AbortController for per-task timeouts, but ResilientHttpClient replaced the supplied signal with its own timeout signal. As a result, the router's task timeout did not actually cancel an in-flight HTTP inference request.
+- Updated ResilientHttpClient to compose caller cancellation with its internal request timeout. A caller cancellation is authoritative and is not retried; already-aborted requests are rejected before network I/O.
+- Added src/conway/http-client.test.ts covering signal propagation, cancellation without retry, and pre-aborted requests.
+- Targeted strict TypeScript compilation of the updated HTTP client passed in an isolated validation workspace. A Node runtime check passed for in-flight cancellation, no retry after caller abort, and no request for a pre-aborted signal.
+- This is targeted validation only. The repository-wide typecheck/build/test suite and dependency audit are still pending; the GitHub Actions API currently returns zero workflow runs and no workflow metadata is exposed through the connected GitHub read surface.
