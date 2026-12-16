@@ -64,13 +64,14 @@ export function createInferenceClient(
     : undefined;
   let lastQuotaRefreshAt = 0;
   let hasRemoteQuotaSnapshot = false;
-  const refreshOpenRouterQuota = async (): Promise<void> => {
+  const refreshOpenRouterQuota = async (signal?: AbortSignal): Promise<void> => {
     if (!quotaManager || !openrouterApiKey) throw new Error("OpenRouter quota manager is unavailable.");
     if (hasRemoteQuotaSnapshot && Date.now() - lastQuotaRefreshAt < 30_000) return;
     const response = await httpClient.request("https://openrouter.ai/api/v1/key", {
       method: "GET",
       headers: { Authorization: `Bearer ${openrouterApiKey}` },
       timeout: 10_000,
+      signal,
     });
     if (!response.ok) throw new Error(`OpenRouter quota check failed: HTTP ${response.status}`);
     const payload = await response.json() as {
@@ -140,7 +141,7 @@ export function createInferenceClient(
     // provider, or network failure falls back to the configured local model.
     if (backend === "ollama" && openrouterApiKey && quotaManager) {
       try {
-        await refreshOpenRouterQuota();
+        await refreshOpenRouterQuota(opts?.signal);
         const providerChoice = selectProvider("general", [
           {
             id: "openrouter",
@@ -170,8 +171,10 @@ export function createInferenceClient(
           httpClient,
           signal: opts?.signal,
         });
-      } catch {
-        // Deliberately continue to Ollama; never try a paid remote provider.
+      } catch (error) {
+        if (opts?.signal?.aborted) throw error;
+        // Deliberately continue to Ollama on provider/quota failures; never
+        // turn a caller cancellation into a fallback inference request.
       }
     }
 
