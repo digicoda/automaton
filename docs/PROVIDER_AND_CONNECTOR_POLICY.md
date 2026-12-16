@@ -60,3 +60,8 @@ This is a policy and architecture baseline, not a claim that any named service c
 ## Remote action approval
 
 Remote side-effect tool categories are disabled by default even when Conway credentials exist. They require `localOnly: false` and `AUTOMATON_APPROVE_REMOTE_ACTIONS=1` for the current process. Financial transfers, purchases, x402 payments, replication, self-modification and skill installation/removal remain blocked pending a dedicated per-action approval flow.
+
+
+## Restricted local workspace
+
+Local-only mode exposes a small workspace toolset rooted at `workspaceDir` (default `~/.automaton/workspace`). It supports list/read/write only, rejects absolute paths, traversal and symlinks, and limits each file to 1 MiB. It does not grant shell access or access to arbitrary host paths. This is the safe local file-operation foundation; a separately isolated execution environment is still required before enabling code execution.
