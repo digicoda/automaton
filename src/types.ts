@@ -175,7 +175,8 @@ export type ToolCategory =
   | "x402"
   | "orchestration"
   | "workspace"
-  | "research";
+  | "research"
+  | "social";
 
 export interface ToolContext {
   identity: AutomatonIdentity;
