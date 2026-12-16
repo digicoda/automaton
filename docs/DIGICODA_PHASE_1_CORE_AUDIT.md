@@ -76,3 +76,21 @@
 | Desktop/Web UI validation | Pending |
 
 No claim of build or test success is made until those commands have actually run in a reproducible environment.
+
+
+## Latest development progress (2026-12-16)
+
+### Added on `phase-1/core-audit`
+
+- `src/inference/provider-routing.ts`: deterministic provider-selection policy. It chooses a configured free API only when positive quota is known, otherwise Ollama, and only then a paid API when owner enablement, per-run approval, and a sufficient known budget are all present. Unknown quota is never treated as free.
+- `src/inference/provider-routing.test.ts`: unit tests for free-first priority, Ollama fallback, paid approval/budget gates, unknown quota, and no-provider behavior.
+- `docs/PROVIDER_AND_CONNECTOR_POLICY.md`: separates AI inference providers from task connectors such as job search, business/client research, search/news, and code-hosting APIs. Requires each connector to declare quota, pricing, data use, retention, rate limits, and commercial terms.
+- `.github/workflows/ci.yml`: removed the behavior that treated test timeouts as success; high/critical dependency audit findings now fail the audit job.
+
+### Important implementation boundary
+
+The provider selector is an initial tested-by-design policy module, but it is **not yet wired into the live inference client or task execution runtime**. No provider credentials were added and no external API was enabled. The next implementation step is to add provider configuration/secret storage and connect the selector to inference and task-connector dispatch without breaking existing core interfaces.
+
+### Validation
+
+GitHub Actions run lookup for the latest CI workflow commit did not return a workflow run, so build, typecheck, unit-test, and dependency-audit results are still **unverified**. Do not treat the presence of test files as a passing test run.
