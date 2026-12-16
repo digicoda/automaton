@@ -42,6 +42,8 @@ describe("ResilientHttpClient caller cancellation", () => {
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(client.getConsecutiveFailures()).toBe(0);
+    expect(client.isCircuitOpen()).toBe(false);
   });
 
   it("does not start a request when the caller signal is already aborted", async () => {
