@@ -15,6 +15,7 @@ import type {
   InferenceToolDefinition,
 } from "../types.js";
 import { ResilientHttpClient } from "./http-client.js";
+import { OpenRouterQuotaManager } from "../inference/openrouter-quota.js";
 
 const INFERENCE_TIMEOUT_MS = 60_000;
 
@@ -27,13 +28,15 @@ interface InferenceClientOptions {
   openaiApiKey?: string;
   anthropicApiKey?: string;
   ollamaBaseUrl?: string;
+  openrouterApiKey?: string;
+  openrouterQuotaDbPath?: string;
   /** Optional registry lookup — if provided, used before name heuristics */
   getModelProvider?: (modelId: string) => string | undefined;
   /** Paid providers are denied unless both owner config and per-run approval allow them. */
   allowPaidProviders?: boolean;
 }
 
-type InferenceBackend = "conway" | "openai" | "anthropic" | "ollama";
+type InferenceBackend = "conway" | "openai" | "anthropic" | "ollama" | "openrouter";
 
 function isLoopbackHttpUrl(url: string | undefined): boolean {
   if (!url) return false;
@@ -51,6 +54,10 @@ export function createInferenceClient(
   options: InferenceClientOptions,
 ): InferenceClient {
   const { apiUrl, apiKey, openaiApiKey, anthropicApiKey, ollamaBaseUrl, getModelProvider } = options;
+  const openrouterApiKey = options.openrouterApiKey || process.env.OPENROUTER_API_KEY;
+  const quotaManager = openrouterApiKey && options.openrouterQuotaDbPath
+    ? new OpenRouterQuotaManager(options.openrouterQuotaDbPath)
+    : undefined;
   const httpClient = new ResilientHttpClient({
     baseTimeout: INFERENCE_TIMEOUT_MS,
     retryableStatuses: [429, 500, 502, 503, 504],
@@ -101,6 +108,27 @@ export function createInferenceClient(
       body.tool_choice = "auto";
     }
 
+    // Free API-first policy: when the selected local model is Ollama, try
+    // OpenRouter's free-only router first if a key and quota are available.
+    // openrouter/free never intentionally selects a paid model. Any quota,
+    // provider, or network failure falls back to the configured local model.
+    if (backend === "ollama" && openrouterApiKey && quotaManager) {
+      try {
+        quotaManager.reserveRequest();
+        const freeBody = { ...body, model: "openrouter/free" };
+        return await chatViaOpenAiCompatible({
+          model: "openrouter/free",
+          body: freeBody,
+          apiUrl: "https://openrouter.ai/api",
+          apiKey: openrouterApiKey,
+          backend: "openrouter",
+          httpClient,
+        });
+      } catch {
+        // Deliberately continue to Ollama; never try a paid remote provider.
+      }
+    }
+
     if (backend === "anthropic") {
       return chatViaAnthropic({
         model,
@@ -138,7 +166,7 @@ export function createInferenceClient(
    */
   const setLowComputeMode = (enabled: boolean): void => {
     if (enabled) {
-      currentModel = options.lowComputeModel || "gpt-5-mini";
+      currentModel = options.lowComputeModel || "qwen2.5:3b";
       maxTokens = 4096;
     } else {
       currentModel = options.defaultModel;
@@ -196,6 +224,10 @@ export function resolveInferenceBackend(
     if (!provider) {
       throw new Error(`No provider is registered for model "${model}". Refusing implicit paid fallback.`);
     }
+    if (provider === "openrouter") {
+      if (!keys.openrouterApiKey) throw new Error("OpenRouter provider selected but OPENROUTER_API_KEY is not configured.");
+      return "openrouter";
+    }
     if (provider === "ollama") {
       if (!keys.ollamaBaseUrl) throw new Error("Ollama model selected but OLLAMA_BASE_URL is not configured.");
       return "ollama";
@@ -233,7 +265,7 @@ async function chatViaOpenAiCompatible(params: {
   body: Record<string, unknown>;
   apiUrl: string;
   apiKey: string;
-  backend: "conway" | "openai" | "ollama";
+  backend: "conway" | "openai" | "ollama" | "openrouter";
   httpClient: ResilientHttpClient;
 }): Promise<InferenceResponse> {
   const resp = await params.httpClient.request(`${params.apiUrl}/v1/chat/completions`, {
@@ -241,9 +273,13 @@ async function chatViaOpenAiCompatible(params: {
     headers: {
       "Content-Type": "application/json",
       Authorization:
-        params.backend === "openai" || params.backend === "ollama"
+        params.backend === "openai" || params.backend === "ollama" || params.backend === "openrouter"
           ? `Bearer ${params.apiKey}`
           : params.apiKey,
+      ...(params.backend === "openrouter" ? {
+        "HTTP-Referer": "https://digicoda.com",
+        "X-Title": "DigiCoda Automaton",
+      } : {}),
     },
     body: JSON.stringify(params.body),
     timeout: INFERENCE_TIMEOUT_MS,
