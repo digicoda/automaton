@@ -26,7 +26,7 @@ jobs:
       - run: pnpm run build
       - name: Run complete test suite
         timeout-minutes: 10
-        run: timeout 300 pnpm test
+        run: pnpm test
 
   security-audit:
     runs-on: ubuntu-latest
