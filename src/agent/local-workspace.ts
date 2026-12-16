@@ -35,7 +35,7 @@ export function resolveWorkspacePath(rootPath: string, relativePath: string): st
   if (!relativePath || typeof relativePath !== "string") {
     throw new Error("A workspace-relative path is required.");
   }
-  if (path.isAbsolute(relativePath) || path.win32.isAbsolute(relativePath)) {
+  if (path.isAbsolute(relativePath) || path.win32.isAbsolute(relativePath) || path.win32.parse(relativePath).root) {
     throw new Error("Absolute paths are not allowed in the local workspace.");
   }
   const segments = relativePath.split(/[\\/]+/);
