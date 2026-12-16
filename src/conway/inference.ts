@@ -55,7 +55,10 @@ export function createInferenceClient(
   options: InferenceClientOptions,
 ): InferenceClient {
   const { apiUrl, apiKey, openaiApiKey, anthropicApiKey, ollamaBaseUrl, getModelProvider } = options;
-  const openrouterApiKey = options.openrouterApiKey || process.env.OPENROUTER_API_KEY;
+  // The caller must enforce the explicit external-data opt-in before
+  // passing a key. Do not silently read process.env here: that would bypass
+  // the runtime's owner-controlled opt-in switch.
+  const openrouterApiKey = options.openrouterApiKey;
   const quotaManager = openrouterApiKey && options.openrouterQuotaDbPath
     ? new OpenRouterQuotaManager(options.openrouterQuotaDbPath)
     : undefined;
