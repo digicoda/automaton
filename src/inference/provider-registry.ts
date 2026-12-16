@@ -293,7 +293,15 @@ export class ProviderRegistry {
       const raw = JSON.parse(fs.readFileSync(configPath, "utf-8")) as ProviderConfigFile;
       const configuredProviders = normalizeProviders(raw.providers);
       if (configuredProviders.length > 0) {
-        providers = configuredProviders;
+        // Merge custom entries over built-ins instead of replacing the local
+        // Ollama provider. A partial config must never remove the free local
+        // route and accidentally force a remote provider.
+        const configuredById = new Map(configuredProviders.map((provider) => [provider.id, provider]));
+        const defaultIds = new Set(providers.map((provider) => provider.id));
+        providers = providers.map((provider) => configuredById.get(provider.id) ?? provider);
+        for (const provider of configuredProviders) {
+          if (!defaultIds.has(provider.id)) providers.push(provider);
+        }
       }
 
       if (raw.tierDefaults && typeof raw.tierDefaults === "object") {
