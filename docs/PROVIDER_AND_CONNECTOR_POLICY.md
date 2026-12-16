@@ -76,3 +76,17 @@ Local-only mode exposes a small workspace toolset rooted at `workspaceDir` (defa
 - Configure the key as the `OPENROUTER_API_KEY` environment variable on Windows or Ubuntu. Do not commit the key into Git or share it in logs.
 - The key metadata request is used only to read free-model quota. No credit purchase, auto top-up, or paid inference is initiated.
 - Automated quota and persistence tests are included in `src/inference/openrouter-quota.test.ts`; runtime CI/build verification is still required before this feature is considered production-validated.
+
+### Local environment setup
+
+Windows PowerShell (current terminal):
+```powershell
+$env:OPENROUTER_API_KEY = "your-key"
+```
+
+Ubuntu/Linux (current terminal):
+```bash
+export OPENROUTER_API_KEY="your-key"
+```
+
+Restart Automaton after setting the variable. The key is read from the process environment and is not written into `automaton.json` or Git. If the variable is absent, Automaton uses Ollama directly.
