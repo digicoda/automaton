@@ -90,7 +90,7 @@ export function createLocalWorkspaceTools(rootPath: string): AutomatonTool[] {
       execute: async (args) => {
         const relative = typeof args.path === "string" && args.path.length > 0 ? args.path : ".";
         const entries = listWorkspace(rootPath, relative);
-        return entries.length ? entries.join("\\n") : "Workspace folder is empty.";
+        return entries.length ? entries.join("\n") : "Workspace folder is empty.";
       },
     },
     {
