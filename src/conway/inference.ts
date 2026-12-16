@@ -67,7 +67,7 @@ export function createInferenceClient(
   const refreshOpenRouterQuota = async (signal?: AbortSignal): Promise<void> => {
     if (!quotaManager || !openrouterApiKey) throw new Error("OpenRouter quota manager is unavailable.");
     if (hasRemoteQuotaSnapshot && Date.now() - lastQuotaRefreshAt < 30_000) return;
-    const response = await httpClient.request("https://openrouter.ai/api/v1/key", {
+    const response = await openRouterHttpClient.request("https://openrouter.ai/api/v1/key", {
       method: "GET",
       headers: { Authorization: `Bearer ${openrouterApiKey}` },
       timeout: 10_000,
@@ -89,6 +89,13 @@ export function createInferenceClient(
     baseTimeout: INFERENCE_TIMEOUT_MS,
     retryableStatuses: [429, 500, 502, 503, 504],
     allowHttpOnLoopback: isLoopbackHttpUrl(ollamaBaseUrl),
+  });
+  // Keep the hosted free-provider circuit isolated from the local Ollama
+  // circuit. A remote outage must never disable local inference fallback.
+  const openRouterHttpClient = new ResilientHttpClient({
+    baseTimeout: INFERENCE_TIMEOUT_MS,
+    retryableStatuses: [429, 500, 502, 503, 504],
+    allowHttpOnLoopback: false,
   });
   let currentModel = options.defaultModel;
   let maxTokens = options.maxTokens;
@@ -168,7 +175,7 @@ export function createInferenceClient(
           apiUrl: "https://openrouter.ai/api",
           apiKey: openrouterApiKey,
           backend: "openrouter",
-          httpClient,
+          httpClient: openRouterHttpClient,
           signal: opts?.signal,
         });
       } catch (error) {
