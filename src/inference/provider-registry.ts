@@ -55,16 +55,16 @@ const DEFAULT_EMERGENCY_STOP_CREDITS = 100;
 
 const DEFAULT_TIER_DEFAULTS: Record<ModelTier, TierDefault> = {
   reasoning: {
-    preferredProvider: "openai",
-    fallbackOrder: ["groq", "together"],
+    preferredProvider: "local",
+    fallbackOrder: [],
   },
   fast: {
-    preferredProvider: "groq",
-    fallbackOrder: ["openai", "together", "local"],
+    preferredProvider: "local",
+    fallbackOrder: [],
   },
   cheap: {
-    preferredProvider: "groq",
-    fallbackOrder: ["together", "local", "openai"],
+    preferredProvider: "local",
+    fallbackOrder: [],
   },
 };
 
@@ -111,8 +111,8 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 500,
     maxTokensPerMinute: 2_000_000,
-    priority: 1,
-    enabled: true,
+    priority: 20,
+    enabled: false,
   },
   {
     id: "groq",
@@ -156,8 +156,8 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 14400,
     maxTokensPerMinute: 500000,
-    priority: 2,
-    enabled: true,
+    priority: 21,
+    enabled: false,
   },
   {
     id: "together",
@@ -201,7 +201,7 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 600,
     maxTokensPerMinute: 1_000_000,
-    priority: 3,
+    priority: 22,
     enabled: false,
   },
   {
@@ -211,10 +211,10 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     apiKeyEnvVar: "LOCAL_API_KEY",
     models: [
       {
-        id: "llama3.3:70b",
-        tier: "fast",
-        contextWindow: 131072,
-        maxOutputTokens: 8192,
+        id: "qwen2.5:3b",
+        tier: "reasoning",
+        contextWindow: 32768,
+        maxOutputTokens: 4096,
         costPerInputToken: 0,
         costPerOutputToken: 0,
         supportsTools: true,
@@ -222,10 +222,21 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
         supportsStreaming: true,
       },
       {
-        id: "llama3.1:8b",
-        tier: "cheap",
-        contextWindow: 131072,
+        id: "qwen2.5:3b",
+        tier: "fast",
+        contextWindow: 32768,
         maxOutputTokens: 4096,
+        costPerInputToken: 0,
+        costPerOutputToken: 0,
+        supportsTools: true,
+        supportsVision: false,
+        supportsStreaming: true,
+      },
+      {
+        id: "qwen2.5:3b",
+        tier: "cheap",
+        contextWindow: 32768,
+        maxOutputTokens: 2048,
         costPerInputToken: 0,
         costPerOutputToken: 0,
         supportsTools: true,
@@ -235,8 +246,8 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 100,
     maxTokensPerMinute: 200000,
-    priority: 10,
-    enabled: false,
+    priority: 1,
+    enabled: true,
   },
 ];
 
