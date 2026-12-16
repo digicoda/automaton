@@ -26,7 +26,7 @@ export interface TaskConnectorManifest {
   enabledByDefault: false;
   optInEnv: string;
   readOnly: boolean;
-  noPaidFallback: true;
+  noPaidFallback: boolean;
   attributionRequired: boolean;
   commercialUseAllowed: boolean;
 }
