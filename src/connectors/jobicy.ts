@@ -17,6 +17,7 @@ export interface JobicyJob {
   location: string;
   level: string;
   type: string[];
+  industry: string[];
   publishedAt: string;
   expiresAt: string | null;
   salary: string | null;
@@ -33,6 +34,7 @@ interface JobicyApiJob {
   jobGeo?: unknown;
   jobLevel?: unknown;
   jobType?: unknown;
+  jobIndustry?: unknown;
   pubDate?: unknown;
   expiryDate?: unknown;
   salaryMin?: unknown;
@@ -49,6 +51,8 @@ interface JobicyApiResponse {
   error?: unknown;
   jobs?: unknown;
   nextCursor?: unknown;
+  hasMore?: unknown;
+  lastUpdate?: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -108,6 +112,9 @@ function normalizeJob(job: JobicyApiJob): JobicyJob | null {
     location: cleanText(job.jobGeo, 120) || "Not specified",
     level: cleanText(job.jobLevel, 40) || "Not specified",
     type: types,
+    industry: Array.isArray(job.jobIndustry)
+      ? job.jobIndustry.filter((item): item is string => typeof item === "string").map((item) => cleanText(item, 80)).filter(Boolean).slice(0, 10)
+      : [],
     publishedAt: cleanText(job.pubDate, 40),
     expiresAt: typeof job.expiryDate === "string" ? cleanText(job.expiryDate, 40) : null,
     salary,
@@ -316,6 +323,8 @@ export function createJobicySearchTool(
           pricing: "Free public API; no authentication key or paid ATS links are used.",
           resultCount: jobs.length,
           nextCursor,
+          hasMore: typeof data.hasMore === "boolean" ? data.hasMore : Boolean(nextCursor),
+          lastUpdate: cleanText(data.lastUpdate, 40),
           jobs,
         }, null, 2);
         cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, result });
