@@ -105,3 +105,22 @@ GitHub Actions run lookup for the latest CI workflow commit did not return a wor
 - Further source review confirms the current runtime still defaults to a paid model ID and resolves unknown model IDs to the Conway backend. Startup also still requires Conway credentials and constructs a wallet/Conway client. The new provider selector is not yet wired into live inference.
 - Do not switch the default model by changing a model string alone: the runtime's current model registry, backend resolution, tool support, wallet identity, heartbeat and agent-loop interfaces are coupled to Conway. Implement local-first startup as a deliberate adapter/runtime refactor with tests, not a superficial default change.
 - Next blocking implementation work: introduce a provider-neutral inference boundary, add an explicit Ollama local model configuration, prevent unknown providers from resolving to Conway, and decouple local startup from Conway wallet/provisioning/top-up. Preserve existing agent-loop contracts while doing so.
+
+
+## 2026-12-16 implementation update — local-first inference and spend safety
+
+Implemented on `phase-1/core-audit`:
+
+- New setup defaults now select `qwen2.5:3b` through Ollama at `http://localhost:11434`; the legacy paid defaults are migrated to the local model when paid inference has not been explicitly enabled.
+- The unified inference registry now prioritizes the local provider, ships remote providers disabled, and requires both persistent owner enablement (`allowPaidInference`) and per-run approval (`AUTOMATON_APPROVE_PAID_INFERENCE=1`) before any remote provider is eligible.
+- Partial custom provider configuration is merged with built-ins so it cannot accidentally remove the local Ollama route.
+- The legacy inference resolver now treats the model registry as authoritative and rejects unknown/unavailable providers instead of silently routing to Conway. Conway inference is explicitly rejected by this path.
+- The inference router now checks configured local/zero-cost models before paid routing-matrix candidates.
+- Automatic USDC-to-credit purchases have been removed from startup, the agent loop, sandbox retry, and the USDC heartbeat task. The heartbeat balance check is read-only. Manual payment tools remain a separate capability and still need a dedicated approval gate before they can be considered production-safe.
+- Conway credentials are no longer copied into the OpenAI provider environment as an implicit fallback.
+
+Validation still outstanding:
+- New Vitest coverage was added for provider resolution and remote-provider approval gates, but tests/typecheck/build have not yet been executed in GitHub Actions.
+- Full local-only startup is **not yet complete**: `src/index.ts` still requires Conway credentials for the wider sandbox/identity/heartbeat contracts, and wallet identity is still initialized. Do not treat this branch as a fully standalone offline runtime yet.
+- Verified free hosted inference APIs and task connectors have not been enabled. Remote providers are conservatively treated as paid until a provider-specific, verified quota/terms adapter exists.
+- Next engineering task: decouple startup, heartbeat, identity and tool capabilities from Conway without weakening the local workspace sandbox or re-enabling financial actions.
