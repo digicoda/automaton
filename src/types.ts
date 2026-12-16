@@ -51,8 +51,6 @@ export interface AutomatonConfig {
   conwayApiKey: string;
   openaiApiKey?: string;
   anthropicApiKey?: string;
-  /** OpenRouter key; only the free-model route is used automatically. */
-  openrouterApiKey?: string;
   ollamaBaseUrl?: string;
   /** Root directory for the restricted local workspace. */
   workspaceDir?: string;
