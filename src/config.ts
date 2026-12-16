@@ -55,12 +55,15 @@ export function loadConfig(): AutomatonConfig | null {
       ...(raw.modelStrategy ?? {}),
     };
 
-    // Migrate the former shipped paid defaults to the new local-first default.
-    // Explicit paid use still requires allowPaidInference plus per-run approval.
+    // Migrate known remote-model defaults to local Ollama unless paid
+    // inference has been explicitly enabled by the owner.
+    const isKnownRemoteModel = (modelId: unknown): boolean =>
+      typeof modelId === "string" &&
+      /^(gpt-|o[1-9](?:-|$)|claude|gemini|command-|openai\/|anthropic\/)/i.test(modelId);
     if (raw.allowPaidInference !== true) {
-      if (modelStrategy.inferenceModel === "gpt-5.2") modelStrategy.inferenceModel = "qwen2.5:3b";
-      if (modelStrategy.lowComputeModel === "gpt-5-mini") modelStrategy.lowComputeModel = "qwen2.5:3b";
-      if (modelStrategy.criticalModel === "gpt-5-mini") modelStrategy.criticalModel = "qwen2.5:3b";
+      if (isKnownRemoteModel(modelStrategy.inferenceModel)) modelStrategy.inferenceModel = "qwen2.5:3b";
+      if (isKnownRemoteModel(modelStrategy.lowComputeModel)) modelStrategy.lowComputeModel = "qwen2.5:3b";
+      if (isKnownRemoteModel(modelStrategy.criticalModel)) modelStrategy.criticalModel = "qwen2.5:3b";
       if (modelStrategy.enableModelFallback) modelStrategy.enableModelFallback = false;
     }
 
@@ -79,7 +82,7 @@ export function loadConfig(): AutomatonConfig | null {
           : DEFAULT_CONFIG.sandboxId,
       conwayApiKey: apiKey || "",
       localOnly: raw.localOnly !== false,
-      inferenceModel: raw.allowPaidInference !== true && raw.inferenceModel === "gpt-5.2"
+      inferenceModel: raw.allowPaidInference !== true && isKnownRemoteModel(raw.inferenceModel)
         ? "qwen2.5:3b"
         : (raw.inferenceModel || DEFAULT_CONFIG.inferenceModel),
       allowPaidInference: raw.allowPaidInference === true,
