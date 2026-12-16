@@ -25,6 +25,30 @@ afterEach(() => {
 });
 
 describe("OpenRouter free-first runtime routing", () => {
+  it("does not use an environment key unless the caller explicitly opts in", async () => {
+    const requests: string[] = [];
+    vi.stubEnv("OPENROUTER_API_KEY", "environment-key-must-not-be-used");
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requests.push(url);
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("Unexpected external request " + url);
+    }));
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+    const result = await client.chat([{ role: "user", content: "private local prompt" }]);
+    expect(result.model).toBe("qwen2.5:3b");
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toContain("localhost:11434");
+  });
+
   it("uses the free-only OpenRouter route before Ollama when quota is available", async () => {
     const requests: Array<{ url: string; body?: any }> = [];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
