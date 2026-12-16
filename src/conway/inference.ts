@@ -302,6 +302,9 @@ async function chatViaOpenAiCompatible(params: {
     },
     body: JSON.stringify(params.body),
     timeout: INFERENCE_TIMEOUT_MS,
+    // OpenRouter counts failed free-model attempts against its daily quota.
+    // One reservation must therefore map to exactly one HTTP attempt.
+    ...(params.backend === "openrouter" ? { retries: 0 } : {}),
   });
 
   if (!resp.ok) {
