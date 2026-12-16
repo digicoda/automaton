@@ -44,3 +44,14 @@ Unknown quota is **not** free quota. Free credits expiring or changing terms mus
 - Search/job/business data connectors with free tiers or public access, only where their terms permit the intended use.
 
 This is a policy and architecture baseline, not a claim that any named service currently offers a permanent free tier. Verify current official pricing and terms before shipping an integration.
+
+
+## Implemented local-first runtime defaults
+
+- New installations default to the local Ollama model `qwen2.5:3b` at `http://localhost:11434`.
+- Remote inference providers are disabled by default. They are treated as paid until a provider-specific verified-free quota and terms adapter exists.
+- Remote providers require both the persisted owner setting `allowPaidInference: true` and the one-run environment approval `AUTOMATON_APPROVE_PAID_INFERENCE=1`.
+- Unknown models/providers must fail closed; they must not fall back to Conway.
+- Provider outages do not authorize switching to a paid provider.
+- Free task connectors (job search, client discovery, web research, code hosting, etc.) are separate from LLM inference and must each be verified for quota, data handling, retention, and commercial use before activation.
+- Automatic credit purchases/top-ups are disabled. Any purchase must be a separately approved user action.
