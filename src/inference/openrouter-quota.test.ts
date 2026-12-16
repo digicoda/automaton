@@ -5,13 +5,19 @@ import path from "node:path";
 import { OpenRouterQuotaManager } from "./openrouter-quota.js";
 
 const directories: string[] = [];
+const ledgers: OpenRouterQuotaManager[] = [];
 function createLedger() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "automaton-quota-"));
   directories.push(directory);
-  return new OpenRouterQuotaManager(path.join(directory, "quota.sqlite"));
+  const ledger = new OpenRouterQuotaManager(path.join(directory, "quota.sqlite"));
+  ledgers.push(ledger);
+  return ledger;
 }
 
 afterEach(() => {
+  for (const ledger of ledgers.splice(0)) {
+    if (ledger["db"].open) ledger.close();
+  }
   for (const directory of directories.splice(0)) {
     fs.rmSync(directory, { recursive: true, force: true });
   }
@@ -24,8 +30,6 @@ describe("OpenRouterQuotaManager", () => {
     for (let i = 0; i < 20; i += 1) ledger.reserveRequest(now);
     expect(ledger.getStatus(now).minuteRemaining).toBe(0);
     expect(() => ledger.reserveRequest(now)).toThrow(/rolling 60-second quota exhausted/);
-    ledger.close();
-
     const reopened = new OpenRouterQuotaManager(path.join(directories[0], "quota.sqlite"));
     expect(reopened.getStatus(now).dailyUsed).toBe(20);
     reopened.close();
@@ -38,7 +42,6 @@ describe("OpenRouterQuotaManager", () => {
     expect(ledger.getStatus(now).dailyRemaining).toBe(3);
     ledger.reserveRequest(now);
     expect(ledger.getStatus(now).dailyUsed).toBe(48);
-    ledger.close();
   });
 
   it("stops at the default 50-request free daily allowance", () => {
