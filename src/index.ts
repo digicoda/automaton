@@ -288,6 +288,9 @@ async function run(): Promise<void> {
     apiUrl: config.conwayApiUrl,
     apiKey,
     defaultModel: config.inferenceModel,
+    allowPaidProviders:
+      config.allowPaidInference === true &&
+      process.env.AUTOMATON_APPROVE_PAID_INFERENCE === "1",
     maxTokens: config.maxTokensPerTurn,
     lowComputeModel: config.modelStrategy?.lowComputeModel || "gpt-5-mini",
     openaiApiKey: config.openaiApiKey,
