@@ -73,7 +73,7 @@ Local-only mode exposes a small workspace toolset rooted at `workspaceDir` (defa
 - A local SQLite quota ledger is stored at `~/.automaton/provider-quota.sqlite`. Reservations are committed before inference because OpenRouter counts failed free-model attempts toward the daily allowance.
 - The ledger enforces the account-reported UTC daily free-model quota (conservatively defaults to 50 when account metadata cannot be read) and 20 requests per minute. The authoritative daily usage/limit is refreshed from `GET /api/v1/key` at most once every 30 seconds.
 - When the key is absent, quota is exhausted, the account metadata endpoint is unavailable, or the free route fails, inference continues with the configured local Ollama model. It does not switch to a paid provider.
-- Configure the key as the `OPENROUTER_API_KEY` environment variable on Windows or Ubuntu. Do not commit the key into Git or share it in logs.
+- Configure the key as the `OPENROUTER_API_KEY` environment variable and explicitly opt in with `AUTOMATON_ENABLE_OPENROUTER_FREE=1` on Windows or Ubuntu. Both are required before prompts can leave the local machine. Do not commit the key into Git or share it in logs.
 - The key metadata request is used only to read free-model quota. No credit purchase, auto top-up, or paid inference is initiated.
 - Automated quota and persistence tests are included in `src/inference/openrouter-quota.test.ts`; runtime CI/build verification is still required before this feature is considered production-validated.
 
@@ -82,11 +82,13 @@ Local-only mode exposes a small workspace toolset rooted at `workspaceDir` (defa
 Windows PowerShell (current terminal):
 ```powershell
 $env:OPENROUTER_API_KEY = "your-key"
+$env:AUTOMATON_ENABLE_OPENROUTER_FREE = "1"
 ```
 
 Ubuntu/Linux (current terminal):
 ```bash
 export OPENROUTER_API_KEY="your-key"
+export AUTOMATON_ENABLE_OPENROUTER_FREE=1
 ```
 
-Restart Automaton after setting the variable. The key is read from the process environment and is not written into `automaton.json` or Git. If the variable is absent, Automaton uses Ollama directly.
+Restart Automaton after setting both variables. The key is read from the process environment and is not written into `automaton.json` or Git. If either variable is absent, Automaton uses Ollama directly.
