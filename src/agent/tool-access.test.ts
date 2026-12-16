@@ -25,6 +25,8 @@ describe("runtime tool access policy", () => {
     expect(isToolAllowedInRuntime("skills", true, false, "install_skill")).toBe(false);
     expect(isToolAllowedInRuntime("skills", true, false, "create_skill")).toBe(false);
     expect(isToolAllowedInRuntime("skills", true, false, "remove_skill")).toBe(false);
+    expect(isToolAllowedInRuntime("skills", true, false, "install_skill_from_git")).toBe(false);
+    expect(isToolAllowedInRuntime("skills", true, false, "install_skill_from_url")).toBe(false);
     expect(isToolAllowedInRuntime("skills", true, false, "list_skills")).toBe(true);
   });
 
