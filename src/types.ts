@@ -52,6 +52,8 @@ export interface AutomatonConfig {
   openaiApiKey?: string;
   anthropicApiKey?: string;
   ollamaBaseUrl?: string;
+  /** Run without Conway services; enabled by default for DigiCoda local mode. */
+  localOnly?: boolean;
   /** Paid/remote inference needs this persistent owner setting AND a per-run approval. */
   allowPaidInference?: boolean;
   inferenceModel: string;
@@ -82,6 +84,7 @@ export interface AutomatonConfig {
 export const DEFAULT_CONFIG: Partial<AutomatonConfig> = {
   conwayApiUrl: "https://api.conway.tech",
   ollamaBaseUrl: "http://localhost:11434",
+  localOnly: true,
   inferenceModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
   heartbeatConfigPath: "~/.automaton/heartbeat.yml",
@@ -227,6 +230,8 @@ export interface FinancialState {
   creditsCents: number;
   usdcBalance: number;
   lastChecked: string;
+  /** True when the runtime is local-only and has no external credit balance. */
+  localOnly?: boolean;
 }
 
 export type SurvivalTier = "dead" | "critical" | "low_compute" | "normal" | "high";
