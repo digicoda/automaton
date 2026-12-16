@@ -162,6 +162,11 @@ export async function runAgentLoop(
         "inference-providers.json",
       );
       const registry = ProviderRegistry.fromConfig(providersPath);
+      const localInferenceUrl = ollamaBaseUrl || "http://localhost:11434";
+      const normalizedLocalUrl = localInferenceUrl.replace(/\\/$/, "");
+      registry.overrideBaseUrl("local", normalizedLocalUrl.endsWith("/v1")
+        ? normalizedLocalUrl
+        : `${normalizedLocalUrl}/v1`);
       if (ollamaBaseUrl) {
         const normalizedOllamaUrl = ollamaBaseUrl.replace(/\\/$/, "");
         registry.overrideBaseUrl("local", normalizedOllamaUrl.endsWith("/v1")
