@@ -167,7 +167,10 @@ export type ToolCategory =
   | "git"
   | "registry"
   | "replication"
-  | "memory";
+  | "memory"
+  | "transfer"
+  | "x402"
+  | "orchestration";
 
 export interface ToolContext {
   identity: AutomatonIdentity;
