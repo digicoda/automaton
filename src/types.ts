@@ -738,6 +738,8 @@ export interface InferenceClient {
   ): Promise<InferenceResponse>;
   setLowComputeMode(enabled: boolean): void;
   getDefaultModel(): string;
+  /** Release provider resources such as persistent quota databases. */
+  close?(): void;
 }
 
 // ─── Skills ─────────────────────────────────────────────────────
