@@ -20,11 +20,15 @@ const REMOTE_ACTIONS = new Set<ToolCategory>([
  * Central deny-by-default gate for tools with financial, self-modifying,
  * replication, or remote side effects.
  */
+const ALWAYS_BLOCKED_NAMES = new Set(["install_skill", "create_skill", "remove_skill"]);
+
 export function isToolAllowedInRuntime(
   category: ToolCategory,
   localOnly: boolean,
   remoteActionsApproved: boolean,
+  toolName?: string,
 ): boolean {
+  if (toolName && ALWAYS_BLOCKED_NAMES.has(toolName)) return false;
   if (ALWAYS_BLOCKED.has(category)) return false;
   if (REMOTE_ACTIONS.has(category)) {
     return !localOnly && remoteActionsApproved;
