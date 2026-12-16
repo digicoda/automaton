@@ -102,7 +102,7 @@ export async function runAgentLoop(
   const remoteActionsApproved =
     !config.localOnly && process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS === "1";
   const tools = [...builtinTools, ...installedTools].filter((tool) =>
-    isToolAllowedInRuntime(tool.category, config.localOnly === true, remoteActionsApproved),
+    isToolAllowedInRuntime(tool.category, config.localOnly === true, remoteActionsApproved, tool.name),
   );
   const toolContext: ToolContext = {
     identity,
