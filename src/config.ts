@@ -165,7 +165,6 @@ export function createConfig(params: {
     allowPaidInference: false,
     openaiApiKey: params.openaiApiKey,
     anthropicApiKey: params.anthropicApiKey,
-    openrouterApiKey: process.env.OPENROUTER_API_KEY,
     ollamaBaseUrl: params.ollamaBaseUrl || "http://localhost:11434",
     workspaceDir: DEFAULT_CONFIG.workspaceDir || "~/.automaton/workspace",
     inferenceModel: DEFAULT_CONFIG.inferenceModel || "qwen2.5:3b",
