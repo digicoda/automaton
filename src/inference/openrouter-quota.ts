@@ -21,8 +21,12 @@ export interface FreeQuotaStatus {
 
 export class OpenRouterQuotaManager {
   private readonly db: InstanceType<typeof Database>;
+  private dailyLimit: number;
+  private readonly perMinuteLimit: number;
 
-  constructor(databasePath: string, private readonly dailyLimit = 50, private readonly perMinuteLimit = 20) {
+  constructor(databasePath: string, dailyLimit = 50, perMinuteLimit = 20) {
+    this.dailyLimit = dailyLimit;
+    this.perMinuteLimit = perMinuteLimit;
     const directory = path.dirname(databasePath);
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     this.db = new Database(databasePath);
@@ -72,6 +76,20 @@ export class OpenRouterQuotaManager {
 
     const counts = reserve.immediate();
     return this.toStatus(counts.dayUsed, counts.minuteUsed, now);
+  }
+
+  /** Synchronize the UTC daily counter with OpenRouter's authoritative key metadata. */
+  syncRemoteDailyUsage(used: number, limit: number, now = new Date()): void {
+    if (!Number.isSafeInteger(used) || used < 0 || !Number.isSafeInteger(limit) || limit < 1) return;
+    this.dailyLimit = limit;
+    const dayKey = now.toISOString().slice(0, 10);
+    const timestamp = now.toISOString();
+    this.db.prepare(`
+      INSERT INTO free_provider_quota(provider, window_type, window_key, request_count, updated_at)
+      VALUES('openrouter', 'day', ?, ?, ?)
+      ON CONFLICT(provider, window_type, window_key)
+      DO UPDATE SET request_count = MAX(request_count, excluded.request_count), updated_at = excluded.updated_at
+    `).run(dayKey, used, timestamp);
   }
 
   getStatus(now = new Date()): FreeQuotaStatus {
