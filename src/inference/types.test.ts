@@ -9,8 +9,13 @@ describe("local-first model defaults", () => {
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.enableModelFallback).toBe(false);
   });
 
-  it("does not enable paid static models by default", () => {
-    expect(STATIC_MODEL_BASELINE.length).toBeGreaterThan(0);
-    expect(STATIC_MODEL_BASELINE.every((model) => model.enabled === false)).toBe(true);
+  it("registers Qwen as enabled local Ollama and keeps paid models disabled", () => {
+    const qwen = STATIC_MODEL_BASELINE.find((model) => model.modelId === "qwen2.5:3b");
+    expect(qwen?.provider).toBe("ollama");
+    expect(qwen?.enabled).toBe(true);
+    expect(qwen?.costPer1kInput).toBe(0);
+    expect(qwen?.costPer1kOutput).toBe(0);
+    expect(STATIC_MODEL_BASELINE.filter((model) => model.provider !== "ollama")
+      .every((model) => model.enabled === false)).toBe(true);
   });
 });
