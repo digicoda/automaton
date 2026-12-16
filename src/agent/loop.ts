@@ -361,7 +361,9 @@ export async function runAgentLoop(
       }
 
       // Refresh financial state periodically
-      financial = await getFinancialState(conway, identity.address, db, config.chainType || identity.chainType || "evm");
+      if (!config.localOnly) {
+        financial = await getFinancialState(conway, identity.address, db, config.chainType || identity.chainType || "evm");
+      }
 
       // Check survival tier
       // api_unreachable: creditsCents === -1 means API failed with no cache.
