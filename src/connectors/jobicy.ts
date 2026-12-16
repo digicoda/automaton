@@ -1,4 +1,5 @@
 import type { AutomatonTool } from "../types.js";
+import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
 
 const JOBICY_ENDPOINT = "https://jobicy.com/api/jobs";
 const JOBICY_SOURCE = "Jobicy";
@@ -74,7 +75,7 @@ function safeListingUrl(value: unknown): string {
   if (typeof value !== "string") return "";
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || !["jobicy.com", "www.jobicy.com"].includes(url.hostname)) return "";
+    if (url.protocol !== "https:" || !["jobicy.com", "www.jobicy.com"].includes(url.hostname) || url.username || url.password || (url.port && url.port !== "443")) return "";
     return url.toString();
   } catch {
     return "";
@@ -123,6 +124,10 @@ function validateOptions(input: Record<string, unknown>): URL {
     if (typeof input.jobId !== "number" || !Number.isSafeInteger(input.jobId) || input.jobId <= 0) {
       throw new Error("jobId must be a positive integer.");
     }
+    const conflicting = ["keyword", "geo", "industry", "level", "type", "count", "cursor", "order", "employer"];
+    if (conflicting.some((key) => input[key] !== undefined)) {
+      throw new Error("jobId cannot be combined with feed filters, count, cursor, or order.");
+    }
     const single = new URL(JOBICY_ENDPOINT);
     single.searchParams.set("jobId", String(input.jobId));
     return single;
@@ -152,6 +157,12 @@ function validateOptions(input: Record<string, unknown>): URL {
     if (typeof input.type !== "string" || !types.includes(input.type)) throw new Error("Unsupported employment type.");
     options.type = input.type;
   }
+  if (input.employer !== undefined) {
+    if (typeof input.employer !== "string" || input.employer.length > 100 || !/^[a-z0-9-]+$/i.test(input.employer)) {
+      throw new Error("employer must be a valid company slug returned by Jobicy.");
+    }
+    options.employer = input.employer.toLowerCase();
+  }
   if (input.order !== undefined) {
     const orders = ["newest", "match", "title-az", "title-za"];
     if (typeof input.order !== "string" || !orders.includes(input.order)) throw new Error("Unsupported sort order.");
@@ -164,8 +175,8 @@ function validateOptions(input: Record<string, unknown>): URL {
   }
   options.count = String(count);
   if (input.cursor !== undefined) {
-    if (typeof input.cursor !== "string" || input.cursor.length < 1 || input.cursor.length > 2_048) {
-      throw new Error("cursor must be a non-empty token of at most 2048 characters.");
+    if (typeof input.cursor !== "string" || input.cursor.length < 1 || input.cursor.length > 8_192) {
+      throw new Error("cursor must be a non-empty opaque token of at most 8192 characters.");
     }
     options.cursor = input.cursor;
   }
@@ -180,6 +191,22 @@ export function createJobicySearchTool(
 ): AutomatonTool {
   const cache = new Map<string, { expiresAt: number; result: string }>();
   let lastRequestAt = 0;
+  let requestQueue: Promise<void> = Promise.resolve();
+  const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const withRequestSlot = async <T>(operation: () => Promise<T>): Promise<T> => {
+    let release!: () => void;
+    const previous = requestQueue;
+    requestQueue = new Promise<void>((resolve) => { release = resolve; });
+    await previous;
+    try {
+      const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
+      if (waitMs > 0) await sleep(waitMs);
+      lastRequestAt = Date.now();
+      return await operation();
+    } finally {
+      release();
+    }
+  };
 
   return {
     name: "job_search",
@@ -196,6 +223,7 @@ export function createJobicySearchTool(
         type: { type: "string", enum: ["contract", "full-time", "internship", "part-time"] },
         count: { type: "integer", minimum: 1, maximum: MAX_RESULTS, description: "Maximum results; default 10." },
         cursor: { type: "string", description: "Opaque nextCursor from a previous response." },
+        employer: { type: "string", description: "Canonical company slug returned by Jobicy." },
         jobId: { type: "integer", minimum: 1, description: "Retrieve one full active listing by ID instead of searching." },
         order: { type: "string", enum: ["newest", "match", "title-az", "title-za"] },
       },
@@ -211,31 +239,57 @@ export function createJobicySearchTool(
         const cached = cache.get(cacheKey);
         if (cached && cached.expiresAt > Date.now()) return cached.result;
 
-        const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
-        if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+        const { response, body } = await withRequestSlot(async () => {
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+            let currentResponse: Response;
+            let currentBody: string;
+            try {
+              // Public access only: never attach an API key or Authorization header.
+              currentResponse = await fetcher(url, {
+                method: "GET",
+                headers: { Accept: "application/json" },
+                signal: controller.signal,
+              });
+              const contentLength = Number(currentResponse.headers.get("content-length") || 0);
+              if (contentLength > MAX_RESPONSE_BYTES) {
+                await currentResponse.body?.cancel().catch(() => undefined);
+                throw new Error("Jobicy response exceeded the 1.5 MB safety limit.");
+              }
+              currentBody = await currentResponse.text();
+            } finally {
+              clearTimeout(timeout);
+            }
+            if (currentBody.length > MAX_RESPONSE_BYTES) {
+              throw new Error("Jobicy response exceeded the 1.5 MB safety limit.");
+            }
+            if (currentResponse.status !== 429 || attempt === 2) {
+              return { response: currentResponse, body: currentBody };
+            }
+            const retryHeader = currentResponse.headers.get("retry-after");
+            const retrySeconds = retryHeader ? Number(retryHeader) : Number.NaN;
+            const retryDate = retryHeader && !Number.isFinite(retrySeconds) ? Date.parse(retryHeader) : Number.NaN;
+            const retryMs = Number.isFinite(retrySeconds)
+              ? Math.max(1_000, retrySeconds * 1_000)
+              : Number.isFinite(retryDate)
+                ? Math.max(1_000, retryDate - Date.now())
+                : 1_000;
+            if (retryMs > 30_000) {
+              throw new Error(`Jobicy rate limit reached. Retry after approximately ${Math.ceil(retryMs / 1_000)} seconds.`);
+            }
+            await sleep(retryMs);
+          }
+          throw new Error("Jobicy rate limit reached after retries.");
+        });
 
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-        let response: Response;
-        try {
-          // Intentionally public-only: never attach an API key or Authorization header.
-          response = await fetcher(url, {
-            method: "GET",
-            headers: { Accept: "application/json" },
-            signal: controller.signal,
-          });
-        } finally {
-          clearTimeout(timeout);
-        }
-        lastRequestAt = Date.now();
-
-        const contentLength = Number(response.headers.get("content-length") || 0);
-        if (contentLength > MAX_RESPONSE_BYTES) throw new Error("Jobicy response exceeded the 1.5 MB safety limit.");
-        const body = await response.text();
-        if (body.length > MAX_RESPONSE_BYTES) throw new Error("Jobicy response exceeded the 1.5 MB safety limit.");
         if (!response.ok) {
           const retryAfter = response.headers.get("retry-after");
           throw new Error(`Jobicy returned HTTP ${response.status}.${retryAfter ? ` Retry after ${retryAfter} seconds.` : ""}`);
+        }
+        const contentType = response.headers.get("content-type") || "";
+        if (contentType && !/json/i.test(contentType)) {
+          throw new Error("Jobicy returned a non-JSON response.");
         }
 
         let payload: unknown;

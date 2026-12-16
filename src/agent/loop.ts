@@ -67,7 +67,7 @@ import { UnifiedInferenceClient } from "../inference/inference-client.js";
 import { isIdleOnlyTool } from "./idle-only-tools.js";
 import { isToolAllowedInRuntime } from "./tool-access.js";
 import { createLocalWorkspaceTools } from "./local-workspace.js";
-import { createJobicySearchTool } from "../connectors/jobicy.js";
+import { createTaskConnectorTools } from "../connectors/registry.js";
 
 const logger = createLogger("loop");
 const MAX_TOOL_CALLS_PER_TURN = 10;
@@ -103,7 +103,7 @@ export async function runAgentLoop(
   const localWorkspaceTools = config.localOnly
     ? createLocalWorkspaceTools(config.workspaceDir || "~/.automaton/workspace")
     : [];
-  const taskConnectorTools = config.localOnly ? [createJobicySearchTool()] : [];
+  const taskConnectorTools = config.localOnly ? createTaskConnectorTools() : [];
   const installedTools = loadInstalledTools(db);
   const remoteActionsApproved =
     !config.localOnly && process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS === "1";

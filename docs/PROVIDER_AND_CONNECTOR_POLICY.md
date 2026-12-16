@@ -109,3 +109,16 @@ Restart Automaton after setting both variables. The key is read from the process
 - Windows PowerShell: `$env:AUTOMATON_ENABLE_JOBICY = "1"`
 - Ubuntu/Linux: `export AUTOMATON_ENABLE_JOBICY=1`
 - The connector is free/public, but it is not a general web-search provider and does not yet cover Pakistan-only local vacancies. Additional task connectors must be registered separately with their own terms and quota checks.
+
+
+## Task connector registry and current owner policy
+
+- Task/data connectors have their own manifest and pricing policy, separate from LLM inference providers.
+- Each connector declares workload, pricing class, authentication requirement, owner opt-in environment variable, read-only status, paid-fallback policy, attribution requirement, and commercial-use permission.
+- The registry currently exposes only Jobicy's free public read-only jobs API, and only after `AUTOMATON_ENABLE_JOBICY=1`.
+- `free_tier`, `metered`, and `paid` connectors remain blocked until a provider-specific quota ledger and explicit per-action approval mechanism exist. No paid fallback is permitted.
+- Connector discovery returns metadata for a future dashboard/settings UI; disabled connectors are not exposed to the agent.
+- Jobicy requests are serialized per process, spaced by at least one second, cached for five minutes, and retry HTTP 429 only when the provider's Retry-After delay is within the bounded retry window. Request timeout includes reading the response body.
+- Jobicy's public API currently accepts 1–100 results; Automaton deliberately caps each response at 25 to keep local inference and context usage lightweight. It supports tag, geo, industry, level, type, employer, order, cursor, and jobId filters. A jobId lookup cannot be combined with feed filters.
+- The public API returns Jobicy listing URLs only. The optional commercial API can charge USD 0.01 for some original ATS links and is never used.
+- Jobicy's feed covers recent remote vacancies (seven-day publication window); absence from the feed does not prove a saved vacancy is closed. The API has a batch status endpoint for later availability checks, but scheduled status synchronization is not enabled yet.
