@@ -312,6 +312,12 @@ async function run(): Promise<void> {
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
   });
 
+  if (process.env.OPENROUTER_API_KEY) {
+    logger.info(`[${new Date().toISOString()}] Free inference API: OpenRouter free-only routing enabled; quota is verified before each usage window.`);
+  } else {
+    logger.info(`[${new Date().toISOString()}] Free inference API: not configured; using local Ollama.`);
+  }
+
   if (ollamaBaseUrl) {
     logger.info(`[${new Date().toISOString()}] Ollama backend: ${ollamaBaseUrl}`);
   }
