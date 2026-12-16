@@ -21,6 +21,15 @@ function expandHome(value: string): string {
   return value;
 }
 
+function resolveWorkspaceRoot(rootPath: string): string {
+  const root = path.resolve(expandHome(rootPath));
+  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+  if (fs.lstatSync(root).isSymbolicLink()) {
+    throw new Error("The configured workspace root cannot be a symbolic link.");
+  }
+  return fs.realpathSync(root);
+}
+
 export function resolveWorkspacePath(rootPath: string, relativePath: string): string {
   if (!relativePath || typeof relativePath !== "string") {
     throw new Error("A workspace-relative path is required.");
@@ -33,12 +42,10 @@ export function resolveWorkspacePath(rootPath: string, relativePath: string): st
     throw new Error("Path traversal is not allowed in the local workspace.");
   }
 
-  const root = path.resolve(expandHome(rootPath));
-  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
-  const rootReal = fs.realpathSync(root);
+  const rootReal = resolveWorkspaceRoot(rootPath);
   const target = path.resolve(rootReal, ...segments);
   const relative = path.relative(rootReal, target);
-  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+  if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
     if (!relative) return rootReal;
     throw new Error("Resolved path escapes the local workspace.");
   }
@@ -60,7 +67,7 @@ export function resolveWorkspacePath(rootPath: string, relativePath: string): st
 }
 
 function listWorkspace(rootPath: string, relativePath = "."): string[] {
-  const directory = relativePath === "." ? path.resolve(expandHome(rootPath)) : resolveWorkspacePath(rootPath, relativePath);
+  const directory = relativePath === "." ? resolveWorkspaceRoot(rootPath) : resolveWorkspacePath(rootPath, relativePath);
   if (!fs.existsSync(directory)) return [];
   if (!fs.statSync(directory).isDirectory()) throw new Error("Workspace path is not a directory.");
   const entries = fs.readdirSync(directory, { withFileTypes: true });
