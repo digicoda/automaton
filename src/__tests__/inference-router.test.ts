@@ -341,6 +341,9 @@ describe("InferenceRouter", () => {
     it("returns error when budget is exhausted", async () => {
       const strictBudget = new InferenceBudgetTracker(db, {
         ...DEFAULT_MODEL_STRATEGY_CONFIG,
+        inferenceModel: "gpt-5.2",
+        lowComputeModel: "gpt-5-mini",
+        criticalModel: "gpt-5-mini",
         perCallCeilingCents: 1, // Very low ceiling
       });
       const strictRouter = new InferenceRouter(db, registry, strictBudget);
@@ -364,6 +367,9 @@ describe("InferenceRouter", () => {
     it("enforces session budget when configured", async () => {
       const sessionBudget = new InferenceBudgetTracker(db, {
         ...DEFAULT_MODEL_STRATEGY_CONFIG,
+        inferenceModel: "gpt-5.2",
+        lowComputeModel: "gpt-5-mini",
+        criticalModel: "gpt-5-mini",
         sessionBudgetCents: 5,
       });
       const sessionRouter = new InferenceRouter(db, registry, sessionBudget);
@@ -760,8 +766,8 @@ describe("Static Model Baseline", () => {
 
   it("all models have positive pricing", () => {
     for (const model of STATIC_MODEL_BASELINE) {
-      expect(model.costPer1kInput).toBeGreaterThan(0);
-      expect(model.costPer1kOutput).toBeGreaterThan(0);
+      expect(model.costPer1kInput).toBeGreaterThanOrEqual(0);
+      expect(model.costPer1kOutput).toBeGreaterThanOrEqual(0);
     }
   });
 
@@ -971,10 +977,10 @@ describe("Inference DB Helpers", () => {
 
 describe("DEFAULT_MODEL_STRATEGY_CONFIG", () => {
   it("has sensible defaults", () => {
-    expect(DEFAULT_MODEL_STRATEGY_CONFIG.inferenceModel).toBe("gpt-5.2");
+    expect(DEFAULT_MODEL_STRATEGY_CONFIG.inferenceModel).toBe("qwen2.5:3b");
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.lowComputeModel).toBe("gpt-5-mini");
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.criticalModel).toBe("gpt-5-mini");
-    expect(DEFAULT_MODEL_STRATEGY_CONFIG.enableModelFallback).toBe(true);
+    expect(DEFAULT_MODEL_STRATEGY_CONFIG.enableModelFallback).toBe(false);
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.hourlyBudgetCents).toBe(0); // no limit
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.sessionBudgetCents).toBe(0); // no limit
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.perCallCeilingCents).toBe(0); // no limit
