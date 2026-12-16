@@ -88,6 +88,11 @@ No claim of build or test success is made until those commands have actually run
 - `src/inference/openrouter-quota.ts`: persistent SQLite quota ledger with account-reported daily usage synchronization, daily request enforcement, rolling 60-second rate limiting, and pre-request reservations (failed model attempts count against quota).
 - `src/conway/inference.ts`: live Free API → Ollama path using OpenRouter's free-only `openrouter/free` router. It requires an environment key and explicit external-inference opt-in, reads authoritative quota metadata from `GET /api/v1/key`, fails closed when quota cannot be verified, disables HTTP retries so one quota reservation equals one free-model attempt, and never routes this path to paid models.
 - `src/conway/inference-openrouter.test.ts` and `src/inference/openrouter-quota.test.ts`: runtime routing, quota-exhaustion, metadata-failure fallback, persistence, and quota-window tests added. These tests are not yet executed in CI.
+
+- `src/inference/types.ts`: registered `qwen2.5:3b` as an enabled, zero-cost Ollama model. Without this registry entry, the strict registry-based inference resolver would reject the default model before reaching Ollama.
+- `src/inference/ollama-health.ts` and `src/inference/ollama-health.test.ts`: local-only startup now rejects remote Ollama URLs, checks the local `/api/tags` endpoint, and fails early with an actionable `ollama pull` instruction if the configured model is missing.
+- `src/index.ts`: runs the Ollama readiness check before starting the agent loop in local-only mode.
+- The quota SQLite file is restricted to owner read/write permissions where supported; on Windows, the containing user profile directory and OS ACL remain the access boundary.
 - `docs/PROVIDER_AND_CONNECTOR_POLICY.md`: separates AI inference providers from task connectors such as job search, business/client research, search/news, and code-hosting APIs. Requires each connector to declare quota, pricing, data use, retention, rate limits, and commercial terms.
 - `.github/workflows/ci.yml`: removed the behavior that treated test timeouts as success; high/critical dependency audit findings now fail the audit job.
 
