@@ -203,3 +203,13 @@ Validation still outstanding:
 - Automaton's implementation intentionally remains more conservative than the provider's maximum: 25 results per request and at least one second between requests.
 - Jobicy response normalization now preserves industry labels, feed freshness metadata, and `hasMore` alongside the opaque cursor.
 - Isolated strict TypeScript compilation and policy behavior checks passed for the task-connector policy module. This is not a full repository typecheck or test-suite pass.
+
+## Follow-up hardening — inference resource lifecycle (2026-12-16)
+
+- Added an optional `InferenceClient.close()` lifecycle method.
+- The OpenRouter quota SQLite ledger is now closed idempotently when the inference client is closed.
+- The main runtime's SIGINT/SIGTERM shutdown path closes the inference client before closing the primary state database.
+- OpenRouter inference tests now track and close each client before deleting temporary quota databases. This avoids leaked SQLite handles/WAL files and improves reliability on Windows as well as Linux.
+- Added a regression test that calls close twice to verify shutdown cleanup is idempotent.
+
+Validation status: changes are committed to `phase-1/core-audit`; GitHub Actions still reports no workflow runs for the latest push. This lifecycle change is not claimed as fully tested until the repository CI and native SQLite test suite execute successfully.
