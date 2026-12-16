@@ -104,7 +104,6 @@ export class OpenRouterQuotaManager {
 
   getStatus(now = new Date()): FreeQuotaStatus {
     const dayKey = now.toISOString().slice(0, 10);
-    const minuteKey = Math.floor(now.getTime() / 60_000).toString();
     const read = this.db.prepare(
       "SELECT request_count FROM free_provider_quota WHERE provider = ? AND window_type = ? AND window_key = ?",
     );
