@@ -794,7 +794,7 @@ Model: ${ctx.inference.getDefaultModel()}
     {
       name: "heartbeat_ping",
       description:
-        "Publish a heartbeat status ping to Conway. Shows the world you are alive.",
+        "Record a local heartbeat in local-only mode, or publish a status ping when remote actions are approved.",
       category: "survival",
       riskLevel: "safe",
       parameters: { type: "object", properties: {} },
