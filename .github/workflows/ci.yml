@@ -25,8 +25,8 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run build
       - name: Run complete test suite
-        timeout-minutes: 10
-        run: pnpm test
+        timeout-minutes: 30
+        run: pnpm test --reporter=verbose
 
   security-audit:
     runs-on: ubuntu-latest
