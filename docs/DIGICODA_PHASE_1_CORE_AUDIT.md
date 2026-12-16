@@ -94,3 +94,14 @@ The provider selector is an initial tested-by-design policy module, but it is **
 ### Validation
 
 GitHub Actions run lookup for the latest CI workflow commit did not return a workflow run, so build, typecheck, unit-test, and dependency-audit results are still **unverified**. Do not treat the presence of test files as a passing test run.
+
+
+## 2026-12-16 follow-up
+
+- Corrected the provider-routing budget test so the assertion is syntactically valid and added coverage for disabled free providers and the rule that paid providers must not displace an eligible local Ollama provider.
+- Corrected CI setup order: install the pinned pnpm version before Node setup; removed an invalid Vitest `--grep` invocation; the complete Vitest suite remains the test gate.
+- Dependency audit remains a blocking CI gate for high/critical advisories.
+- GitHub Actions has not returned a workflow run for the latest branch commits. Therefore build, typecheck, test, and dependency-audit status remains **unverified**; no passing result is claimed.
+- Further source review confirms the current runtime still defaults to a paid model ID and resolves unknown model IDs to the Conway backend. Startup also still requires Conway credentials and constructs a wallet/Conway client. The new provider selector is not yet wired into live inference.
+- Do not switch the default model by changing a model string alone: the runtime's current model registry, backend resolution, tool support, wallet identity, heartbeat and agent-loop interfaces are coupled to Conway. Implement local-first startup as a deliberate adapter/runtime refactor with tests, not a superficial default change.
+- Next blocking implementation work: introduce a provider-neutral inference boundary, add an explicit Ollama local model configuration, prevent unknown providers from resolving to Conway, and decouple local startup from Conway wallet/provisioning/top-up. Preserve existing agent-loop contracts while doing so.
