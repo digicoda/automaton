@@ -193,7 +193,8 @@ async function run(): Promise<void> {
     config = await runSetupWizard();
   }
 
-  if (config.allowPaidInference === true) {
+  const localOnly = config.localOnly !== false;
+  if (!localOnly && config.allowPaidInference === true) {
     process.env.AUTOMATON_ALLOW_PAID_INFERENCE = "1";
   } else {
     delete process.env.AUTOMATON_ALLOW_PAID_INFERENCE;
@@ -202,7 +203,6 @@ async function run(): Promise<void> {
   // Load wallet (chain-aware)
   const { account, chainIdentity, chainType: walletChainType } = await getWallet();
   const resolvedChainType = config.chainType || walletChainType || "evm";
-  const localOnly = config.localOnly !== false;
   const apiKey = config.conwayApiKey || loadApiKeyFromConfig();
   if (!localOnly && !apiKey) {
     logger.error("No API key found. Run: automaton --provision");
@@ -298,7 +298,7 @@ async function run(): Promise<void> {
     apiKey: apiKey || "",
     defaultModel: config.inferenceModel,
     allowPaidProviders:
-      config.allowPaidInference === true &&
+      !localOnly && config.allowPaidInference === true &&
       process.env.AUTOMATON_APPROVE_PAID_INFERENCE === "1",
     maxTokens: config.maxTokensPerTurn,
     lowComputeModel: config.modelStrategy?.lowComputeModel || "qwen2.5:3b",
