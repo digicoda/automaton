@@ -108,9 +108,9 @@ export class OpenRouterQuotaManager {
       "SELECT request_count FROM free_provider_quota WHERE provider = ? AND window_type = ? AND window_key = ?",
     );
     const dayUsed = Number((read.get("openrouter", "day", dayKey) as { request_count?: number } | undefined)?.request_count ?? 0);
-    const minuteUsed = Number(this.db.prepare(
+    const minuteUsed = Number((this.db.prepare(
       "SELECT COUNT(*) AS count FROM free_provider_quota_events WHERE provider = ? AND requested_at_ms > ?",
-    ).get("openrouter", now.getTime() - 60_000)?.count ?? 0);
+    ).get("openrouter", now.getTime() - 60_000) as { count?: number } | undefined)?.count ?? 0);
     return this.toStatus(dayUsed, minuteUsed, now);
   }
 
