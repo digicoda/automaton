@@ -356,6 +356,8 @@ export interface InferenceOptions {
   temperature?: number;
   tools?: InferenceToolDefinition[];
   stream?: boolean;
+  /** Abort an in-flight provider request when its owning task times out or is cancelled. */
+  signal?: AbortSignal;
 }
 
 export interface InferenceToolDefinition {
