@@ -95,3 +95,17 @@ export AUTOMATON_ENABLE_OPENROUTER_FREE=1
 ```
 
 Restart Automaton after setting both variables. The key is read from the process environment and is not written into `automaton.json` or Git. If either variable is absent, Automaton uses Ollama directly.
+
+
+## Jobicy public job-search connector (implemented, owner opt-in)
+
+- `job_search` is available to the local-only agent as a read-only task connector under the `research` tool category.
+- The public endpoint is `https://jobicy.com/api/jobs`; no API key is required. The integration never sends an Authorization header and never uses the optional Commercial Jobs API, which can charge USD 0.01 for newly returned direct application links.
+- Enable explicitly with `AUTOMATON_ENABLE_JOBICY=1`. No connector request is made before opt-in.
+- Supports keyword, location, industry, seniority, employment type, result count (maximum 25), cursor pagination, and single-job lookup by ID.
+- Applies a 15-second timeout, 1.5 MB response limit, 5-minute in-memory cache, 1-second minimum request interval, strict input validation, and source URL host validation.
+- Job description HTML is converted to plain text and truncated before returning to the model. Job listings remain untrusted external content; the tool does not apply to jobs, send messages, or submit personal data.
+- Jobicy's public-feed fair-use rules require source attribution and retention of the Jobicy listing URL. The connector returns both with each result. Refresh/caching behavior must remain respectful of provider limits.
+- Windows PowerShell: `$env:AUTOMATON_ENABLE_JOBICY = "1"`
+- Ubuntu/Linux: `export AUTOMATON_ENABLE_JOBICY=1`
+- The connector is free/public, but it is not a general web-search provider and does not yet cover Pakistan-only local vacancies. Additional task connectors must be registered separately with their own terms and quota checks.
