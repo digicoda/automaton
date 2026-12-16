@@ -98,9 +98,13 @@ export async function runAgentLoop(
 
   const builtinTools = createBuiltinTools(identity.sandboxId);
   const installedTools = loadInstalledTools(db);
-  const localModeBlockedCategories = new Set(["conway", "financial", "replication", "vm", "self_mod", "git", "registry"]);
+  // These capabilities remain unavailable until a dedicated per-action
+  // approval workflow exists. Local mode additionally excludes remote tools.
+  const alwaysBlockedCategories = new Set(["financial", "replication", "self_mod"]);
+  const localModeBlockedCategories = new Set(["conway", "vm", "git", "registry"]);
   const tools = [...builtinTools, ...installedTools].filter((tool) =>
-    !config.localOnly || !localModeBlockedCategories.has(tool.category),
+    !alwaysBlockedCategories.has(tool.category) &&
+    (!config.localOnly || !localModeBlockedCategories.has(tool.category)),
   );
   const toolContext: ToolContext = {
     identity,
