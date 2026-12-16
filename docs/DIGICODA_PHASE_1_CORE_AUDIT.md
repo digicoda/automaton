@@ -134,3 +134,8 @@ Validation still outstanding:
 - The agent loop no longer polls Conway credits/USDC in local-only mode. It uses a local-mode status and local Ollama inference without inventing a provider-credit balance in the agent prompt.
 - Explicit remote mode remains available during setup, but remote inference still requires separate paid-provider enablement and one-run approval. Conway inference itself remains disabled in the direct inference adapter.
 - Wallet identity is still generated locally because the upstream identity and agent-loop contracts require a chain identity. Local-only mode does not register it or use it to spend funds.
+
+
+- Local-only setup now validates that the configured Ollama model is actually discoverable before starting the agent loop; if missing, it stops with the exact `ollama pull` command instead of attempting a paid fallback.
+- Financial, replication, and self-modification tool categories are hard-disabled until a dedicated per-action approval workflow exists.
+- The legacy setup migration treats remote inference as enabled only when both `localOnly: false` and `allowPaidInference: true` are explicitly persisted.
