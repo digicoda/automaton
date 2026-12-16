@@ -55,6 +55,33 @@ describe("OpenRouter free-first runtime routing", () => {
     expect(requests.some((request) => request.url.includes("localhost:11434"))).toBe(false);
   });
 
+
+  it("fails closed to Ollama when the API cannot verify free quota metadata", async () => {
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      requests.push(url);
+      if (url.endsWith("/api/v1/key")) return new Response("unauthorized", { status: 401 });
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("Unverified free API must not be called");
+    }));
+
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterApiKey: "test-openrouter-key",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+    const result = await client.chat([{ role: "user", content: "test" }]);
+    expect(result.model).toBe("qwen2.5:3b");
+    expect(requests.some((url) => url.includes("localhost:11434"))).toBe(true);
+    expect(requests.some((url) => url.includes("openrouter.ai/api/v1/chat/completions"))).toBe(false);
+  });
+
   it("falls back to Ollama when the live free daily quota is exhausted", async () => {
     const requests: Array<{ url: string; body?: any }> = [];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
