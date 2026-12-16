@@ -85,13 +85,17 @@ describe("Jobicy free job-search connector", () => {
   });
 
   it("supports canonical employer slugs", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify({ success: true, jobs: [], nextCursor: null }), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    let requestedUrl = "";
+    const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+      requestedUrl = String(input);
+      return new Response(JSON.stringify({ success: true, jobs: [], nextCursor: null }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
     const tool = createJobicySearchTool(fetcher as unknown as typeof fetch, () => true);
     await tool.execute({ employer: "example-studio" }, {} as never);
-    expect(String(fetcher.mock.calls[0]?.[0])).toContain("employer=example-studio");
+    expect(requestedUrl).toContain("employer=example-studio");
   });
 
   it("rejects jobId combined with feed filters", async () => {
