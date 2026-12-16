@@ -18,6 +18,7 @@ describe("local-first configuration", () => {
     expect(config.allowPaidInference).toBe(false);
     expect(config.inferenceModel).toBe("qwen2.5:3b");
     expect(config.ollamaBaseUrl).toBe("http://localhost:11434");
+    expect(config.workspaceDir).toBe("~/.automaton/workspace");
   });
 
   it("requires an explicit remote-mode choice", () => {
