@@ -288,7 +288,7 @@ async function run(): Promise<void> {
 
   // Resolve Ollama base URL: env var takes precedence over config
   const ollamaBaseUrl = (process.env.OLLAMA_BASE_URL || config.ollamaBaseUrl || "http://localhost:11434")
-    .replace(/\\/v1\\/?$/, "")
+    .replace(/\/v1\/?$/, "")
     .replace(/\\/$/, "");
 
   // Create inference client — pass a live registry lookup so model names like
