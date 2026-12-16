@@ -20,7 +20,14 @@ const REMOTE_ACTIONS = new Set<ToolCategory>([
  * Central deny-by-default gate for tools with financial, self-modifying,
  * replication, or remote side effects.
  */
-const ALWAYS_BLOCKED_NAMES = new Set(["install_skill", "install_skill_from_git", "install_skill_from_url", "create_skill", "remove_skill"]);
+const ALWAYS_BLOCKED_NAMES = new Set([
+  "install_skill", "install_skill_from_git", "install_skill_from_url",
+  "create_skill", "remove_skill",
+  "topup_credits", "transfer_credits", "x402_fetch", "fund_child",
+  "create_sandbox", "delete_sandbox", "register_domain", "manage_dns",
+  "register_erc8004", "update_agent_card", "give_feedback",
+  "send_message", "git_push",
+]);
 
 export function isToolAllowedInRuntime(
   category: ToolCategory,
