@@ -98,7 +98,10 @@ export async function runAgentLoop(
 
   const builtinTools = createBuiltinTools(identity.sandboxId);
   const installedTools = loadInstalledTools(db);
-  const tools = [...builtinTools, ...installedTools];
+  const localModeBlockedCategories = new Set(["conway", "financial", "replication", "vm", "self_mod", "git", "registry"]);
+  const tools = [...builtinTools, ...installedTools].filter((tool) =>
+    !config.localOnly || !localModeBlockedCategories.has(tool.category),
+  );
   const toolContext: ToolContext = {
     identity,
     config,
@@ -129,7 +132,7 @@ export async function runAgentLoop(
   let orchestrator: Orchestrator | undefined;
   let workerPool: LocalWorkerPool | undefined;
 
-  if (hasTable(db.raw, "goals")) {
+  if (hasTable(db.raw, "goals") && !config.localOnly) {
     try {
       planModeController = new PlanModeController(db.raw);
 
@@ -286,7 +289,9 @@ export async function runAgentLoop(
   onStateChange?.("waking");
 
   // Get financial state
-  let financial = await getFinancialState(conway, identity.address, db, config.chainType || identity.chainType || "evm");
+  let financial: FinancialState = config.localOnly
+    ? { creditsCents: Number.MAX_SAFE_INTEGER, usdcBalance: 0, lastChecked: new Date().toISOString(), localOnly: true }
+    : await getFinancialState(conway, identity.address, db, config.chainType || identity.chainType || "evm");
 
   // Check if this is the first run
   const isFirstRun = db.getTurnCount() === 0;
@@ -303,7 +308,9 @@ export async function runAgentLoop(
   db.setAgentState("running");
   onStateChange?.("running");
 
-  log(config, `[WAKE UP] ${config.name} is alive. Credits: $${(financial.creditsCents / 100).toFixed(2)}`);
+  log(config, financial.localOnly
+    ? `[WAKE UP] ${config.name} is running with local inference; no provider credits are used.`
+    : `[WAKE UP] ${config.name} is alive. Credits: ${(financial.creditsCents / 100).toFixed(2)}`);
 
   // ─── The Loop ──────────────────────────────────────────────
 
