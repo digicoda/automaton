@@ -59,8 +59,10 @@ export function createInferenceClient(
     ? new OpenRouterQuotaManager(options.openrouterQuotaDbPath)
     : undefined;
   let lastQuotaRefreshAt = 0;
+  let hasRemoteQuotaSnapshot = false;
   const refreshOpenRouterQuota = async (): Promise<void> => {
-    if (!quotaManager || !openrouterApiKey || Date.now() - lastQuotaRefreshAt < 30_000) return;
+    if (!quotaManager || !openrouterApiKey) throw new Error("OpenRouter quota manager is unavailable.");
+    if (hasRemoteQuotaSnapshot && Date.now() - lastQuotaRefreshAt < 30_000) return;
     const response = await httpClient.request("https://openrouter.ai/api/v1/key", {
       method: "GET",
       headers: { Authorization: `Bearer ${openrouterApiKey}` },
@@ -71,10 +73,12 @@ export function createInferenceClient(
       data?: { free_model_daily_requests?: { used?: number; limit?: number } };
     };
     const quota = payload.data?.free_model_daily_requests;
-    if (typeof quota?.used === "number" && typeof quota.limit === "number") {
-      quotaManager.syncRemoteDailyUsage(quota.used, quota.limit);
+    if (typeof quota?.used !== "number" || typeof quota.limit !== "number") {
+      throw new Error("OpenRouter did not return authoritative free-model quota metadata.");
     }
+    quotaManager.syncRemoteDailyUsage(quota.used, quota.limit);
     lastQuotaRefreshAt = Date.now();
+    hasRemoteQuotaSnapshot = true;
   };
   const httpClient = new ResilientHttpClient({
     baseTimeout: INFERENCE_TIMEOUT_MS,
