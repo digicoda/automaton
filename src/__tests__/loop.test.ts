@@ -49,7 +49,10 @@ describe("Agent Loop", () => {
 
     await runAgentLoop({
       identity,
-      config,
+      // This legacy integration test specifically verifies the remote exec
+      // adapter. Keep that behavior behind the same explicit one-run gate
+      // required by the runtime.
+      config: { ...config, localOnly: false },
       db,
       conway,
       inference,
@@ -82,7 +85,10 @@ describe("Agent Loop", () => {
 
     await runAgentLoop({
       identity,
-      config,
+      // This legacy integration test specifically verifies the remote exec
+      // adapter. Keep that behavior behind the same explicit one-run gate
+      // required by the runtime.
+      config: { ...config, localOnly: false },
       db,
       conway,
       inference,
