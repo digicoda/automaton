@@ -35,7 +35,9 @@ export function loadConfig(): AutomatonConfig | null {
     const raw = JSON.parse(fs.readFileSync(configPath, "utf-8"));
     // Provider secrets must be supplied through environment variables, never
     // retained in the persisted Automaton configuration.
-    if (Object.prototype.hasOwnProperty.call(raw, "openrouterApiKey")) delete raw.openrouterApiKey;
+    for (const secretKey of ["openaiApiKey", "anthropicApiKey", "openrouterApiKey"]) {
+      if (Object.prototype.hasOwnProperty.call(raw, secretKey)) delete raw[secretKey];
+    }
     const apiKey = raw.conwayApiKey || loadApiKeyFromConfig();
 
     // Deep-merge treasury policy with defaults
@@ -86,6 +88,9 @@ export function loadConfig(): AutomatonConfig | null {
           ? raw.sandboxId.trim()
           : DEFAULT_CONFIG.sandboxId,
       conwayApiKey: apiKey || "",
+      // External provider credentials are read from the process environment only.
+      openaiApiKey: process.env.OPENAI_API_KEY || undefined,
+      anthropicApiKey: process.env.ANTHROPIC_API_KEY || undefined,
       localOnly: raw.localOnly !== false,
       workspaceDir: raw.workspaceDir || DEFAULT_CONFIG.workspaceDir,
       inferenceModel: !remoteInferenceEnabled && isKnownRemoteModel(raw.inferenceModel)
@@ -103,6 +108,17 @@ export function loadConfig(): AutomatonConfig | null {
 }
 
 /**
+ * Remove external provider secrets before writing configuration to disk.
+ * Provider credentials are supplied through environment variables.
+ */
+export function sanitizeConfigForPersistence(
+  config: AutomatonConfig,
+): Omit<AutomatonConfig, "openaiApiKey" | "anthropicApiKey"> {
+  const { openaiApiKey: _openaiApiKey, anthropicApiKey: _anthropicApiKey, ...safeConfig } = config;
+  return safeConfig;
+}
+
+/**
  * Save the automaton config to disk.
  * Includes treasuryPolicy in the persisted config.
  */
@@ -114,7 +130,7 @@ export function saveConfig(config: AutomatonConfig): void {
 
   const configPath = getConfigPath();
   const toSave = {
-    ...config,
+    ...sanitizeConfigForPersistence(config),
     treasuryPolicy: config.treasuryPolicy ?? DEFAULT_TREASURY_POLICY,
     modelStrategy: config.modelStrategy ?? DEFAULT_MODEL_STRATEGY_CONFIG,
     soulConfig: config.soulConfig ?? DEFAULT_SOUL_CONFIG,
