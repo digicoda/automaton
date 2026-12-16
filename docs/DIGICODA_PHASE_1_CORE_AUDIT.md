@@ -84,6 +84,10 @@ No claim of build or test success is made until those commands have actually run
 
 - `src/inference/provider-routing.ts`: deterministic provider-selection policy. It chooses a configured free API only when positive quota is known, otherwise Ollama, and only then a paid API when owner enablement, per-run approval, and a sufficient known budget are all present. Unknown quota is never treated as free.
 - `src/inference/provider-routing.test.ts`: unit tests for free-first priority, Ollama fallback, paid approval/budget gates, unknown quota, and no-provider behavior.
+
+- `src/inference/openrouter-quota.ts`: persistent SQLite quota ledger with account-reported daily usage synchronization, daily request enforcement, rolling 60-second rate limiting, and pre-request reservations (failed model attempts count against quota).
+- `src/conway/inference.ts`: live Free API → Ollama path using OpenRouter's free-only `openrouter/free` router. It requires an environment key and explicit external-inference opt-in, reads authoritative quota metadata from `GET /api/v1/key`, fails closed when quota cannot be verified, disables HTTP retries so one quota reservation equals one free-model attempt, and never routes this path to paid models.
+- `src/conway/inference-openrouter.test.ts` and `src/inference/openrouter-quota.test.ts`: runtime routing, quota-exhaustion, metadata-failure fallback, persistence, and quota-window tests added. These tests are not yet executed in CI.
 - `docs/PROVIDER_AND_CONNECTOR_POLICY.md`: separates AI inference providers from task connectors such as job search, business/client research, search/news, and code-hosting APIs. Requires each connector to declare quota, pricing, data use, retention, rate limits, and commercial terms.
 - `.github/workflows/ci.yml`: removed the behavior that treated test timeouts as success; high/critical dependency audit findings now fail the audit job.
 
@@ -121,9 +125,10 @@ Implemented on `phase-1/core-audit`:
 
 Validation still outstanding:
 - New Vitest coverage was added for provider resolution and remote-provider approval gates, but tests/typecheck/build have not yet been executed in GitHub Actions.
-- Full local-only startup is **not yet complete**: `src/index.ts` still requires Conway credentials for the wider sandbox/identity/heartbeat contracts, and wallet identity is still initialized. Do not treat this branch as a fully standalone offline runtime yet.
-- Verified free hosted inference APIs and task connectors have not been enabled. Remote providers are conservatively treated as paid until a provider-specific, verified quota/terms adapter exists.
-- Next engineering task: decouple startup, heartbeat, identity and tool capabilities from Conway without weakening the local workspace sandbox or re-enabling financial actions.
+- Local-only startup has been decoupled from Conway credentials and remote registration/provisioning. A local wallet identity is still initialized for upstream type compatibility, but local-only startup does not register it or authorize transactions.
+- OpenRouter free inference is now implemented in the live inference client behind explicit `OPENROUTER_API_KEY` plus `AUTOMATON_ENABLE_OPENROUTER_FREE=1` opt-in. It verifies the provider's live free quota, reserves each model request in a persistent SQLite ledger, enforces the daily allowance and rolling 60-second request limit, and falls back only to Ollama.
+- Task-specific external connectors (job search, client hunting, research/search/news, and code-hosting APIs) are still not wired into runtime. Each needs its own verified pricing, quota, data-use and terms adapter before activation.
+- Build, typecheck, test-suite and dependency-audit execution remain unverified; no GitHub Actions run or status check has been returned for the current feature-branch commits. Do not treat Phase 0 quality gate as passed.
 
 
 ## Local-only startup implementation
