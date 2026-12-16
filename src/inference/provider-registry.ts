@@ -472,6 +472,19 @@ export class ProviderRegistry {
       return false;
     }
 
+    // Every remote provider is treated as paid until a separate verified-free
+    // quota adapter exists. Persistent enablement and per-run approval are both
+    // required; a provider outage never authorizes a different paid fallback.
+    if (
+      provider.id !== "local" &&
+      !(
+        process.env.AUTOMATON_ALLOW_PAID_INFERENCE === "1" &&
+        process.env.AUTOMATON_APPROVE_PAID_INFERENCE === "1"
+      )
+    ) {
+      return false;
+    }
+
     const disabled = this.disablements.get(provider.id);
     if (!disabled) {
       return true;
