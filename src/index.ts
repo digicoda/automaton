@@ -24,6 +24,7 @@ import {
 import { consumeNextWakeEvent, insertWakeEvent } from "./state/database.js";
 import { runAgentLoop } from "./agent/loop.js";
 import { ModelRegistry } from "./inference/registry.js";
+import { checkOllamaModel } from "./inference/ollama-health.js";
 import { loadSkills } from "./skills/loader.js";
 import { initStateRepo } from "./git/state-versioning.js";
 import { createSocialClient } from "./social/client.js";
@@ -290,6 +291,15 @@ async function run(): Promise<void> {
   const ollamaBaseUrl = (process.env.OLLAMA_BASE_URL || config.ollamaBaseUrl || "http://localhost:11434")
     .replace(/\/v1\/?$/, "")
     .replace(/\\/$/, "");
+
+  // In local-only mode, Ollama must be a loopback service and the configured
+  // model must already exist. Fail fast rather than entering an unusable agent loop.
+  if (localOnly) {
+    const ollamaReady = await checkOllamaModel(ollamaBaseUrl, config.inferenceModel);
+    logger.info(
+      `[${new Date().toISOString()}] Local Ollama ready: ${ollamaReady.model} (${ollamaReady.availableModels.length} model(s) installed).`,
+    );
+  }
 
   // Create inference client — pass a live registry lookup so model names like
   // "gpt-oss:120b" route to Ollama based on their registered provider, not heuristics.
