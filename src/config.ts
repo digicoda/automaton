@@ -32,6 +32,9 @@ export function loadConfig(): AutomatonConfig | null {
 
   try {
     const raw = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+    // Provider secrets must be supplied through environment variables, never
+    // retained in the persisted Automaton configuration.
+    if (Object.prototype.hasOwnProperty.call(raw, "openrouterApiKey")) delete raw.openrouterApiKey;
     const apiKey = raw.conwayApiKey || loadApiKeyFromConfig();
 
     // Deep-merge treasury policy with defaults
