@@ -174,3 +174,5 @@ Validation still outstanding:
 - Added src/conway/http-client.test.ts covering signal propagation, cancellation without retry, and pre-aborted requests.
 - Targeted strict TypeScript compilation of the updated HTTP client passed in an isolated validation workspace. A Node runtime check passed for in-flight cancellation, no retry after caller abort, and no request for a pre-aborted signal.
 - This is targeted validation only. The repository-wide typecheck/build/test suite and dependency audit are still pending; the GitHub Actions API currently returns zero workflow runs and no workflow metadata is exposed through the connected GitHub read surface.
+
+- Follow-up integration review verified that adding cancellation support to the HTTP layer alone was insufficient: the inference client had not been forwarding the router's signal. Added `signal?: AbortSignal` to `InferenceOptions`, propagated it through OpenRouter quota checks, OpenRouter/Ollama chat completions, and Anthropic requests, and made free-provider fallback rethrow caller cancellation rather than starting a second request. Added an inference-client regression test for cancellation reaching Ollama.
