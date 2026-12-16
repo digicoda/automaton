@@ -162,17 +162,10 @@ export async function runAgentLoop(
         "inference-providers.json",
       );
       const registry = ProviderRegistry.fromConfig(providersPath);
-      const localInferenceUrl = ollamaBaseUrl || "http://localhost:11434";
-      const normalizedLocalUrl = localInferenceUrl.replace(/\\/$/, "");
-      registry.overrideBaseUrl("local", normalizedLocalUrl.endsWith("/v1")
-        ? normalizedLocalUrl
-        : `${normalizedLocalUrl}/v1`);
-      if (ollamaBaseUrl) {
-        const normalizedOllamaUrl = ollamaBaseUrl.replace(/\\/$/, "");
-        registry.overrideBaseUrl("local", normalizedOllamaUrl.endsWith("/v1")
-          ? normalizedOllamaUrl
-          : `${normalizedOllamaUrl}/v1`);
-      }
+      const localInferenceUrl = (ollamaBaseUrl || "http://localhost:11434").replace(/\/$/, "");
+      registry.overrideBaseUrl("local", localInferenceUrl.endsWith("/v1")
+        ? localInferenceUrl
+        : `${localInferenceUrl}/v1`);
 
       // If OPENAI_BASE_URL was set (Conway fallback), update the default
       // provider's baseUrl so the OpenAI client points to Conway Compute.
