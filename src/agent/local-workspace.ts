@@ -27,6 +27,7 @@ function resolveWorkspaceRoot(rootPath: string): string {
   if (fs.lstatSync(root).isSymbolicLink()) {
     throw new Error("The configured workspace root cannot be a symbolic link.");
   }
+  fs.chmodSync(root, 0o700);
   return fs.realpathSync(root);
 }
 
@@ -132,6 +133,7 @@ export function createLocalWorkspaceTools(rootPath: string): AutomatonTool[] {
         }
         fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
         fs.writeFileSync(target, content, { encoding: "utf8", mode: 0o600 });
+        fs.chmodSync(target, 0o600);
         return `Saved ${path.relative(path.resolve(expandHome(rootPath)), target)} (${Buffer.byteLength(content, "utf8")} bytes).`;
       },
     },
