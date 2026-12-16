@@ -26,11 +26,22 @@ describe("selectProvider", () => {
 
   it("requires a known budget and enough remaining budget for paid use", () => {
     const paid = base.filter((p) => p.tier === "paid_api");
-    expect(selectProvider("coding", paid.map((p) => ({ ...p, dailyBudgetRemainingCents: 0 }))).toBeNull();
+    const overBudget = paid.map((p) => ({ ...p, dailyBudgetRemainingCents: 0 }));
+    expect(selectProvider("coding", overBudget)).toBeNull();
   });
 
   it("does not treat unknown free quota as free", () => {
     const candidates = base.map((p) => p.id === "free-llm" ? { ...p, remainingFreeCredits: undefined } : p);
+    expect(selectProvider("coding", candidates)?.providerId).toBe("ollama-local");
+  });
+
+  it("does not select disabled free providers", () => {
+    const candidates = base.map((p) => p.id === "free-llm" ? { ...p, enabled: false } : p);
+    expect(selectProvider("coding", candidates)?.providerId).toBe("ollama-local");
+  });
+
+  it("does not use a paid provider when an eligible local provider exists", () => {
+    const candidates = base.filter((p) => p.tier !== "free_api");
     expect(selectProvider("coding", candidates)?.providerId).toBe("ollama-local");
   });
 
