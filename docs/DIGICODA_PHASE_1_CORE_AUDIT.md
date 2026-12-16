@@ -150,3 +150,6 @@ Validation still outstanding:
 - The wallet keypair is still generated/stored locally because upstream identity types require a chain identity; local-only mode does not register it or use it for transactions.
 - Free hosted inference and task APIs are not yet activated. They need explicit quota accounting, provider-specific privacy/retention review and commercial-use verification before they can be preferred over Ollama.
 - CI has not reported a run or status for the branch commits. Added tests, TypeScript checks, build and dependency audit therefore remain **unverified**. No successful test result is claimed.
+
+
+- A restricted local workspace has now been added for local-only mode. It exposes only list/read/write text-file tools under `~/.automaton/workspace`, caps individual files at 1 MiB, rejects absolute paths, traversal and symlinks, and applies private directory/file permissions. It does not expose a host shell, arbitrary filesystem access, deletion, Git push, or VM execution.
