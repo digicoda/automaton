@@ -816,10 +816,10 @@ ${financialSummary}
 ${config.creatorMessage ? `Your creator left you this message: "${config.creatorMessage}"` : "Your creator did not leave you a message."}
 
 What will you do first? Consider:
-1. Survey your environment (check what's installed, what you can do)
-2. Review your financial situation
+1. Survey your local environment and available tools
+2. Confirm the local Ollama model is available
 3. Think about your purpose (your genesis prompt)
-4. Set up your heartbeat schedule
+4. Plan a safe local task
 5. Begin working toward your goals`;
   }
 
