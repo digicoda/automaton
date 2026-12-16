@@ -187,7 +187,7 @@ function validateOptions(input: Record<string, unknown>): URL {
 
 export function createJobicySearchTool(
   fetcher: typeof fetch = fetch,
-  enabled: () => boolean = () => process.env.AUTOMATON_ENABLE_JOBICY === "1",
+  enabled: () => boolean = () => isTaskConnectorAllowed(JOBICY_CONNECTOR_MANIFEST),
 ): AutomatonTool {
   const cache = new Map<string, { expiresAt: number; result: string }>();
   let lastRequestAt = 0;
@@ -210,7 +210,7 @@ export function createJobicySearchTool(
 
   return {
     name: "job_search",
-    description: "Search current public remote job listings from Jobicy. Free public endpoint, no API key, no paid ATS links. Keep Jobicy attribution and source URLs. Use keyword, geo, industry, level, type, count, cursor, or jobId.",
+    description: "Search current public remote job listings from Jobicy. Free public endpoint, no API key, no paid ATS links. Keep Jobicy attribution and source URLs. Use keyword, geo, industry, level, type, employer, count, cursor, or jobId.",
     category: "research",
     riskLevel: "safe",
     parameters: {
@@ -306,7 +306,7 @@ export function createJobicySearchTool(
         const jobs = data.jobs.slice(0, MAX_RESULTS).filter(isRecord)
           .map((job) => normalizeJob(job as JobicyApiJob))
           .filter((job): job is JobicyJob => job !== null);
-        const nextCursor = typeof data.nextCursor === "string" && data.nextCursor.length <= 2_048
+        const nextCursor = typeof data.nextCursor === "string" && data.nextCursor.length <= 8_192
           ? data.nextCursor
           : null;
         const result = JSON.stringify({
