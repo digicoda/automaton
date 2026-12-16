@@ -55,6 +55,15 @@ export function loadConfig(): AutomatonConfig | null {
       ...(raw.modelStrategy ?? {}),
     };
 
+    // Migrate the former shipped paid defaults to the new local-first default.
+    // Explicit paid use still requires allowPaidInference plus per-run approval.
+    if (raw.allowPaidInference !== true) {
+      if (modelStrategy.inferenceModel === "gpt-5.2") modelStrategy.inferenceModel = "qwen2.5:3b";
+      if (modelStrategy.lowComputeModel === "gpt-5-mini") modelStrategy.lowComputeModel = "qwen2.5:3b";
+      if (modelStrategy.criticalModel === "gpt-5-mini") modelStrategy.criticalModel = "qwen2.5:3b";
+      if (modelStrategy.enableModelFallback) modelStrategy.enableModelFallback = false;
+    }
+
     // Deep-merge soul config with defaults
     const soulConfig: SoulConfig = {
       ...DEFAULT_SOUL_CONFIG,
@@ -69,6 +78,10 @@ export function loadConfig(): AutomatonConfig | null {
           ? raw.sandboxId.trim()
           : DEFAULT_CONFIG.sandboxId,
       conwayApiKey: apiKey,
+      inferenceModel: raw.allowPaidInference !== true && raw.inferenceModel === "gpt-5.2"
+        ? "qwen2.5:3b"
+        : (raw.inferenceModel || DEFAULT_CONFIG.inferenceModel),
+      allowPaidInference: raw.allowPaidInference === true,
       treasuryPolicy,
       modelStrategy,
       soulConfig,
