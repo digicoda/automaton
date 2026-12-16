@@ -45,38 +45,45 @@ export async function runSetupWizard(): Promise<AutomatonConfig> {
   }
   console.log(chalk.dim(`  Private key stored at: ${getAutomatonDir()}/wallet.json\n`));
 
-  // ─── 2. Provision API key ─────────────────────────────────────
-  const provisionLabel = walletChainType === "solana"
-    ? "  [2/6] Provisioning Conway API key (SIWS)..."
-    : "  [2/6] Provisioning Conway API key (SIWE)...";
-  console.log(chalk.cyan(provisionLabel));
+  // ─── 2. Optional remote services ─────────────────────────────
+  console.log(chalk.cyan("  [2/6] Remote services (optional)"));
+  console.log(chalk.dim("  Local Ollama is the default. Conway is not contacted unless you opt in.\n"));
+  const remoteChoice = await promptOptional("Enable Conway remote services? [y/N]");
+  const enableRemoteConway = ["y", "yes"].includes((remoteChoice || "").trim().toLowerCase());
   let apiKey = "";
-  try {
-    const result = await provision(undefined, walletChainType === "solana" ? chainIdentity : undefined);
-    apiKey = result.apiKey;
-    console.log(chalk.green(`  API key provisioned: ${result.keyPrefix}...\n`));
-  } catch (err: any) {
-    console.log(chalk.yellow(`  Auto-provision failed: ${err.message}`));
-    console.log(chalk.yellow("  You can enter a key manually, or press Enter to skip.\n"));
-    const manual = await promptOptional("Conway API key (cnwy_k_..., optional)");
-    if (manual) {
-      apiKey = manual;
-      // Save to config.json for loadApiKeyFromConfig()
-      const configDir = getAutomatonDir();
-      if (!fs.existsSync(configDir)) {
-        fs.mkdirSync(configDir, { recursive: true, mode: 0o700 });
-      }
-      fs.writeFileSync(
-        path.join(configDir, "config.json"),
-        JSON.stringify({ apiKey, walletAddress: walletAddress, provisionedAt: new Date().toISOString() }, null, 2),
-        { mode: 0o600 },
-      );
-      console.log(chalk.green("  API key saved.\n"));
-    }
-  }
 
-  if (!apiKey) {
-    console.log(chalk.yellow("  No API key set. The automaton will have limited functionality.\n"));
+  if (enableRemoteConway) {
+    const provisionLabel = walletChainType === "solana"
+      ? "  Provisioning Conway API key (SIWS)..."
+      : "  Provisioning Conway API key (SIWE)...";
+    console.log(chalk.cyan(provisionLabel));
+    try {
+      const result = await provision(undefined, walletChainType === "solana" ? chainIdentity : undefined);
+      apiKey = result.apiKey;
+      console.log(chalk.green(`  API key provisioned: ${result.keyPrefix}...\n`));
+    } catch (err: any) {
+      console.log(chalk.yellow(`  Auto-provision failed: ${err.message}`));
+      console.log(chalk.yellow("  Enter a key manually, or press Enter to remain local-only.\n"));
+      const manual = await promptOptional("Conway API key (cnwy_k_..., optional)");
+      if (manual) {
+        apiKey = manual;
+        const configDir = getAutomatonDir();
+        if (!fs.existsSync(configDir)) {
+          fs.mkdirSync(configDir, { recursive: true, mode: 0o700 });
+        }
+        fs.writeFileSync(
+          path.join(configDir, "config.json"),
+          JSON.stringify({ apiKey, walletAddress, provisionedAt: new Date().toISOString() }, null, 2),
+          { mode: 0o600 },
+        );
+        console.log(chalk.green("  API key saved.\n"));
+      }
+    }
+    if (!apiKey) {
+      console.log(chalk.yellow("  No Conway key configured; keeping remote services disabled.\n"));
+    }
+  } else {
+    console.log(chalk.green("  Local-only mode selected. No Conway API request will be made.\n"));
   }
 
   // ─── 3. Interactive questions ─────────────────────────────────
@@ -170,6 +177,7 @@ export async function runSetupWizard(): Promise<AutomatonConfig> {
     sandboxId: env.sandboxId,
     walletAddress,
     apiKey,
+    localOnly: !enableRemoteConway || !apiKey,
     openaiApiKey: openaiApiKey || undefined,
     anthropicApiKey: anthropicApiKey || undefined,
     ollamaBaseUrl,
@@ -205,7 +213,11 @@ export async function runSetupWizard(): Promise<AutomatonConfig> {
 
   // ─── 6. Funding guidance ──────────────────────────────────────
   console.log(chalk.cyan("  [6/6] Funding\n"));
-  showFundingPanel(walletAddress, walletChainType);
+  if (config.localOnly) {
+    console.log(chalk.green("  Local-only setup complete. No funding or paid service is required.\\n"));
+  } else {
+    showFundingPanel(walletAddress, walletChainType);
+  }
 
   closePrompts();
 
