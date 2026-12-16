@@ -193,6 +193,12 @@ async function run(): Promise<void> {
     config = await runSetupWizard();
   }
 
+  if (config.allowPaidInference === true) {
+    process.env.AUTOMATON_ALLOW_PAID_INFERENCE = "1";
+  } else {
+    delete process.env.AUTOMATON_ALLOW_PAID_INFERENCE;
+  }
+
   // Load wallet (chain-aware)
   const { account, chainIdentity, chainType: walletChainType } = await getWallet();
   const resolvedChainType = config.chainType || walletChainType || "evm";
