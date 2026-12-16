@@ -83,6 +83,7 @@ export function loadConfig(): AutomatonConfig | null {
           : DEFAULT_CONFIG.sandboxId,
       conwayApiKey: apiKey || "",
       localOnly: raw.localOnly !== false,
+      workspaceDir: raw.workspaceDir || DEFAULT_CONFIG.workspaceDir,
       inferenceModel: !remoteInferenceEnabled && isKnownRemoteModel(raw.inferenceModel)
         ? "qwen2.5:3b"
         : (raw.inferenceModel || DEFAULT_CONFIG.inferenceModel),
@@ -165,6 +166,7 @@ export function createConfig(params: {
     openaiApiKey: params.openaiApiKey,
     anthropicApiKey: params.anthropicApiKey,
     ollamaBaseUrl: params.ollamaBaseUrl || "http://localhost:11434",
+    workspaceDir: DEFAULT_CONFIG.workspaceDir || "~/.automaton/workspace",
     inferenceModel: DEFAULT_CONFIG.inferenceModel || "qwen2.5:3b",
     maxTokensPerTurn: DEFAULT_CONFIG.maxTokensPerTurn || 4096,
     heartbeatConfigPath:
