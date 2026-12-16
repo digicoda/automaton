@@ -181,3 +181,17 @@ Validation still outstanding:
 - Targeted Node runtime validation also passed for the circuit isolation behavior: repeated hosted-provider failures opened the remote client circuit while an independently configured loopback client remained usable.
 - Added a regression test for cancellation during OpenRouter quota verification; an aborted task now exits immediately instead of silently launching a local fallback request after cancellation.
 - Caller-triggered cancellation is now excluded from HTTP circuit-breaker failure counts; regression assertions confirm cancelling a request neither increments failures nor opens the provider circuit.
+
+
+## Task connector implementation update — 2026-12-16
+
+- Added a provider-neutral task connector manifest and registry, separate from LLM inference provider routing.
+- Added pricing/authentication/workload metadata and a strict allow policy: only public, free, read-only connectors with explicit owner opt-in can be exposed. Free-tier, metered, and paid task connectors remain blocked until quota ledgers and per-action approvals exist.
+- Integrated Jobicy's public remote Jobs API as a read-only `job_search` tool in local-only runtime. It requires `AUTOMATON_ENABLE_JOBICY=1`, uses no API key or Authorization header, and never calls the commercial ATS-link endpoint.
+- Job search supports keyword/tag, geo, industry, level, employment type, employer slug, sort order, cursor pagination, and single-job lookup. A single-job ID cannot be combined with feed filters.
+- Added response-size and body-read timeout bounds, HTML-to-text cleanup, strict Jobicy URL host validation, per-process request serialization, one-second request spacing, short-lived response caching, bounded 429 Retry-After retries, and Jobicy source attribution.
+- Added registry policy tests and additional Jobicy employer/single-job validation tests.
+- Verified the connector contract against Jobicy's current official API documentation: public access is free and keyless; public listing URLs must retain Jobicy attribution; optional commercial API can incur per-job charges and is not used. The API feed covers a rolling seven-day publication window; disappearance from the feed does not prove a listing is closed.
+- Connector remains disabled by default. Windows PowerShell opt-in: `$env:AUTOMATON_ENABLE_JOBICY = "1"`; Ubuntu/Linux: `export AUTOMATON_ENABLE_JOBICY=1`.
+- The API provides global remote vacancies; it is not a comprehensive Pakistan-only local vacancy source. No automatic job application, outreach, email, or personal-data submission is implemented.
+- Validation limitation: GitHub Actions reports zero workflow runs/status checks for the current private-repository branch. Full repository typecheck, build, Vitest, native SQLite tests, and dependency audit remain unverified. Do not mark the Phase 0 quality gate passed or merge until these validations succeed.
