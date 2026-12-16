@@ -14,6 +14,17 @@ const REMOTE_ACTIONS = new Set<ToolCategory>([
   "git",
   "registry",
   "orchestration",
+  "social",
+]);
+
+// Any newly introduced tool category is denied until it is explicitly
+// classified. Only local/read-only categories are allowed by default.
+const SAFE_LOCAL_CATEGORIES = new Set<ToolCategory>([
+  "memory",
+  "skills",
+  "survival",
+  "workspace",
+  "research",
 ]);
 
 /**
@@ -40,5 +51,5 @@ export function isToolAllowedInRuntime(
   if (REMOTE_ACTIONS.has(category)) {
     return !localOnly && remoteActionsApproved;
   }
-  return true;
+  return SAFE_LOCAL_CATEGORIES.has(category);
 }
