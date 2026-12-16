@@ -29,6 +29,8 @@ interface InferenceClientOptions {
   ollamaBaseUrl?: string;
   /** Optional registry lookup — if provided, used before name heuristics */
   getModelProvider?: (modelId: string) => string | undefined;
+  /** Paid providers are denied unless both owner config and per-run approval allow them. */
+  allowPaidProviders?: boolean;
 }
 
 type InferenceBackend = "conway" | "openai" | "anthropic" | "ollama";
@@ -69,6 +71,7 @@ export function createInferenceClient(
       anthropicApiKey,
       ollamaBaseUrl,
       getModelProvider,
+      allowPaidProviders: options.allowPaidProviders === true,
     });
 
     // Newer models (o-series, gpt-5.x, gpt-4.1) require max_completion_tokens.
@@ -174,30 +177,55 @@ function formatMessage(
  * When InferenceRouter is available, it uses the model registry's provider field.
  * This function is kept for backward compatibility with direct inference calls.
  */
-function resolveInferenceBackend(
+export function resolveInferenceBackend(
   model: string,
   keys: {
     openaiApiKey?: string;
     anthropicApiKey?: string;
     ollamaBaseUrl?: string;
     getModelProvider?: (modelId: string) => string | undefined;
+    allowPaidProviders?: boolean;
   },
 ): InferenceBackend {
-  // Registry-based routing: most accurate, no name guessing
+  const paidAllowed = keys.allowPaidProviders === true;
+
+  // Registry-based routing is authoritative. Never silently send an unknown
+  // or unavailable model to Conway: that can create an unapproved charge.
   if (keys.getModelProvider) {
     const provider = keys.getModelProvider(model);
-    if (provider === "ollama" && keys.ollamaBaseUrl) return "ollama";
-    if (provider === "anthropic" && keys.anthropicApiKey) return "anthropic";
-    if (provider === "openai" && keys.openaiApiKey) return "openai";
-    if (provider === "conway") return "conway";
-    // provider unknown or key not configured — fall through to heuristics
+    if (!provider) {
+      throw new Error(`No provider is registered for model "${model}". Refusing implicit paid fallback.`);
+    }
+    if (provider === "ollama") {
+      if (!keys.ollamaBaseUrl) throw new Error("Ollama model selected but OLLAMA_BASE_URL is not configured.");
+      return "ollama";
+    }
+    if (!paidAllowed) {
+      throw new Error(`Provider "${provider}" is not local. Paid/remote inference requires explicit owner enablement and per-run approval.`);
+    }
+    if (provider === "anthropic") {
+      if (!keys.anthropicApiKey) throw new Error("Anthropic provider selected but no API key is configured.");
+      return "anthropic";
+    }
+    if (provider === "openai") {
+      if (!keys.openaiApiKey) throw new Error("OpenAI provider selected but no API key is configured.");
+      return "openai";
+    }
+    if (provider === "conway") {
+      throw new Error("Conway inference is disabled in the local-first runtime. A separately approved Conway adapter is required.");
+    }
+    throw new Error(`Unsupported inference provider "${provider}" for model "${model}".`);
   }
 
-  // Heuristic fallback (model not in registry yet)
+  // Legacy name-based resolution is retained only for callers without a
+  // registry. Remote providers remain opt-in; no unknown-model Conway fallback.
+  if (/^(ollama:)?[^/]+:\w+/i.test(model) && keys.ollamaBaseUrl) return "ollama";
+  if (!paidAllowed) {
+    throw new Error(`Model "${model}" has no provider registry entry. Refusing implicit paid fallback.`);
+  }
   if (keys.anthropicApiKey && /^claude/i.test(model)) return "anthropic";
-  if (keys.openaiApiKey && /^(gpt-[3-9]|gpt-4|gpt-5|o[1-9][-\s.]|o[1-9]$|chatgpt)/i.test(model)) return "openai";
-  return "conway";
-
+  if (keys.openaiApiKey && /^(gpt-[3-9]|gpt-4|gpt-5|o[1-9][-\\s.]|o[1-9]$|chatgpt)/i.test(model)) return "openai";
+  throw new Error(`No approved provider is configured for model "${model}".`);
 }
 
 async function chatViaOpenAiCompatible(params: {
