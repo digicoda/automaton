@@ -231,11 +231,11 @@ export class InferenceRouter {
 
     // 2. Fall back to user-configured models.
     //    This handles local/Ollama setups where routing-matrix models are absent.
-    const strategy = this.budget.config;
+    const fallbackStrategy = this.budget.config;
     const fallbackIds: (string | undefined)[] =
       tier === "critical" || tier === "dead"
-        ? [strategy.criticalModel, strategy.inferenceModel, strategy.lowComputeModel]
-        : [strategy.inferenceModel, strategy.lowComputeModel, strategy.criticalModel];
+        ? [fallbackStrategy.criticalModel, fallbackStrategy.inferenceModel, fallbackStrategy.lowComputeModel]
+        : [fallbackStrategy.inferenceModel, fallbackStrategy.lowComputeModel, fallbackStrategy.criticalModel];
 
     for (const modelId of fallbackIds) {
       if (!modelId) continue;
