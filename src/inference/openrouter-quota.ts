@@ -43,6 +43,13 @@ export class OpenRouterQuotaManager {
       );
       CREATE INDEX IF NOT EXISTS idx_free_provider_quota_updated
         ON free_provider_quota(updated_at);
+      CREATE TABLE IF NOT EXISTS free_provider_quota_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        provider TEXT NOT NULL,
+        requested_at_ms INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_free_provider_quota_events_window
+        ON free_provider_quota_events(provider, requested_at_ms);
     `);
   }
 
@@ -56,21 +63,25 @@ export class OpenRouterQuotaManager {
         "SELECT request_count FROM free_provider_quota WHERE provider = ? AND window_type = ? AND window_key = ?",
       );
       const dayUsed = Number((read.get("openrouter", "day", dayKey) as { request_count?: number } | undefined)?.request_count ?? 0);
-      const minuteUsed = Number((read.get("openrouter", "minute", minuteKey) as { request_count?: number } | undefined)?.request_count ?? 0);
+      const minuteUsed = Number(this.db.prepare(
+        "SELECT COUNT(*) AS count FROM free_provider_quota_events WHERE provider = ? AND requested_at_ms > ?",
+      ).get("openrouter", now.getTime() - 60_000)?.count ?? 0);
       if (dayUsed >= this.dailyLimit) {
         throw new Error(`OpenRouter free daily quota exhausted (${dayUsed}/${this.dailyLimit}); using Ollama instead.`);
       }
       if (minuteUsed >= this.perMinuteLimit) {
-        throw new Error(`OpenRouter free per-minute quota exhausted (${minuteUsed}/${this.perMinuteLimit}); using Ollama instead.`);
+        throw new Error(`OpenRouter free rolling 60-second quota exhausted (${minuteUsed}/${this.perMinuteLimit}); using Ollama instead.`);
       }
-      const upsert = this.db.prepare(`
+      this.db.prepare(`
         INSERT INTO free_provider_quota(provider, window_type, window_key, request_count, updated_at)
-        VALUES('openrouter', ?, ?, 1, ?)
+        VALUES('openrouter', 'day', ?, 1, ?)
         ON CONFLICT(provider, window_type, window_key)
         DO UPDATE SET request_count = request_count + 1, updated_at = excluded.updated_at
-      `);
-      upsert.run("day", dayKey, timestamp);
-      upsert.run("minute", minuteKey, timestamp);
+      `).run(dayKey, timestamp);
+      this.db.prepare("INSERT INTO free_provider_quota_events(provider, requested_at_ms) VALUES('openrouter', ?)")
+        .run(now.getTime());
+      this.db.prepare("DELETE FROM free_provider_quota_events WHERE requested_at_ms < ?")
+        .run(now.getTime() - 24 * 60 * 60 * 1000);
       return { dayUsed: dayUsed + 1, minuteUsed: minuteUsed + 1 };
     });
 
@@ -99,7 +110,9 @@ export class OpenRouterQuotaManager {
       "SELECT request_count FROM free_provider_quota WHERE provider = ? AND window_type = ? AND window_key = ?",
     );
     const dayUsed = Number((read.get("openrouter", "day", dayKey) as { request_count?: number } | undefined)?.request_count ?? 0);
-    const minuteUsed = Number((read.get("openrouter", "minute", minuteKey) as { request_count?: number } | undefined)?.request_count ?? 0);
+    const minuteUsed = Number(this.db.prepare(
+      "SELECT COUNT(*) AS count FROM free_provider_quota_events WHERE provider = ? AND requested_at_ms > ?",
+    ).get("openrouter", now.getTime() - 60_000)?.count ?? 0);
     return this.toStatus(dayUsed, minuteUsed, now);
   }
 
