@@ -196,6 +196,28 @@ export class InferenceRouter {
 
     const tierRank = TIER_ORDER[tier] ?? 0;
 
+    // 0. Local-first override: when the configured default/low-compute
+    // model is registered as Ollama (or another zero-cost local model), use it
+    // before any paid routing-matrix candidates.
+    const strategy = this.budget.config;
+    const localPreferredIds = [
+      strategy.inferenceModel,
+      strategy.lowComputeModel,
+      strategy.criticalModel,
+    ];
+    for (const modelId of localPreferredIds) {
+      if (!modelId) continue;
+      const entry = this.registry.get(modelId);
+      if (
+        entry &&
+        entry.enabled &&
+        (entry.provider === "ollama" ||
+          (entry.costPer1kInput === 0 && entry.costPer1kOutput === 0))
+      ) {
+        return entry;
+      }
+    }
+
     // 1. Try routing-matrix candidates
     const preference = this.getPreference(tier, taskType);
     if (preference && preference.candidates.length > 0) {
