@@ -30,6 +30,12 @@ export class OpenRouterQuotaManager {
     const directory = path.dirname(databasePath);
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     this.db = new Database(databasePath);
+    try {
+      fs.chmodSync(databasePath, 0o600);
+    } catch {
+      // Windows may not implement POSIX permission bits; the config directory
+      // remains owner-scoped and SQLite still uses the current user's ACL.
+    }
     this.db.pragma("journal_mode = WAL");
     this.db.pragma("busy_timeout = 5000");
     this.db.exec(`
