@@ -179,12 +179,12 @@ export const DEFAULT_ROUTING_MATRIX: RoutingMatrix = {
 
 export const DEFAULT_MODEL_STRATEGY_CONFIG: ModelStrategyConfig = {
   inferenceModel: "qwen2.5:3b",
-  lowComputeModel: "gpt-5-mini",
-  criticalModel: "gpt-5-mini",
+  lowComputeModel: "qwen2.5:3b",
+  criticalModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
   hourlyBudgetCents: 0,
   sessionBudgetCents: 0,
   perCallCeilingCents: 0,
-  enableModelFallback: true,
+  enableModelFallback: false,
   anthropicApiVersion: "2023-06-01",
 };
