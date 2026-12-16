@@ -83,6 +83,42 @@ describe("OpenRouter free-first runtime routing", () => {
     expect(requestCount).toBe(1);
   });
 
+  it("does not start Ollama fallback when cancellation interrupts quota verification", async () => {
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push(String(input));
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Aborted", "AbortError")),
+          { once: true },
+        );
+      });
+    }));
+
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterApiKey: "test-openrouter-key",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+    const controller = new AbortController();
+    const pending = client.chat(
+      [{ role: "user", content: "cancel during quota check" }],
+      { signal: controller.signal },
+    );
+    await Promise.resolve();
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toContain("openrouter.ai/api/v1/key");
+  });
+
   it("uses the free-only OpenRouter route before Ollama when quota is available", async () => {
     const requests: Array<{ url: string; body?: any }> = [];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
