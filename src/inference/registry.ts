@@ -57,7 +57,7 @@ export class ModelRegistry {
         supportsTools: model.supportsTools,
         supportsVision: model.supportsVision,
         parameterStyle: model.parameterStyle,
-        enabled: existing?.enabled ?? true,
+        enabled: existing?.enabled ?? model.enabled,
         createdAt: existing?.createdAt || now,
         updatedAt: now,
       };
