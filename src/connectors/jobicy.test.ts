@@ -83,4 +83,23 @@ describe("Jobicy free job-search connector", () => {
     await tool.execute({ keyword: "wordpress" }, {} as never);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it("supports canonical employer slugs", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ success: true, jobs: [], nextCursor: null }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    }));
+    const tool = createJobicySearchTool(fetcher as unknown as typeof fetch, () => true);
+    await tool.execute({ employer: "example-studio" }, {} as never);
+    expect(String(fetcher.mock.calls[0]?.[0])).toContain("employer=example-studio");
+  });
+
+  it("rejects jobId combined with feed filters", async () => {
+    const fetcher = vi.fn();
+    const tool = createJobicySearchTool(fetcher as unknown as typeof fetch, () => true);
+    const result = await tool.execute({ jobId: 12345, keyword: "wordpress" }, {} as never);
+    expect(result).toContain("jobId cannot be combined");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
 });
