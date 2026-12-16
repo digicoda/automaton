@@ -838,5 +838,5 @@ ${financial.localOnly ? "Local-only mode: no external credits or wallet balance 
 Your last few thoughts:
 ${lastTurnSummary || "No previous turns found."}
 
-What triggered this wake-up? Check your credits, heartbeat status, and goals, then decide what to do.`;
+${financial.localOnly ? "What triggered this wake-up? Review local status and goals, then decide what to do." : "What triggered this wake-up? Check your credits, heartbeat status, and goals, then decide what to do."}`;
 }
