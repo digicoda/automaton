@@ -98,13 +98,20 @@ export async function runAgentLoop(
 
   const builtinTools = createBuiltinTools(identity.sandboxId);
   const installedTools = loadInstalledTools(db);
-  // These capabilities remain unavailable until a dedicated per-action
-  // approval workflow exists. Local mode additionally excludes remote tools.
-  const alwaysBlockedCategories = new Set(["financial", "replication", "self_mod"]);
-  const localModeBlockedCategories = new Set(["conway", "vm", "git", "registry"]);
+  // Money movement, replication and self-modification remain hard-disabled.
+  // Remote infrastructure actions require both remote mode and a one-run
+  // approval flag; they are never enabled merely because credentials exist.
+  const alwaysBlockedCategories = new Set([
+    "financial", "replication", "self_mod", "transfer", "x402",
+  ]);
+  const remoteActionCategories = new Set([
+    "conway", "vm", "git", "registry", "orchestration",
+  ]);
+  const remoteActionsApproved =
+    !config.localOnly && process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS === "1";
   const tools = [...builtinTools, ...installedTools].filter((tool) =>
     !alwaysBlockedCategories.has(tool.category) &&
-    (!config.localOnly || !localModeBlockedCategories.has(tool.category)),
+    (remoteActionsApproved || !remoteActionCategories.has(tool.category)),
   );
   const toolContext: ToolContext = {
     identity,
