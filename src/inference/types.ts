@@ -60,7 +60,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-4.1",
@@ -74,7 +74,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-4.1-mini",
@@ -88,7 +88,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-4.1-nano",
@@ -102,7 +102,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: false,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-5-mini",
@@ -116,7 +116,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-5.3",
@@ -130,7 +130,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
 ];
 
