@@ -99,6 +99,7 @@ export function createInferenceClient(
   });
   let currentModel = options.defaultModel;
   let maxTokens = options.maxTokens;
+  let closed = false;
 
   const chat = async (
     messages: ChatMessage[],
@@ -240,6 +241,11 @@ export function createInferenceClient(
     chat,
     setLowComputeMode,
     getDefaultModel,
+    close: () => {
+      if (closed) return;
+      closed = true;
+      quotaManager?.close();
+    },
   };
 }
 
