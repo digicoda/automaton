@@ -168,6 +168,7 @@ export function createInferenceClient(
           apiKey: openrouterApiKey,
           backend: "openrouter",
           httpClient,
+          signal: opts?.signal,
         });
       } catch {
         // Deliberately continue to Ollama; never try a paid remote provider.
@@ -183,6 +184,7 @@ export function createInferenceClient(
         temperature: opts?.temperature,
         anthropicApiKey: anthropicApiKey as string,
         httpClient,
+        signal: opts?.signal,
       });
     }
 
@@ -202,6 +204,7 @@ export function createInferenceClient(
       apiKey: openAiLikeApiKey,
       backend,
       httpClient,
+      signal: opts?.signal,
     });
   };
 
@@ -308,6 +311,7 @@ async function chatViaOpenAiCompatible(params: {
   apiKey: string;
   backend: "conway" | "openai" | "ollama" | "openrouter";
   httpClient: ResilientHttpClient;
+  signal?: AbortSignal;
 }): Promise<InferenceResponse> {
   const resp = await params.httpClient.request(`${params.apiUrl}/v1/chat/completions`, {
     method: "POST",
@@ -324,6 +328,7 @@ async function chatViaOpenAiCompatible(params: {
     },
     body: JSON.stringify(params.body),
     timeout: INFERENCE_TIMEOUT_MS,
+    signal: params.signal,
     // OpenRouter counts failed free-model attempts against its daily quota.
     // One reservation must therefore map to exactly one HTTP attempt.
     ...(params.backend === "openrouter" ? { retries: 0 } : {}),
@@ -382,6 +387,7 @@ async function chatViaAnthropic(params: {
   temperature?: number;
   anthropicApiKey: string;
   httpClient: ResilientHttpClient;
+  signal?: AbortSignal;
 }): Promise<InferenceResponse> {
   const transformed = transformMessagesForAnthropic(params.messages);
   const body: Record<string, unknown> = {
@@ -419,6 +425,7 @@ async function chatViaAnthropic(params: {
     },
     body: JSON.stringify(body),
     timeout: INFERENCE_TIMEOUT_MS,
+    signal: params.signal,
   });
 
   if (!resp.ok) {
