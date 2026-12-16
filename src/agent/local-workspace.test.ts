@@ -27,6 +27,14 @@ describe("restricted local workspace", () => {
     expect(() => resolveWorkspacePath(root, "C:\\Windows\\system.ini")).toThrow(/Absolute paths/);
   });
 
+  it("rejects a symlink as the workspace root", () => {
+    const root = makeRoot();
+    const parent = makeRoot();
+    const link = path.join(parent, "workspace-link");
+    fs.symlinkSync(root, link, "dir");
+    expect(() => resolveWorkspacePath(link, "file.txt")).toThrow(/workspace root cannot be a symbolic link/);
+  });
+
   it("rejects symlink escapes", () => {
     const root = makeRoot();
     const outside = makeRoot();
