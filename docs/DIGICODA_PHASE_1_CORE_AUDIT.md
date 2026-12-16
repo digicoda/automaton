@@ -195,3 +195,11 @@ Validation still outstanding:
 - Connector remains disabled by default. Windows PowerShell opt-in: `$env:AUTOMATON_ENABLE_JOBICY = "1"`; Ubuntu/Linux: `export AUTOMATON_ENABLE_JOBICY=1`.
 - The API provides global remote vacancies; it is not a comprehensive Pakistan-only local vacancy source. No automatic job application, outreach, email, or personal-data submission is implemented.
 - Validation limitation: GitHub Actions reports zero workflow runs/status checks for the current private-repository branch. Full repository typecheck, build, Vitest, native SQLite tests, and dependency audit remain unverified. Do not mark the Phase 0 quality gate passed or merge until these validations succeed.
+
+
+### Connector manifest completeness
+
+- Jobicy's connector manifest now records its API and terms URLs, free pricing, no-auth requirement, 30 requests/second provider ceiling, recommended maximum of one scheduled sync per hour, 100-record provider page ceiling, attribution and retention requirements, commercial-use permission, and explicit prohibition on sending sensitive data.
+- Automaton's implementation intentionally remains more conservative than the provider's maximum: 25 results per request and at least one second between requests.
+- Jobicy response normalization now preserves industry labels, feed freshness metadata, and `hasMore` alongside the opaque cursor.
+- Isolated strict TypeScript compilation and policy behavior checks passed for the task-connector policy module. This is not a full repository typecheck or test-suite pass.
