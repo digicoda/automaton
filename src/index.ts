@@ -405,6 +405,7 @@ async function run(): Promise<void> {
   const shutdown = () => {
     logger.info(`[${new Date().toISOString()}] Shutting down...`);
     heartbeat.stop();
+    inference.close?.();
     db.setAgentState("sleeping");
     db.close();
     process.exit(0);
