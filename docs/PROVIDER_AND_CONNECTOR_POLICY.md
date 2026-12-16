@@ -75,6 +75,9 @@ Local-only mode exposes a small workspace toolset rooted at `workspaceDir` (defa
 - When the key is absent, quota is exhausted, the account metadata endpoint is unavailable, or the free route fails, inference continues with the configured local Ollama model. It does not switch to a paid provider.
 - Configure the key as the `OPENROUTER_API_KEY` environment variable and explicitly opt in with `AUTOMATON_ENABLE_OPENROUTER_FREE=1` on Windows or Ubuntu. Both are required before prompts can leave the local machine. Do not commit the key into Git or share it in logs.
 - The key metadata request is used only to read free-model quota. No credit purchase, auto top-up, or paid inference is initiated.
+
+- OpenRouter's Free plan does not provide data-policy-based routing, and `openrouter/free` can select among changing third-party free models. Do not send passwords, API secrets, customer personal data, or confidential source code through this route. Use Ollama for sensitive workloads until a provider-specific privacy policy is explicitly verified.
+
 - Automated quota and persistence tests are included in `src/inference/openrouter-quota.test.ts`; runtime CI/build verification is still required before this feature is considered production-validated.
 
 ### Local environment setup
