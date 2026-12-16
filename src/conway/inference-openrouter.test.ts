@@ -5,6 +5,12 @@ import path from "node:path";
 import { createInferenceClient } from "./inference.js";
 
 const directories: string[] = [];
+const clients: Array<ReturnType<typeof createInferenceClient>> = [];
+function createTrackedInferenceClient(options: Parameters<typeof createInferenceClient>[0]) {
+  const client = createInferenceClient(options);
+  clients.push(client);
+  return client;
+}
 function quotaPath() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "automaton-inference-"));
   directories.push(directory);
@@ -22,6 +28,7 @@ function completion(model: string) {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  for (const client of clients.splice(0)) client.close?.();
   for (const directory of directories.splice(0)) fs.rmSync(directory, { recursive: true, force: true });
 });
 
@@ -35,7 +42,7 @@ describe("OpenRouter free-first runtime routing", () => {
       if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
       throw new Error("Unexpected external request " + url);
     }));
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
@@ -63,7 +70,7 @@ describe("OpenRouter free-first runtime routing", () => {
       }),
     ));
 
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
@@ -96,7 +103,7 @@ describe("OpenRouter free-first runtime routing", () => {
       });
     }));
 
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
@@ -133,7 +140,7 @@ describe("OpenRouter free-first runtime routing", () => {
       throw new Error("Unexpected URL " + url);
     }));
 
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
@@ -160,7 +167,7 @@ describe("OpenRouter free-first runtime routing", () => {
       throw new Error("Unverified free API must not be called");
     }));
 
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
@@ -192,7 +199,7 @@ describe("OpenRouter free-first runtime routing", () => {
       throw new Error("Unexpected request " + url);
     }));
 
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
@@ -224,7 +231,7 @@ describe("OpenRouter free-first runtime routing", () => {
       throw new Error("OpenRouter should not be called after quota exhaustion");
     }));
 
-    const client = createInferenceClient({
+    const client = createTrackedInferenceClient({
       apiUrl: "https://api.conway.tech",
       apiKey: "",
       defaultModel: "qwen2.5:3b",
