@@ -48,6 +48,53 @@ jobs:
         timeout-minutes: 30
         run: pnpm test --reporter=verbose
 
+  dependency-remediation-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check whether simple-git is imported by project source
+        shell: bash
+        run: |
+          if rg -n 'simple-git|simpleGit' src packages; then
+            echo "Review these references before removing simple-git."
+          else
+            echo "No simple-git imports found in src/ or packages/."
+          fi
+      - name: Remove unused vulnerable direct dependency
+        run: pnpm remove simple-git -w
+      - name: Upgrade Vitest to patched 3.x
+        run: pnpm add -Dw vitest@^3.2.6
+      - name: Capture complete dependency audit
+        shell: bash
+        run: pnpm audit --json > pnpm-audit.json || echo "Audit returned findings; report retained as artifact."
+      - name: Capture workspace license inventory
+        run: pnpm licenses list --recursive --json > pnpm-licenses.json
+      - run: pnpm run typecheck
+      - run: pnpm run build
+      - name: Test upgraded dependency graph
+        timeout-minutes: 30
+        run: pnpm test --reporter=verbose
+      - name: Upload generated manifests and audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-preview
+          path: |
+            package.json
+            pnpm-lock.yaml
+            pnpm-audit.json
+            pnpm-licenses.json
+          retention-days: 1
+
   security-audit:
     runs-on: ubuntu-latest
     steps:
