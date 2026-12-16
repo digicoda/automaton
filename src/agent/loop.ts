@@ -122,7 +122,12 @@ export async function runAgentLoop(
   // Discover Ollama models if configured
   if (ollamaBaseUrl) {
     const { discoverOllamaModels } = await import("../ollama/discover.js");
-    await discoverOllamaModels(ollamaBaseUrl, db.raw);
+    const discoveredModels = await discoverOllamaModels(ollamaBaseUrl, db.raw);
+    if (config.localOnly && !discoveredModels.includes(modelStrategyConfig.inferenceModel)) {
+      const message = `Required local model "${modelStrategyConfig.inferenceModel}" is not available from Ollama at ${ollamaBaseUrl}. Start Ollama and run: ollama pull ${modelStrategyConfig.inferenceModel}`;
+      logger.error(message);
+      throw new Error(message);
+    }
   }
   const budgetTracker = new InferenceBudgetTracker(db.raw, modelStrategyConfig);
   const inferenceRouter = new InferenceRouter(db.raw, modelRegistry, budgetTracker);
