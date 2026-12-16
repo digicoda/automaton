@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createConfig } from "./config.js";
+import os from "node:os";
+import path from "node:path";
+import { createConfig, resolvePath } from "./config.js";
+import { getAutomatonDir } from "./identity/wallet.js";
 
 const base = {
   name: "DigiCoda Test",
@@ -19,6 +22,15 @@ describe("local-first configuration", () => {
     expect(config.inferenceModel).toBe("qwen2.5:3b");
     expect(config.ollamaBaseUrl).toBe("http://localhost:11434");
     expect(config.workspaceDir).toBe("~/.automaton/workspace");
+  });
+
+
+  it("resolves home-relative paths using the platform user directory", () => {
+    expect(resolvePath("~/.automaton/state.db")).toBe(
+      path.join(os.homedir(), ".automaton", "state.db"),
+    );
+    expect(resolvePath("relative/file.txt")).toBe("relative/file.txt");
+    expect(getAutomatonDir()).toBe(path.join(os.homedir(), ".automaton"));
   });
 
   it("requires an explicit remote-mode choice", () => {
