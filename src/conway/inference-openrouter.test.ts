@@ -50,6 +50,39 @@ describe("OpenRouter free-first runtime routing", () => {
     expect(requests[0]).toContain("localhost:11434");
   });
 
+  it("propagates a caller abort through the inference client to Ollama", async () => {
+    let requestCount = 0;
+    vi.stubGlobal("fetch", vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        requestCount++;
+        init?.signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("Aborted", "AbortError")),
+          { once: true },
+        );
+      }),
+    ));
+
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      getModelProvider: () => "ollama",
+    });
+    const controller = new AbortController();
+    const pending = client.chat(
+      [{ role: "user", content: "cancel this request" }],
+      { signal: controller.signal },
+    );
+    await Promise.resolve();
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(requestCount).toBe(1);
+  });
+
   it("uses the free-only OpenRouter route before Ollama when quota is available", async () => {
     const requests: Array<{ url: string; body?: any }> = [];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
