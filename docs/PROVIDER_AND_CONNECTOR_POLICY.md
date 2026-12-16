@@ -55,3 +55,8 @@ This is a policy and architecture baseline, not a claim that any named service c
 - Provider outages do not authorize switching to a paid provider.
 - Free task connectors (job search, client discovery, web research, code hosting, etc.) are separate from LLM inference and must each be verified for quota, data handling, retention, and commercial use before activation.
 - Automatic credit purchases/top-ups are disabled. Any purchase must be a separately approved user action.
+
+
+## Remote action approval
+
+Remote side-effect tool categories are disabled by default even when Conway credentials exist. They require `localOnly: false` and `AUTOMATON_APPROVE_REMOTE_ACTIONS=1` for the current process. Financial transfers, purchases, x402 payments, replication, self-modification and skill installation/removal remain blocked pending a dedicated per-action approval flow.
