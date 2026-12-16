@@ -98,6 +98,9 @@ export class ResilientHttpClient {
           },
         });
       } catch (error) {
+        // A caller cancellation is not a provider/network failure and must
+        // not poison the circuit breaker or trigger a retry.
+        if (opts.signal?.aborted) throw error;
         this.consecutiveFailures++;
         if (
           this.consecutiveFailures >= this.config.circuitBreakerThreshold
@@ -105,9 +108,7 @@ export class ResilientHttpClient {
           this.circuitOpenUntil =
             Date.now() + this.config.circuitBreakerResetMs;
         }
-        // A caller cancellation is authoritative; never turn it into a
-        // retry or keep doing work after the parent operation has stopped.
-        if (opts.signal?.aborted || attempt === maxRetries) throw error;
+        if (attempt === maxRetries) throw error;
         await this.backoff(attempt);
         continue;
       } finally {
