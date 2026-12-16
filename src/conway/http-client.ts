@@ -76,11 +76,18 @@ export class ResilientHttpClient {
     const maxRetries = opts.retries ?? this.config.maxRetries;
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      if (opts.signal?.aborted) {
+        throw opts.signal.reason ?? new DOMException("Request aborted by caller", "AbortError");
+      }
+
       const controller = new AbortController();
+      const onCallerAbort = () => controller.abort(opts.signal?.reason);
+      opts.signal?.addEventListener("abort", onCallerAbort, { once: true });
       const timer = setTimeout(() => controller.abort(), timeout);
+      let response: Response;
 
       try {
-        const response = await fetch(url, {
+        response = await fetch(url, {
           ...opts,
           signal: controller.signal,
           headers: {
@@ -90,28 +97,7 @@ export class ResilientHttpClient {
               : {}),
           },
         });
-        clearTimeout(timer);
-
-        // Count retryable HTTP errors toward circuit breaker, regardless of
-        // whether we will actually retry. A server consistently returning 502
-        // should eventually trip the circuit breaker.
-        if (this.config.retryableStatuses.includes(response.status)) {
-          this.consecutiveFailures++;
-          if (this.consecutiveFailures >= this.config.circuitBreakerThreshold) {
-            this.circuitOpenUntil = Date.now() + this.config.circuitBreakerResetMs;
-          }
-          if (attempt < maxRetries) {
-            await this.backoff(attempt);
-            continue;
-          }
-          return response;
-        }
-
-        // Only reset failure counter on truly successful responses
-        this.consecutiveFailures = 0;
-        return response;
       } catch (error) {
-        clearTimeout(timer);
         this.consecutiveFailures++;
         if (
           this.consecutiveFailures >= this.config.circuitBreakerThreshold
@@ -119,9 +105,34 @@ export class ResilientHttpClient {
           this.circuitOpenUntil =
             Date.now() + this.config.circuitBreakerResetMs;
         }
-        if (attempt === maxRetries) throw error;
+        // A caller cancellation is authoritative; never turn it into a
+        // retry or keep doing work after the parent operation has stopped.
+        if (opts.signal?.aborted || attempt === maxRetries) throw error;
         await this.backoff(attempt);
+        continue;
+      } finally {
+        clearTimeout(timer);
+        opts.signal?.removeEventListener("abort", onCallerAbort);
       }
+
+      // Count retryable HTTP errors toward circuit breaker, regardless of
+      // whether we will actually retry. A server consistently returning 502
+      // should eventually trip the circuit breaker.
+      if (this.config.retryableStatuses.includes(response.status)) {
+        this.consecutiveFailures++;
+        if (this.consecutiveFailures >= this.config.circuitBreakerThreshold) {
+          this.circuitOpenUntil = Date.now() + this.config.circuitBreakerResetMs;
+        }
+        if (attempt < maxRetries) {
+          await this.backoff(attempt);
+          continue;
+        }
+        return response;
+      }
+
+      // Only reset failure counter on truly successful responses
+      this.consecutiveFailures = 0;
+      return response;
     }
 
     throw new Error("Unreachable");
