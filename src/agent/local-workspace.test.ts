@@ -34,6 +34,16 @@ describe("restricted local workspace", () => {
     expect(() => resolveWorkspacePath(root, "link/secret.txt")).toThrow(/Symbolic links/);
   });
 
+  it("writes and reads files only inside the configured workspace", async () => {
+    const root = makeRoot();
+    const tools = createLocalWorkspaceTools(root);
+    const write = tools.find((tool) => tool.name === "workspace_write_file")!;
+    const read = tools.find((tool) => tool.name === "workspace_read_file")!;
+    await write.execute({ path: "notes/hello.txt", content: "hello local world" }, {} as any);
+    await expect(read.execute({ path: "notes/hello.txt" }, {} as any)).resolves.toBe("hello local world");
+    expect(fs.existsSync(path.join(root, "notes", "hello.txt"))).toBe(true);
+  });
+
   it("exposes only restricted list, read and write tools", () => {
     const root = makeRoot();
     const tools = createLocalWorkspaceTools(root);
