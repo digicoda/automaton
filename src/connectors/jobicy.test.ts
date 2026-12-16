@@ -4,6 +4,8 @@ import { createJobicySearchTool } from "./jobicy.js";
 const sample = {
   success: true,
   nextCursor: "next-page-token",
+  hasMore: true,
+  lastUpdate: "2026-12-16T10:00:00Z",
   jobs: [{
     id: 12345,
     jobTitle: "Senior WordPress Developer",
@@ -11,6 +13,7 @@ const sample = {
     jobGeo: "Worldwide",
     jobLevel: "Senior",
     jobType: ["Full-Time"],
+    jobIndustry: ["Software Engineering"],
     pubDate: "2026-12-16T10:00:00Z",
     expiryDate: null,
     salaryMin: 50000,
@@ -57,6 +60,8 @@ describe("Jobicy free job-search connector", () => {
     expect(result.jobs[0].description).not.toContain("<script>");
     expect(result.jobs[0].url).toBe("https://jobicy.com/jobs/example-role");
     expect(result.nextCursor).toBe("next-page-token");
+    expect(result.hasMore).toBe(true);
+    expect(result.jobs[0].industry).toEqual(["Software Engineering"]);
   });
 
   it("rejects invalid filters without making a request", async () => {
