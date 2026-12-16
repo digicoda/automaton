@@ -33,6 +33,21 @@ afterEach(() => {
 });
 
 describe("OpenRouter free-first runtime routing", () => {
+  it("releases the persistent quota ledger on close and permits repeated shutdown cleanup", () => {
+    const client = createTrackedInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterApiKey: "test-openrouter-key",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+
+    expect(() => client.close?.()).not.toThrow();
+    expect(() => client.close?.()).not.toThrow();
+  });
   it("does not use an environment key unless the caller explicitly opts in", async () => {
     const requests: string[] = [];
     vi.stubEnv("OPENROUTER_API_KEY", "environment-key-must-not-be-used");
