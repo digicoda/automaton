@@ -213,3 +213,27 @@ Validation still outstanding:
 - Added a regression test that calls close twice to verify shutdown cleanup is idempotent.
 
 Validation status at commit `ed611e569148bb051b0e09a9c4c8768ef3d74017`: repository CI had not yet reported a run. The repository owner has since enabled fork pull-request workflows and confirmed read-only repository/package workflow permissions in GitHub Settings. A follow-up push is being made to verify that the CI workflow now starts. This lifecycle change is not claimed as fully tested until the repository CI and native SQLite test suite execute successfully.
+
+
+## 2026-12-16 CI verification follow-up — not yet passed
+
+Latest reviewed development commit: `fd39c2ede9aece183e84f798897aa8339f2a7fb1`.
+
+- GitHub Actions is now running on both push and pull-request events.
+- On the reviewed run, dependency installation, TypeScript type-check, and production build completed successfully on Node.js 20 and 22.
+- The complete Vitest suite remained in progress at the time of this review; no passing test result is claimed.
+- The high/critical dependency audit still fails with 50 reported advisories (5 critical, 21 high, 22 moderate, 2 low). The audit gate has not been weakened or bypassed.
+- Test-only changes explicitly opt mocked remote-provider tests into the approval gates. Runtime deny-by-default policy remains in place.
+- CI's test step now uses the job-level 10-minute timeout rather than an inner five-minute shell timeout.
+- Dependency remediation is blocked until a compatible, reproducible dependency update and regenerated pnpm lockfile can be produced and validated. Do not hand-edit package versions without regenerating and verifying the lockfile.
+- The audit also identified a documentation/code drift: older sections above describe earlier implementation states. Reconcile the complete document against the current source before Phase 1 sign-off.
+
+### Remaining Phase 0 / Phase 1 exit criteria
+
+- Complete Vitest suite passes on Node.js 20 and 22 with no timeout or skipped security tests.
+- High and critical dependency advisories are remediated or individually documented with a justified, approved exception; the CI gate remains effective.
+- Full dependency/license/ownership and Git-history inventory is completed.
+- Review all financial, remote side-effect, wallet, replication, self-modification, and credential paths; verify deny-by-default behavior with tests.
+- Validate supported Windows and Ubuntu/Linux install/start/build/test paths in clean environments.
+- Reconcile this audit document with actual current code and record reproducible commands/results.
+- Obtain explicit review/approval before merging. Until then, Phase 0 is not passed and Phase 1 is not complete.
