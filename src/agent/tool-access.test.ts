@@ -21,7 +21,14 @@ describe("runtime tool access policy", () => {
     expect(isToolAllowedInRuntime("conway", false, true)).toBe(true);
   });
 
-  it("keeps local memory and skill tools available", () => {
+  it("blocks skill installation and mutation until separately approved", () => {
+    expect(isToolAllowedInRuntime("skills", true, false, "install_skill")).toBe(false);
+    expect(isToolAllowedInRuntime("skills", true, false, "create_skill")).toBe(false);
+    expect(isToolAllowedInRuntime("skills", true, false, "remove_skill")).toBe(false);
+    expect(isToolAllowedInRuntime("skills", true, false, "list_skills")).toBe(true);
+  });
+
+  it("keeps local memory and read-only skill tools available", () => {
     expect(isToolAllowedInRuntime("memory", true, false)).toBe(true);
     expect(isToolAllowedInRuntime("skills", true, false)).toBe(true);
   });
