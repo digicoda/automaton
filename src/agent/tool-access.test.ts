@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { isToolAllowedInRuntime } from "./tool-access.js";
+
+describe("runtime tool access policy", () => {
+  it("always blocks financial, transfer, x402, replication and self-modification tools", () => {
+    for (const category of ["financial", "transfer", "x402", "replication", "self_mod"] as const) {
+      expect(isToolAllowedInRuntime(category, false, true)).toBe(false);
+      expect(isToolAllowedInRuntime(category, true, false)).toBe(false);
+    }
+  });
+
+  it("blocks remote infrastructure tools in local-only mode", () => {
+    for (const category of ["conway", "vm", "git", "registry", "orchestration"] as const) {
+      expect(isToolAllowedInRuntime(category, true, true)).toBe(false);
+      expect(isToolAllowedInRuntime(category, true, false)).toBe(false);
+    }
+  });
+
+  it("requires explicit one-run approval for remote infrastructure actions", () => {
+    expect(isToolAllowedInRuntime("conway", false, false)).toBe(false);
+    expect(isToolAllowedInRuntime("conway", false, true)).toBe(true);
+  });
+
+  it("keeps local memory and skill tools available", () => {
+    expect(isToolAllowedInRuntime("memory", true, false)).toBe(true);
+    expect(isToolAllowedInRuntime("skills", true, false)).toBe(true);
+  });
+});
