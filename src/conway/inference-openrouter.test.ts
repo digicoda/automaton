@@ -140,6 +140,41 @@ describe("OpenRouter free-first runtime routing", () => {
     expect(requests.some((url) => url.includes("openrouter.ai/api/v1/chat/completions"))).toBe(false);
   });
 
+  it("keeps Ollama available when repeated OpenRouter failures open its circuit breaker", async () => {
+    let quotaRequests = 0;
+    let localRequests = 0;
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/key")) {
+        quotaRequests++;
+        throw new TypeError("simulated OpenRouter network outage");
+      }
+      if (url.includes("localhost:11434")) {
+        localRequests++;
+        return completion("qwen2.5:3b");
+      }
+      throw new Error("Unexpected request " + url);
+    }));
+
+    const client = createInferenceClient({
+      apiUrl: "https://api.conway.tech",
+      apiKey: "",
+      defaultModel: "qwen2.5:3b",
+      maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434",
+      openrouterApiKey: "test-openrouter-key",
+      openrouterQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+
+    const first = await client.chat([{ role: "user", content: "first" }]);
+    const second = await client.chat([{ role: "user", content: "second" }]);
+    expect(first.model).toBe("qwen2.5:3b");
+    expect(second.model).toBe("qwen2.5:3b");
+    expect(quotaRequests).toBeGreaterThan(1);
+    expect(localRequests).toBe(2);
+  });
+
   it("falls back to Ollama when the live free daily quota is exhausted", async () => {
     const requests: Array<{ url: string; body?: any }> = [];
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
