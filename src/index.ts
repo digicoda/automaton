@@ -306,6 +306,8 @@ async function run(): Promise<void> {
     lowComputeModel: config.modelStrategy?.lowComputeModel || "qwen2.5:3b",
     openaiApiKey: config.openaiApiKey,
     anthropicApiKey: config.anthropicApiKey,
+    openrouterApiKey: config.openrouterApiKey || process.env.OPENROUTER_API_KEY,
+    openrouterQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     ollamaBaseUrl,
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
   });
