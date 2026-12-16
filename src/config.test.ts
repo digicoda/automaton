@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import os from "node:os";
 import path from "node:path";
-import { createConfig, resolvePath } from "./config.js";
+import { createConfig, resolvePath, sanitizeConfigForPersistence } from "./config.js";
 import { getAutomatonDir } from "./identity/wallet.js";
 
 const base = {
@@ -31,6 +31,17 @@ describe("local-first configuration", () => {
     );
     expect(resolvePath("relative/file.txt")).toBe("relative/file.txt");
     expect(getAutomatonDir()).toBe(path.join(os.homedir(), ".automaton"));
+  });
+
+  it("does not persist third-party provider API keys", () => {
+    const config = createConfig({
+      ...base,
+      openaiApiKey: "sk-test-openai",
+      anthropicApiKey: "sk-ant-test",
+    });
+    const persisted = sanitizeConfigForPersistence(config);
+    expect("openaiApiKey" in persisted).toBe(false);
+    expect("anthropicApiKey" in persisted).toBe(false);
   });
 
   it("requires an explicit remote-mode choice", () => {
