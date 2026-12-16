@@ -65,3 +65,14 @@ Remote side-effect tool categories are disabled by default even when Conway cred
 ## Restricted local workspace
 
 Local-only mode exposes a small workspace toolset rooted at `workspaceDir` (default `~/.automaton/workspace`). It supports list/read/write only, rejects absolute paths, traversal and symlinks, and limits each file to 1 MiB. It does not grant shell access or access to arbitrary host paths. This is the safe local file-operation foundation; a separately isolated execution environment is still required before enabling code execution.
+
+## OpenRouter Free Inference (implemented)
+
+- The live inference client attempts OpenRouter's `openrouter/free` route before the selected local Ollama model when `OPENROUTER_API_KEY` is configured.
+- `openrouter/free` is the provider's free-only model router; this implementation does not request named paid models and never retries a paid endpoint.
+- A local SQLite quota ledger is stored at `~/.automaton/provider-quota.sqlite`. Reservations are committed before inference because OpenRouter counts failed free-model attempts toward the daily allowance.
+- The ledger enforces the account-reported UTC daily free-model quota (conservatively defaults to 50 when account metadata cannot be read) and 20 requests per minute. The authoritative daily usage/limit is refreshed from `GET /api/v1/key` at most once every 30 seconds.
+- When the key is absent, quota is exhausted, the account metadata endpoint is unavailable, or the free route fails, inference continues with the configured local Ollama model. It does not switch to a paid provider.
+- Configure the key as the `OPENROUTER_API_KEY` environment variable on Windows or Ubuntu. Do not commit the key into Git or share it in logs.
+- The key metadata request is used only to read free-model quota. No credit purchase, auto top-up, or paid inference is initiated.
+- Automated quota and persistence tests are included in `src/inference/openrouter-quota.test.ts`; runtime CI/build verification is still required before this feature is considered production-validated.
