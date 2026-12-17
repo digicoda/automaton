@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ProviderRegistry,
@@ -41,9 +44,22 @@ vi.mock("openai", () => ({
 
 const ORIGINAL_ENV = { ...process.env };
 const BASE_MESSAGES: ChatMessage[] = [{ role: "user", content: "hello" }];
+const TEST_CONFIG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "inference-client-test-"));
+const TEST_CONFIG_PATH = path.join(TEST_CONFIG_DIR, "providers.json");
 
 function createDefaultRegistry(): ProviderRegistry {
-  return ProviderRegistry.fromConfig("/tmp/definitely-missing-provider-config.json");
+  fs.writeFileSync(TEST_CONFIG_PATH, JSON.stringify({
+    providers: [
+      { id: "openai", enabled: true },
+      { id: "groq", enabled: true },
+    ],
+    tierDefaults: {
+      reasoning: { preferredProvider: "openai", fallbackOrder: ["groq"] },
+      fast: { preferredProvider: "groq", fallbackOrder: ["openai"] },
+      cheap: { preferredProvider: "groq", fallbackOrder: ["openai"] },
+    },
+  }), "utf8");
+  return ProviderRegistry.fromConfig(TEST_CONFIG_PATH);
 }
 
 function createClient(registry = createDefaultRegistry()): UnifiedInferenceClient {
@@ -105,11 +121,14 @@ describe("UnifiedInferenceClient", () => {
     mockState.calls.splice(0, mockState.calls.length);
     process.env = { ...ORIGINAL_ENV };
     delete process.env.AUTOMATON_CREDITS_BALANCE;
+    process.env.AUTOMATON_ALLOW_PAID_INFERENCE = "1";
+    process.env.AUTOMATON_APPROVE_PAID_INFERENCE = "1";
   });
 
   afterAll(() => {
     process.env = { ...ORIGINAL_ENV };
     vi.useRealTimers();
+    fs.rmSync(TEST_CONFIG_DIR, { recursive: true, force: true });
   });
 
   it("chat resolves tier and returns result", async () => {
