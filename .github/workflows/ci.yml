@@ -67,7 +67,14 @@ jobs:
           grep -F "${archive}" /tmp/gitleaks_checksums.txt | (cd /tmp && sha256sum -c -)
           tar -xzf "/tmp/${archive}" -C /tmp gitleaks
       - name: Scan all reachable refs and commits
-        run: /tmp/gitleaks git --log-opts="--all" --redact --exit-code 1 .
+        run: /tmp/gitleaks git --log-opts="--all" --redact --report-format json --report-path gitleaks-report.json --exit-code 1 .
+      - name: Upload redacted secret-scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-redacted-report
+          path: gitleaks-report.json
+          retention-days: 1
 
   build-and-test:
     timeout-minutes: 40
