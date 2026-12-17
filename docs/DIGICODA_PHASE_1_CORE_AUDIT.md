@@ -10,7 +10,7 @@
 
 The Phase 1 engineering gate is validated, but these safeguards and deliverables must not be confused with complete product UI or production packaging:
 
-- Remote side effects are protected by process-level policy gates; a dedicated per-action approval interface is not yet implemented. Keep remote mode disabled.
+- Remote side effects require both the process-level remote gate and an exact tool-name allowlist via `AUTOMATON_APPROVED_REMOTE_TOOLS`. This is a safer interim control, not an interactive approval UI. Keep remote mode disabled until the dedicated per-action approval interface is implemented and tested.
 - The local workspace is restricted file access, not a full OS/container sandbox for running untrusted code. No arbitrary shell/code execution should be enabled in local mode.
 - Local wallet identity compatibility files still exist. They are not registered, funded, or used for transactions in local-only mode; protect them with user-account permissions and never fund them.
 - Windows and Ubuntu build/test compatibility is validated by CI; user-facing automatic installers are not yet delivered.
