@@ -47,7 +47,8 @@
     "test:security": "vitest run --grep 'security|injection|policy'",
     "test:financial": "vitest run --grep 'financial|spend|treasury'",
     "test:ci": "vitest run --reporter=verbose",
-    "clean": "rm -rf dist && pnpm -r clean"
+    "clean": "rm -rf dist && pnpm -r clean",
+    "lint": "eslint src packages"
   },
   "dependencies": {
     "@types/better-sqlite3": "^7.6.0",
@@ -71,7 +72,9 @@
     "tsx": "^4.7.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "eslint": "^10.17.0",
+    "@typescript-eslint/parser": "^8.76.0"
   },
   "engines": {
     "node": ">=20.0.0"
