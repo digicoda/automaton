@@ -19,6 +19,7 @@ import { OpenRouterQuotaManager } from "../inference/openrouter-quota.js";
 import { selectProvider } from "../inference/provider-routing.js";
 import { FreeProviderQuotaManager } from "../inference/free-provider-quota.js";
 import { ProviderCircuitBreaker } from "../inference/provider-circuit-breaker.js";
+import { getOllamaRuntimeProfile } from "../inference/ollama-runtime-profile.js";
 
 const INFERENCE_TIMEOUT_MS = 60_000;
 
@@ -163,70 +164,42 @@ export function createInferenceClient(
       body.tool_choice = "auto";
     }
 
-    // Free API-first policy: optional Groq Free Plan is attempted first, then
-    // OpenRouter's free-only router. Both are explicitly opted in and guarded;
-    // every provider failure falls through to local Ollama only.
-    // openrouter/free never intentionally selects a paid model. Any quota,
-    // provider, or network failure falls back to the configured local model.
-    if (backend === "ollama" && groqApiKey && groqQuotaManager) {
-      try {
-        groqQuotaManager.reserveRequest();
-        const groqBody = { ...body, model: groqFreeModel };
-        return await groqCircuit.execute(() => chatViaOpenAiCompatible({
-          model: groqFreeModel,
-          body: groqBody,
-          apiUrl: "https://api.groq.com/openai",
-          apiKey: groqApiKey,
-          backend: "groq",
-          httpClient: groqHttpClient,
-          signal: opts?.signal,
-        }), opts?.signal);
-      } catch (error) {
-        if (opts?.signal?.aborted) throw error;
-        // Free-plan quota exhaustion, provider errors, or network failures
-        // must not stop local inference or trigger a paid route.
+    // Task-aware free-provider routing. Hosted APIs receive only explicitly
+    // supported non-sensitive workloads; coding/development stay on-device.
+    if (backend === "ollama") {
+      const workload = opts?.workload || "general";
+      const hostedWorkloads = ["general", "job_search", "client_hunting", "research", "content_writing"] as const;
+      const hostedAllowed = (hostedWorkloads as readonly string[]).includes(workload);
+      if (hostedAllowed && openrouterApiKey && quotaManager) {
+        try { await openRouterCircuit.execute(() => refreshOpenRouterQuota(opts?.signal), opts?.signal); }
+        catch (error) { if (opts?.signal?.aborted) throw error; }
       }
-    }
-
-    if (backend === "ollama" && openrouterApiKey && quotaManager) {
-      try {
-        await openRouterCircuit.execute(() => refreshOpenRouterQuota(opts?.signal), opts?.signal);
-        const providerChoice = selectProvider("general", [
-          {
-            id: "openrouter",
-            tier: "free_api",
-            enabled: true,
-            supports: ["general"],
-            remainingFreeCredits: quotaManager.getStatus().dailyRemaining,
-          },
-          {
-            id: "ollama",
-            tier: "ollama",
-            enabled: true,
-            supports: ["general"],
-          },
-        ]);
-        if (providerChoice?.tier !== "free_api") {
-          throw new Error("No verified OpenRouter free quota remains; using Ollama.");
-        }
-        quotaManager.reserveRequest();
-        const freeBody = { ...body, model: "openrouter/free" };
-        return await openRouterCircuit.execute(() => chatViaOpenAiCompatible({
-          model: "openrouter/free",
-          body: freeBody,
-          apiUrl: "https://openrouter.ai/api",
-          apiKey: openrouterApiKey,
-          backend: "openrouter",
-          httpClient: openRouterHttpClient,
-          signal: opts?.signal,
-        }), opts?.signal);
-      } catch (error) {
-        if (opts?.signal?.aborted) throw error;
-        // Deliberately continue to Ollama on provider/quota failures; never
-        // turn a caller cancellation into a fallback inference request.
+      const candidates = [
+        ...(hostedAllowed && groqApiKey && groqQuotaManager ? [{ id: "groq", tier: "free_api" as const, enabled: true, supports: [...hostedWorkloads], remainingFreeCredits: groqQuotaManager.getStatus().dailyRemaining }] : []),
+        ...(hostedAllowed && openrouterApiKey && quotaManager ? [{ id: "openrouter", tier: "free_api" as const, enabled: true, supports: [...hostedWorkloads], remainingFreeCredits: quotaManager.getStatus().dailyRemaining }] : []),
+        { id: "ollama", tier: "ollama" as const, enabled: true, supports: ["general", "job_search", "client_hunting", "research", "content_writing", "coding", "development"] as Array<"general" | "job_search" | "client_hunting" | "research" | "content_writing" | "coding" | "development"> },
+      ];
+      const attempted = new Set<string>();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const available = candidates.map((candidate) => ({ ...candidate, enabled: candidate.enabled && !attempted.has(candidate.id) }));
+        const selected = selectProvider(workload, available);
+        if (!selected || selected.tier !== "free_api") break;
+        attempted.add(selected.providerId);
+        try {
+          if (selected.providerId === "groq" && groqApiKey && groqQuotaManager) {
+            groqQuotaManager.reserveRequest();
+            const remoteBody = { ...body, model: groqFreeModel };
+            return await groqCircuit.execute(() => chatViaOpenAiCompatible({ model: groqFreeModel, body: remoteBody, apiUrl: "https://api.groq.com/openai", apiKey: groqApiKey, backend: "groq", httpClient: groqHttpClient, signal: opts?.signal }), opts?.signal);
+          }
+          if (selected.providerId === "openrouter" && openrouterApiKey && quotaManager) {
+            quotaManager.reserveRequest();
+            const remoteBody = { ...body, model: "openrouter/free" };
+            return await openRouterCircuit.execute(() => chatViaOpenAiCompatible({ model: "openrouter/free", body: remoteBody, apiUrl: "https://openrouter.ai/api", apiKey: openrouterApiKey, backend: "openrouter", httpClient: openRouterHttpClient, signal: opts?.signal }), opts?.signal);
+          }
+        } catch (error) { if (opts?.signal?.aborted) throw error; }
       }
+      return chatViaOllamaNative({ model, messages, tokenLimit, tools, temperature: opts?.temperature, baseUrl: ollamaBaseUrl as string, httpClient, signal: opts?.signal });
     }
-
     if (backend === "anthropic") {
       return chatViaAnthropic({
         model,
@@ -242,12 +215,10 @@ export function createInferenceClient(
 
     const openAiLikeApiUrl =
       backend === "openai" ? "https://api.openai.com" :
-      backend === "ollama" ? (ollamaBaseUrl as string).replace(/\/$/, "") :
       backend === "groq" ? "https://api.groq.com/openai" :
       apiUrl;
     const openAiLikeApiKey =
       backend === "openai" ? (openaiApiKey as string) :
-      backend === "ollama" ? "ollama" :
       backend === "groq" ? (groqApiKey as string) :
       apiKey;
 
@@ -374,6 +345,31 @@ export function resolveInferenceBackend(
   throw new Error(`No approved provider is configured for model "${model}".`);
 }
 
+/** Native Ollama transport applies detected resource settings to every local generation. */
+async function chatViaOllamaNative(params: {
+  model: string; messages: ChatMessage[]; tokenLimit: number; tools?: InferenceToolDefinition[];
+  temperature?: number; baseUrl: string; httpClient: ResilientHttpClient; signal?: AbortSignal;
+}): Promise<InferenceResponse> {
+  const profile = getOllamaRuntimeProfile();
+  const baseUrl = params.baseUrl.replace(/\/v1\/?$/, "").replace(/\/$/, "");
+  const nativeMessages = params.messages.map((message) => {
+    const formatted: Record<string, unknown> = { role: message.role, content: message.content };
+    if (message.name) formatted.name = message.name;
+    if (message.tool_call_id) formatted.tool_call_id = message.tool_call_id;
+    if (message.tool_calls) formatted.tool_calls = message.tool_calls.map((call) => ({ id: call.id, type: "function", function: { name: call.function.name, arguments: parseToolArguments(call.function.arguments) } }));
+    return formatted;
+  });
+  const body: Record<string, unknown> = { model: params.model, messages: nativeMessages, stream: false, keep_alive: profile.recommendedKeepAlive, options: { num_ctx: profile.recommendedContextTokens, num_batch: profile.recommendedBatchSize, num_thread: profile.cpuThreads, num_predict: params.tokenLimit, ...(params.temperature !== undefined ? { temperature: params.temperature } : {}) } };
+  if (params.tools?.length) body.tools = params.tools;
+  const response = await params.httpClient.request(baseUrl + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body), timeout: INFERENCE_TIMEOUT_MS, signal: params.signal });
+  if (!response.ok) throw new Error("Inference error (ollama): " + response.status + ": " + await response.text());
+  const data = await response.json() as any;
+  if (!data.message || typeof data.message !== "object") throw new Error("Ollama native chat returned no message.");
+  const toolCalls: InferenceToolCall[] | undefined = Array.isArray(data.message.tool_calls) ? data.message.tool_calls.map((call: any, index: number) => ({ id: call.id || "ollama-tool-" + index, type: "function" as const, function: { name: String(call.function?.name || ""), arguments: JSON.stringify(call.function?.arguments || {}) } })).filter((call: InferenceToolCall) => Boolean(call.function.name)) : undefined;
+  const promptTokens = Number(data.prompt_eval_count || 0);
+  const completionTokens = Number(data.eval_count || 0);
+  return { id: String(data.created_at || "ollama-local"), model: String(data.model || params.model), message: { role: "assistant", content: String(data.message.content || ""), tool_calls: toolCalls }, toolCalls, usage: { promptTokens, completionTokens, totalTokens: promptTokens + completionTokens }, finishReason: String(data.done_reason || (data.done ? "stop" : "unknown")) };
+}
 async function chatViaOpenAiCompatible(params: {
   model: string;
   body: Record<string, unknown>;
