@@ -4,6 +4,21 @@
 **Audit baseline:** `main`  
 **Current status (2026-12-17):** Phase 0 technical quality gate and Phase 1 local-first core validation passed on `phase-1/core-audit`. Commercial distribution still requires distribution-specific LGPL review; later roadmap deliverables are explicitly not claimed as complete.
 
+> **Document maintenance note:** Sections titled "Confirmed findings from the current source", "Phase 1 work plan", and the earlier "Quality-gate status" table below are the original pre-implementation audit baseline. They are historical findings, not the current state. The authoritative completion evidence is the final section "2026-12-17 — Phase 0 / Phase 1 verification" and the linked successful CI #118. Later Phase 2 changes are recorded separately in `docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md`.
+
+## Phase 1 residual product/release boundaries
+
+The Phase 1 engineering gate is validated, but these safeguards and deliverables must not be confused with complete product UI or production packaging:
+
+- Remote side effects are protected by process-level policy gates; a dedicated per-action approval interface is not yet implemented. Keep remote mode disabled.
+- The local workspace is restricted file access, not a full OS/container sandbox for running untrusted code. No arbitrary shell/code execution should be enabled in local mode.
+- Local wallet identity compatibility files still exist. They are not registered, funded, or used for transactions in local-only mode; protect them with user-account permissions and never fund them.
+- Windows and Ubuntu build/test compatibility is validated by CI; user-facing automatic installers are not yet delivered.
+- Tauri desktop app and React local dashboard are later Phase 6 deliverables.
+- Commercial distribution still needs packaging-specific LGPL-3.0-only review and preservation of upstream/third-party notices.
+- The public repository exposes its full reachable Git history and commit metadata; secret scanning does not remove author metadata.
+
+
 ## Scope and non-negotiable constraints
 
 - Preserve the upstream Automaton agent loop, memory, skills, policy, and other reusable core capabilities where practical.
