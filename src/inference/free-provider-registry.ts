@@ -7,6 +7,8 @@ export interface FreeInferenceProviderManifest {
   apiKeyEnv: string;
   enableEnv: string;
   confirmationEnv: string;
+  /** Separate consent to send non-sensitive prompts to this hosted provider. */
+  dataConsentEnv?: string;
   defaultModel: string;
   quotaPolicy: {
     localDailySafetyCeiling: number;
@@ -31,6 +33,7 @@ export const FREE_INFERENCE_PROVIDERS: readonly FreeInferenceProviderManifest[] 
     apiKeyEnv: "GROQ_API_KEY",
     enableEnv: "AUTOMATON_ENABLE_GROQ_FREE",
     confirmationEnv: "AUTOMATON_CONFIRM_GROQ_FREE_PLAN",
+    dataConsentEnv: "AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS",
     defaultModel: "openai/gpt-oss-20b",
     quotaPolicy: {
       localDailySafetyCeiling: 50,
@@ -76,6 +79,7 @@ export function isFreeInferenceProviderEnabled(
 ): boolean {
   return env[provider.enableEnv] === "1" &&
     env[provider.confirmationEnv] === "1" &&
+    (!provider.dataConsentEnv || env[provider.dataConsentEnv] === "1") &&
     typeof env[provider.apiKeyEnv] === "string" &&
     env[provider.apiKeyEnv]!.trim().length > 0;
 }
