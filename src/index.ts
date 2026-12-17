@@ -300,6 +300,9 @@ async function run(): Promise<void> {
     logger.info(
       `[${new Date().toISOString()}] Local Ollama ready: ${ollamaReady.model} (${ollamaReady.availableModels.length} model(s) installed).`,
     );
+    logger.info(
+      `Ollama memory profile: ${ollamaReady.runtimeProfile.memoryClass} (${ollamaReady.runtimeProfile.totalMemoryGb} GB RAM, ${ollamaReady.runtimeProfile.cpuThreads} CPU threads; recommended context ${ollamaReady.runtimeProfile.recommendedContextTokens}, batch ${ollamaReady.runtimeProfile.recommendedBatchSize}).`,
+    );
   }
 
   // Create inference client — pass a live registry lookup so model names like
