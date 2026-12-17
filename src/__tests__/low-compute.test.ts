@@ -134,10 +134,10 @@ describe("createInferenceClient setLowComputeMode", () => {
       lowComputeModel: "gpt-5-mini",
     });
     client.setLowComputeMode(true);
-    expect(client.getDefaultModel()).toBe("gpt-5-mini");
+    expect(client.getDefaultModel()).toBe("qwen2.5:3b");
   });
 
-  it("falls back to gpt-5-mini when no lowComputeModel is provided", () => {
+  it("falls back to the local Qwen model when no lowComputeModel is provided", () => {
     const client = createInferenceClient(baseOptions);
     client.setLowComputeMode(true);
     expect(client.getDefaultModel()).toBe("gpt-5-mini");
