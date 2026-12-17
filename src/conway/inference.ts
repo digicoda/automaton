@@ -130,8 +130,6 @@ export function createInferenceClient(
       ollamaBaseUrl,
       getModelProvider,
       allowPaidProviders: options.allowPaidProviders === true,
-      groqApiKey,
-      groqFreeEnabled: options.groqFreeEnabled === true,
     });
 
     // Newer models (o-series, gpt-5.x, gpt-4.1) require max_completion_tokens.
@@ -319,8 +317,6 @@ export function resolveInferenceBackend(
     ollamaBaseUrl?: string;
     getModelProvider?: (modelId: string) => string | undefined;
     allowPaidProviders?: boolean;
-    groqApiKey?: string;
-    groqFreeEnabled?: boolean;
   },
 ): InferenceBackend {
   const paidAllowed = keys.allowPaidProviders === true;
@@ -335,12 +331,6 @@ export function resolveInferenceBackend(
     if (provider === "ollama") {
       if (!keys.ollamaBaseUrl) throw new Error("Ollama model selected but OLLAMA_BASE_URL is not configured.");
       return "ollama";
-    }
-    if (provider === "groq") {
-      if (keys.groqFreeEnabled !== true || !keys.groqApiKey) {
-        throw new Error("Groq Free Plan is not enabled with an API key and explicit free-plan confirmation.");
-      }
-      return "groq";
     }
     if (!paidAllowed) {
       throw new Error(`Provider "${provider}" is not local. Paid/remote inference requires explicit owner enablement and per-run approval.`);
