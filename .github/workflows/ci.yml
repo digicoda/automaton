@@ -8,6 +8,45 @@ permissions:
   contents: read
 
 jobs:
+  # Keep the committed pnpm lockfile reproducible when package.json changes.
+  # This trusted-branch-only job commits generated lockfile updates and dispatches
+  # a fresh validation run against the resulting commit.
+  lockfile-sync:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/phase-1/core-audit'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate pnpm lockfile
+        run: pnpm install --no-frozen-lockfile
+      - name: Commit lockfile update
+        id: lockfile
+        shell: bash
+        run: |
+          if git diff --quiet -- pnpm-lock.yaml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-lock.yaml
+          git commit -m "chore(deps): synchronize pnpm lockfile"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Dispatch CI for synchronized lockfile
+        if: steps.lockfile.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
+
   build-and-test:
     timeout-minutes: 40
     runs-on: ubuntu-latest
