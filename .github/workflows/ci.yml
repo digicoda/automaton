@@ -134,10 +134,6 @@ jobs:
           cache: pnpm
       - name: Regenerate lockfile from the reviewed manifests
         run: pnpm install --no-frozen-lockfile
-      - name: Apply available non-breaking dependency security fixes
-        run: pnpm audit --fix
-      - name: Regenerate lockfile after applying audit overrides
-        run: pnpm install --no-frozen-lockfile
       - name: Capture complete dependency audit
         shell: bash
         run: pnpm audit --json > pnpm-audit.json || echo "Audit returned findings; report retained as artifact."
