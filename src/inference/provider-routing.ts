@@ -48,8 +48,10 @@ export function selectProvider(
   workload: Workload,
   candidates: ProviderCandidate[],
 ): ProviderSelection | null {
+  // Capability matching is exact: a generic provider declaration must not
+  // accidentally authorize sending coding/development prompts to a hosted API.
   const supports = (p: ProviderCandidate) =>
-    p.enabled && (p.supports.includes(workload) || p.supports.includes("general"));
+    p.enabled && p.supports.includes(workload);
 
   const free = candidates
     .filter((p) => p.tier === "free_api" && supports(p))
