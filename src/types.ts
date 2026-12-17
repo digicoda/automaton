@@ -732,6 +732,19 @@ export interface InstalledTool {
 
 // ─── Inference Client Interface ──────────────────────────────────
 
+export interface InferenceProviderCircuitDiagnostic {
+  providerId: string;
+  state: "closed" | "open" | "half_open";
+  consecutiveFailures: number;
+  failureThreshold: number;
+  retryAt: number | null;
+  probeInFlight: boolean;
+}
+
+export interface InferenceDiagnostics {
+  providers: InferenceProviderCircuitDiagnostic[];
+}
+
 export interface InferenceClient {
   chat(
     messages: ChatMessage[],
@@ -739,6 +752,8 @@ export interface InferenceClient {
   ): Promise<InferenceResponse>;
   setLowComputeMode(enabled: boolean): void;
   getDefaultModel(): string;
+  /** Read-only provider health state; never exposes credentials or prompt data. */
+  getDiagnostics?(): InferenceDiagnostics;
   /** Release provider resources such as persistent quota databases. */
   close?(): void;
 }
