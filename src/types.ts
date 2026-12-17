@@ -358,6 +358,8 @@ export interface InferenceOptions {
   temperature?: number;
   tools?: InferenceToolDefinition[];
   stream?: boolean;
+  /** Workload classification controls which opted-in free providers may receive this prompt. */
+  workload?: "general" | "job_search" | "client_hunting" | "research" | "content_writing" | "coding" | "development";
   /** Abort an in-flight provider request when its owning task times out or is cancelled. */
   signal?: AbortSignal;
 }
@@ -1231,6 +1233,8 @@ export interface InferenceRequest {
   turnId?: string;
   maxTokens?: number; // override
   tools?: unknown[];
+  /** Optional task classification; sensitive coding/development work defaults to local-only. */
+  workload?: "general" | "job_search" | "client_hunting" | "research" | "content_writing" | "coding" | "development";
 }
 
 export interface InferenceResult {
