@@ -34,7 +34,9 @@ The runtime now uses this registry to decide which optional free providers are e
   - `GROQ_API_KEY`
   - `AUTOMATON_ENABLE_GROQ_FREE=1`
   - `AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1`
-- The confirmation variable is an owner attestation that the Groq organization is on its no-charge Free plan. The same API endpoint/key family can be used on paid plans; Automaton cannot independently verify account billing status. Do not enable this flag on a paid Developer or other billable plan.
+  - `AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS=1`
+- The confirmation variable is an owner attestation that the Groq organization is on its no-charge Free plan.
+- A separate prompt-consent variable is required before non-sensitive prompts can leave the machine. The same API endpoint/key family can be used on paid plans; Automaton cannot independently verify account billing status. Do not enable this flag on a paid Developer or other billable plan.
 - A persistent SQLite safety ledger enforces Automaton-local ceilings of **50 requests/day and 8 requests/minute**. These are deliberately conservative Automaton guardrails, not Groq's guaranteed plan quotas. Groq quotas are organization/model-specific and may change; read current limits in the Groq console and response headers.
 - A request is reserved before sending. A failed request still consumes the local reservation. No automatic retries are made against Groq for free-plan calls.
 - Missing key/opt-in, quota exhaustion, 429, network errors, or provider errors proceed to the next enabled free route or local Ollama. There is no paid fallback.
@@ -74,9 +76,10 @@ Ubuntu/Linux:
 export GROQ_API_KEY="your-groq-api-key"
 export AUTOMATON_ENABLE_GROQ_FREE=1
 export AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1
+export AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS=1
 ```
 
-Only set the confirmation variable if the Groq account is confirmed to be on its no-charge Free plan. Keep the API key out of `automaton.json`, shell history where possible, screenshots, and Git. Restart Automaton after setting the variables.
+Only set the confirmation variable if the Groq account is confirmed to be on its no-charge Free plan. The runtime uses only the registry-approved default Groq model; it does not accept an arbitrary model override from the environment. Keep the API key out of `automaton.json`, shell history where possible, screenshots, and Git. Restart Automaton after setting the variables.
 
 The Groq API key is not needed to use Automaton. With no opt-in, the runtime stays on local Ollama (or another separately opted-in free route).
 
