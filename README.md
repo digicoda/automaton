@@ -56,6 +56,7 @@ PowerShell:
 $env:GROQ_API_KEY = "your-key"
 $env:AUTOMATON_ENABLE_GROQ_FREE = "1"
 $env:AUTOMATON_CONFIRM_GROQ_FREE_PLAN = "1"
+$env:AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS = "1"
 ```
 
 Ubuntu / Linux:
@@ -63,9 +64,10 @@ Ubuntu / Linux:
 export GROQ_API_KEY="your-key"
 export AUTOMATON_ENABLE_GROQ_FREE=1
 export AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1
+export AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS=1
 ```
 
-A persistent local SQLite guard limits this route to 50 requests/day and 8/minute. These are Automaton safety ceilings, not Groq's guaranteed quotas. Failed attempts consume a reservation. Groq Free inference is attempted before OpenRouter Free and Ollama; any failure falls back only to another explicitly enabled free route or local Ollama. Do not send confidential code, secrets, customer data, or personal information to hosted free providers. See [Phase 2 Free AI Infrastructure](docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md).
+A separate explicit consent flag is required before any non-sensitive prompt is sent to Groq. A persistent local SQLite guard limits this route to 50 requests/day and 8/minute. These are Automaton safety ceilings, not Groq's guaranteed quotas. Failed attempts consume a reservation. Groq Free inference is attempted before OpenRouter Free and Ollama; any failure falls back only to another explicitly enabled free route or local Ollama. Do not send confidential code, secrets, customer data, or personal information to hosted free providers. See [Phase 2 Free AI Infrastructure](docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md).
 
 ### Jobicy read-only job search
 
