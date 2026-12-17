@@ -176,7 +176,7 @@ export function createInferenceClient(
       }
       const candidates = [
         ...(hostedAllowed && groqApiKey && groqQuotaManager ? [{ id: "groq", tier: "free_api" as const, enabled: true, supports: [...hostedWorkloads], remainingFreeCredits: groqQuotaManager.getStatus().dailyRemaining }] : []),
-        ...(hostedAllowed && openrouterApiKey && quotaManager ? [{ id: "openrouter", tier: "free_api" as const, enabled: true, supports: [...hostedWorkloads], remainingFreeCredits: quotaManager.getStatus().dailyRemaining }] : []),
+        ...(hostedAllowed && openrouterApiKey && quotaManager && hasRemoteQuotaSnapshot ? [{ id: "openrouter", tier: "free_api" as const, enabled: true, supports: [...hostedWorkloads], remainingFreeCredits: quotaManager.getStatus().dailyRemaining }] : []),
         { id: "ollama", tier: "ollama" as const, enabled: true, supports: ["general", "job_search", "client_hunting", "research", "content_writing", "coding", "development"] as Array<"general" | "job_search" | "client_hunting" | "research" | "content_writing" | "coding" | "development"> },
       ];
       const attempted = new Set<string>();
