@@ -30,7 +30,7 @@ The runtime now uses this registry to decide which optional free providers are e
 
 - OpenAI-compatible endpoint: `https://api.groq.com/openai/v1`.
 - Default model: `openai/gpt-oss-20b`.
-- Opt-in requires all three values:
+- Opt-in requires all four values:
   - `GROQ_API_KEY`
   - `AUTOMATON_ENABLE_GROQ_FREE=1`
   - `AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1`
