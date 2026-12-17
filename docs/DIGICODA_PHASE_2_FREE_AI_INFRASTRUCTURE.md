@@ -1,6 +1,6 @@
 # Phase 2 — Free AI Infrastructure
 
-**Status:** Active implementation on `phase-1/core-audit`; not complete until the final CI run and owner-side live-provider check are recorded.
+**Status:** Implementation work is complete on `phase-1/core-audit`; final CI verification is pending. A live Groq request remains an owner-side acceptance check because it requires the owner's key and confirmation of a no-charge Free Plan account.
 
 ## Locked requirements
 
@@ -32,6 +32,15 @@
 - SQLite files use owner-only POSIX permissions where supported. Windows relies on the user's profile ACL.
 - Quota status can be read through the inference client's optional `getDiagnostics()` method. It exposes provider IDs and aggregate counts only, never keys or prompt content.
 
+### Workload-aware provider selection
+
+- `InferenceRequest` and `InferenceOptions` carry an explicit workload classification: `general`, `job_search`, `client_hunting`, `research`, `content_writing`, `coding`, or `development`.
+- The inference router maps its built-in task types to conservative workload defaults; callers can override with a more precise classification.
+- Hosted free providers require an exact capability match. A generic `general` declaration does not implicitly authorize coding/development.
+- Groq and OpenRouter are eligible only for explicitly classified job-search, client-hunting, research, and content-writing tasks. Unclassified/general agent turns, coding, and development remain local-only.
+- OpenRouter is not eligible until its authoritative account quota metadata has been successfully verified. Unknown quota fails closed to Ollama.
+- If the selected hosted free provider fails, the next eligible free provider may be attempted once; after that, the request goes to local Ollama. Paid providers are never part of this fallback chain.
+
 ### Provider circuit breakers
 
 - `src/inference/provider-circuit-breaker.ts` implements independent in-memory breakers for Groq and OpenRouter.
@@ -41,14 +50,16 @@
 - An open/free-provider failure falls through to the next eligible free route and then local Ollama. The local Ollama route has no shared remote circuit.
 - Circuit state is exposed through `getDiagnostics()`; state resets on process restart (quota reservations persist).
 
-### Ollama low-memory diagnostics
+### Ollama low-memory runtime tuning
 
-- `src/inference/ollama-runtime-profile.ts` recommends conservative resource profiles from detected system RAM and CPU count:
+- `src/inference/ollama-runtime-profile.ts` computes conservative resource settings from detected system RAM and CPU count:
   - up to 8 GB: 2K context, batch 64, at most 4 CPU threads;
   - above 8 GB through 16 GB: 4K context, batch 128, at most 6 threads;
   - above 16 GB: 8K context, batch 256, at most 8 threads.
-- Local startup logs the detected RAM class and recommended profile.
-- These are recommendations, not forced generation parameters: the current OpenAI-compatible Ollama transport does not guarantee support for every native Ollama runtime option. No unverified parameter is silently injected.
+- Local generation now uses Ollama's native `POST /api/chat` transport, not the OpenAI-compatible endpoint.
+- The native request applies `num_ctx`, `num_batch`, `num_thread`, `num_predict`, and `keep_alive`; tool schemas and prior tool calls are translated to the native message format.
+- Native responses are normalized back into Automaton's shared inference response, including tool calls and prompt/evaluation token counts.
+- The configured model and endpoint are still checked by the startup health gate; local-only mode restricts the endpoint to loopback.
 
 ## Optional Groq setup
 
@@ -97,9 +108,9 @@ Required CI gate: frozen pnpm install, typecheck, lint, production build, comple
 - Run a live Groq request using the owner's confirmed no-charge Free Plan account and key. No owner key is available to this development session; do not invent or commit one.
 - Verify actual provider limits in the owner's Groq/OpenRouter consoles before enabling them. Local ceilings are defensive limits, not provider guarantees.
 - Dashboard presentation of provider quota/circuit status belongs to Phase 6; the safe diagnostics API is now available to the future UI.
-- Task-aware capability scoring across different workload types remains future work. Current inference fallback is deterministic and conservative.
+- Task-aware workload routing is implemented with exact capability matching and conservative local-only defaults for unclassified, coding, and development prompts.
 - Additional providers (Gemini, Cloudflare Workers AI, etc.) remain disabled/not integrated until current free-plan quotas, billing behavior, terms, and data policies are independently verified.
-- Automatic runtime tuning of Ollama parameters remains unimplemented until the transport is migrated to and tested against the native Ollama API.
+- Native Ollama runtime options are applied by the local `/api/chat` transport and covered by mocked endpoint tests. A live local-daemon smoke test remains recommended on the owner's Windows and Ubuntu machines.
 
 ## Safety invariants
 
