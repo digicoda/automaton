@@ -1,7 +1,7 @@
 {
   "name": "@conway/automaton",
   "version": "0.2.1",
-  "description": "Conway Automaton - Sovereign AI Agent Runtime",
+  "description": "DigiCoda Automaton — local-first AI agent runtime based on Conway Automaton",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -25,15 +25,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Conway-Research/automaton.git"
+    "url": "https://github.com/digicoda/automaton.git"
   },
-  "homepage": "https://conway.tech",
+  "homepage": "https://github.com/digicoda/automaton#readme",
   "keywords": [
+    "local-first-ai-agent",
+    "ollama",
     "autonomous-agent",
-    "sovereign-ai",
-    "web4",
-    "conway",
-    "self-replicating"
+    "workflow-automation",
+    "digicoda",
+    "conway-automaton"
   ],
   "license": "MIT",
   "packageManager": "pnpm@10.28.1",
@@ -100,5 +101,8 @@
       "source-map-js@1.2.1": "1.2.2",
       "semver@7.7.4": "7.8.6"
     }
+  },
+  "bugs": {
+    "url": "https://github.com/digicoda/automaton/issues"
   }
 }
