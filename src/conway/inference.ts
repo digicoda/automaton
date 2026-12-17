@@ -168,7 +168,7 @@ export function createInferenceClient(
     // supported non-sensitive workloads; coding/development stay on-device.
     if (backend === "ollama") {
       const workload = opts?.workload || "general";
-      const hostedWorkloads = ["general", "job_search", "client_hunting", "research", "content_writing"] as const;
+      const hostedWorkloads = ["job_search", "client_hunting", "research", "content_writing"] as const;
       const hostedAllowed = (hostedWorkloads as readonly string[]).includes(workload);
       if (hostedAllowed && openrouterApiKey && quotaManager) {
         try { await openRouterCircuit.execute(() => refreshOpenRouterQuota(opts?.signal), opts?.signal); }
