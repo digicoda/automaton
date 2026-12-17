@@ -16,9 +16,11 @@ describe("runtime tool access policy", () => {
     }
   });
 
-  it("requires explicit one-run approval for remote infrastructure actions", () => {
-    expect(isToolAllowedInRuntime("conway", false, false)).toBe(false);
-    expect(isToolAllowedInRuntime("conway", false, true)).toBe(true);
+  it("requires both the one-run gate and exact per-tool approval for remote actions", () => {
+    expect(isToolAllowedInRuntime("conway", false, false, "read_remote_state", new Set(["read_remote_state"]))).toBe(false);
+    expect(isToolAllowedInRuntime("conway", false, true, "read_remote_state")).toBe(false);
+    expect(isToolAllowedInRuntime("conway", false, true, "read_remote_state", new Set(["another_tool"]))).toBe(false);
+    expect(isToolAllowedInRuntime("conway", false, true, "read_remote_state", new Set(["read_remote_state"]))).toBe(true);
   });
 
   it("blocks skill installation and mutation until separately approved", () => {
@@ -36,10 +38,11 @@ describe("runtime tool access policy", () => {
     }
   });
 
-  it("requires remote approval for social side effects", () => {
-    expect(isToolAllowedInRuntime("social", true, true)).toBe(false);
-    expect(isToolAllowedInRuntime("social", false, false)).toBe(false);
-    expect(isToolAllowedInRuntime("social", false, true)).toBe(true);
+  it("requires exact per-tool approval for social side effects", () => {
+    expect(isToolAllowedInRuntime("social", true, true, "publish_post", new Set(["publish_post"]))).toBe(false);
+    expect(isToolAllowedInRuntime("social", false, false, "publish_post", new Set(["publish_post"]))).toBe(false);
+    expect(isToolAllowedInRuntime("social", false, true, "publish_post")).toBe(false);
+    expect(isToolAllowedInRuntime("social", false, true, "publish_post", new Set(["publish_post"]))).toBe(true);
   });
 
   it("denies unknown categories by default", () => {
