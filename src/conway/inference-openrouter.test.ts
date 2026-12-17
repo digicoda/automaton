@@ -261,4 +261,65 @@ describe("OpenRouter free-first runtime routing", () => {
     expect(requests.some((request) => request.url.includes("localhost:11434") && request.body?.model === "qwen2.5:3b")).toBe(true);
     expect(requests.some((request) => request.url.includes("openrouter.ai/api/v1/chat/completions"))).toBe(false);
   });
+  it("uses the opted-in Groq Free Plan before OpenRouter and Ollama", async () => {
+    const requests: Array<{ url: string; body?: any; authorization?: string }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+      requests.push({ url, body, authorization: new Headers(init?.headers).get("Authorization") || undefined });
+      if (url.includes("api.groq.com")) return completion("openai/gpt-oss-20b");
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("Unexpected external request " + url);
+    }));
+    const client = createTrackedInferenceClient({
+      apiUrl: "https://api.conway.tech", apiKey: "", defaultModel: "qwen2.5:3b", maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434", groqApiKey: "test-groq-key", groqFreeEnabled: true,
+      groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
+    });
+    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }]);
+    expect(result.model).toBe("openai/gpt-oss-20b");
+    expect(requests).toHaveLength(1);
+    expect(requests[0].url).toBe("https://api.groq.com/openai/v1/chat/completions");
+    expect(requests[0].body?.model).toBe("openai/gpt-oss-20b");
+    expect(requests[0].authorization).toBe("Bearer test-groq-key");
+  });
+
+  it("falls back to Ollama immediately when Groq Free Plan returns a rate-limit response", async () => {
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input); requests.push(url);
+      if (url.includes("api.groq.com")) return new Response("rate limited", { status: 429 });
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("Unexpected request " + url);
+    }));
+    const client = createTrackedInferenceClient({
+      apiUrl: "https://api.conway.tech", apiKey: "", defaultModel: "qwen2.5:3b", maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434", groqApiKey: "test-groq-key", groqFreeEnabled: true,
+      groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
+    });
+    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }]);
+    expect(result.model).toBe("qwen2.5:3b");
+    expect(requests.some((url) => url.includes("api.groq.com"))).toBe(true);
+    expect(requests.some((url) => url.includes("localhost:11434"))).toBe(true);
+    expect(requests.some((url) => url.includes("conway"))).toBe(false);
+  });
+
+  it("does not use Groq credentials unless its free-plan opt-in is passed", async () => {
+    const requests: string[] = [];
+    vi.stubEnv("GROQ_API_KEY", "must-not-be-read-implicitly");
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input); requests.push(url);
+      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      throw new Error("Unexpected request " + url);
+    }));
+    const client = createTrackedInferenceClient({
+      apiUrl: "https://api.conway.tech", apiKey: "", defaultModel: "qwen2.5:3b", maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434", groqQuotaDbPath: quotaPath(),
+      getModelProvider: () => "ollama",
+    });
+    await client.chat([{ role: "user", content: "private local prompt" }]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toContain("localhost:11434");
+  });
+
 });
