@@ -107,10 +107,18 @@ export class InferenceRouter {
     const maxTokens = request.maxTokens || preference?.maxTokens || model.maxTokens;
     const timeout = TASK_TIMEOUTS[taskType] || 120_000;
 
+    const defaultWorkloadByTask: Record<InferenceTaskType, NonNullable<InferenceRequest["workload"]>> = {
+      agent_turn: "general",
+      heartbeat_triage: "research",
+      safety_check: "general",
+      summarization: "content_writing",
+      planning: "development",
+    };
     const inferenceOptions: any = {
       model: model.modelId,
       maxTokens,
       tools: tools,
+      workload: request.workload ?? defaultWorkloadByTask[taskType],
     };
 
     // 6. Call inference with timeout
