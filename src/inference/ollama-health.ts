@@ -1,3 +1,4 @@
+import { getOllamaRuntimeProfile, type OllamaRuntimeProfile } from "./ollama-runtime-profile.js";
 export interface OllamaTag {
   name?: string;
   model?: string;
@@ -11,6 +12,7 @@ export interface OllamaHealthResult {
   baseUrl: string;
   model: string;
   availableModels: string[];
+  runtimeProfile: OllamaRuntimeProfile;
 }
 
 /** Enforce a truly local Ollama endpoint for the local-only runtime. */
@@ -63,7 +65,7 @@ export async function checkOllamaModel(
         `Ollama is running, but model "${normalizedRequested}" is not installed. Run: ollama pull ${normalizedRequested}`,
       );
     }
-    return { baseUrl: normalizedBase, model: normalizedRequested, availableModels };
+    return { baseUrl: normalizedBase, model: normalizedRequested, availableModels, runtimeProfile: getOllamaRuntimeProfile() };
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw new Error(`Ollama did not respond within ${timeoutMs}ms at ${normalizedBase}. Start Ollama and retry.`);
