@@ -322,4 +322,26 @@ describe("OpenRouter free-first runtime routing", () => {
     expect(requests[0]).toContain("localhost:11434");
   });
 
+  it("propagates Groq request cancellation without starting an Ollama fallback", async () => {
+    const requests: string[] = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push(String(input));
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      });
+    }));
+    const client = createTrackedInferenceClient({
+      apiUrl: "https://api.conway.tech", apiKey: "", defaultModel: "qwen2.5:3b", maxTokens: 128,
+      ollamaBaseUrl: "http://localhost:11434", groqApiKey: "test-groq-key", groqFreeEnabled: true,
+      groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
+    });
+    const controller = new AbortController();
+    const pending = client.chat([{ role: "user", content: "cancel request" }], { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toContain("api.groq.com");
+  });
+
 });
