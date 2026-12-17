@@ -52,7 +52,7 @@ export const FREE_INFERENCE_PROVIDERS: readonly FreeInferenceProviderManifest[] 
     baseUrl: "https://openrouter.ai/api",
     apiKeyEnv: "OPENROUTER_API_KEY",
     enableEnv: "AUTOMATON_ENABLE_OPENROUTER_FREE",
-    confirmationEnv: "AUTOMATON_CONFIRM_OPENROUTER_FREE_ONLY",
+    confirmationEnv: "AUTOMATON_ENABLE_OPENROUTER_FREE",
     defaultModel: "openrouter/free",
     quotaPolicy: {
       localDailySafetyCeiling: 50,
