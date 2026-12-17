@@ -325,7 +325,7 @@ async function run(): Promise<void> {
     openrouterQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     groqApiKey: groqFreeEnabled ? process.env.GROQ_API_KEY : undefined,
     groqFreeEnabled,
-    groqFreeModel: process.env.GROQ_FREE_MODEL || "openai/gpt-oss-20b",
+    groqFreeModel: enabledFreeProviders.find((provider) => provider.id === "groq")?.defaultModel,
     groqQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     ollamaBaseUrl,
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
