@@ -2,7 +2,7 @@
 
 **Branch:** `phase-1/core-audit`  
 **Audit baseline:** `main`  
-**Status:** Initial source audit; implementation not yet validated by a local build or test run.
+**Current status (2026-12-17):** Phase 0 technical quality gate and Phase 1 local-first core validation passed on `phase-1/core-audit`. Commercial distribution still requires distribution-specific LGPL review; later roadmap deliverables are explicitly not claimed as complete.
 
 ## Scope and non-negotiable constraints
 
@@ -237,3 +237,48 @@ Latest reviewed development commit: `fd39c2ede9aece183e84f798897aa8339f2a7fb1`.
 - Validate supported Windows and Ubuntu/Linux install/start/build/test paths in clean environments.
 - Reconcile this audit document with actual current code and record reproducible commands/results.
 - Obtain explicit review/approval before merging. Until then, Phase 0 is not passed and Phase 1 is not complete.
+
+
+## 2026-12-17 — Phase 0 / Phase 1 verification
+
+### Implemented on the development branch
+
+- Local-only startup is the first-run default. Conway registration, provisioning, remote state, remote heartbeat work, and remote sandbox orchestration are skipped in local-only mode.
+- Ollama with `qwen2.5:3b` is the default inference route. Unknown model IDs fail closed; paid providers are disabled by default and require explicit configuration plus per-run approval. OpenRouter free inference is an optional, quota-verified path that falls back only to Ollama.
+- Automatic USDC top-ups and automatic credit purchases were removed from startup, sandbox retry, and heartbeat flows. Financial, transfer, x402, replication, and self-modification tool categories are blocked.
+- A restricted local workspace provides list/read/write operations under `~/.automaton/workspace`, with traversal and symlink checks, size limits, and private file permissions. It does not expose unrestricted host shell access.
+- Jobicy's public job feed is available as an owner-opt-in, read-only task connector with attribution, response bounds, URL validation, caching, request spacing, and bounded rate-limit retries.
+- Provider and task-connector policies are separate. Paid/metered task connectors are not exposed by default.
+- Windows path normalization and test fixtures were hardened. CI now includes a full-history Gitleaks scan, Node 20/22 Linux validation, Windows validation, frozen-lock checks, lint, build, tests, and high/critical dependency audit.
+- README, security policy, provider/connector policy, and third-party license review were updated. Package metadata now identifies the DigiCoda repository while the upstream MIT license and attribution remain intact.
+
+### Verified CI result
+
+**Workflow run:** [CI #118](https://github.com/digicoda/automaton/actions/runs/49989042148)  
+**Validated commit:** `7417cf93ef65e60bd9ae014f13b37bfbb0f0f435`
+
+| Check | Result |
+|---|---|
+| Frozen pnpm install | Passed |
+| TypeScript typecheck — Ubuntu Node 20 | Passed |
+| TypeScript typecheck — Ubuntu Node 22 | Passed |
+| ESLint security/correctness rules — Ubuntu Node 20/22 | Passed |
+| Production build — Ubuntu Node 20/22 | Passed |
+| Complete Vitest suite — Ubuntu Node 20/22 | Passed |
+| Frozen install, typecheck, lint, build — Windows Node 22 | Passed |
+| Complete Vitest suite — Windows Node 22 | Passed |
+| Gitleaks full reachable Git history | Passed with one exact, documented allowlist for a historical public Hardhat test key; the current fixture was removed |
+| npm audit | Zero reported vulnerabilities at all severities in the generated inventory |
+| High/critical dependency audit gate | Passed |
+
+The dependency inventory contains 278 packages. Three packages with missing SPDX metadata were checked against their upstream license files (MIT, MIT, and Unlicense). One transitive dependency, `rpc-websockets@9.3.5`, declares `LGPL-3.0-only`; it is documented in `docs/THIRD_PARTY_LICENSE_REVIEW.md` and requires distribution-specific legal review before a closed-source or bundled commercial release.
+
+### Phase 0 gate decision
+
+The engineering quality gate is **passed**: secret scan, dependency audit, license identification, documentation, typecheck, lint, build, complete tests, and Linux/Windows validation all passed on the recorded commit. This is not legal clearance for every possible commercial distribution format; the LGPL dependency obligations must be reviewed for the intended packaging method.
+
+### Phase 1 scope boundary / later work
+
+The Phase 1 local-first core work is implemented and validated. The following are not part of Phase 0/1 and remain in their later roadmap phases: Windows/Ubuntu automatic installers, Tauri desktop app, React local web dashboard, per-action approval UI, full isolated code-execution sandbox, and broader business/client/social connectors. Until per-action approval UI exists, keep remote side-effect mode disabled. Local-only setup still creates a local wallet identity file for inherited interface compatibility; it is not registered or used for transactions.
+
+The development PR remains Draft and unmerged. `main` and `digicoda/ai-social-agent` were not modified.
