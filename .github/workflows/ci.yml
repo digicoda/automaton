@@ -98,6 +98,8 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm run build
+      - name: Validate owner live-acceptance runner syntax
+        run: node --check scripts/live-acceptance.mjs
       - name: Run complete test suite
         timeout-minutes: 30
         run: pnpm test --reporter=verbose
@@ -118,6 +120,8 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run lint
       - run: pnpm run build
+      - name: Validate owner live-acceptance runner syntax
+        run: node --check scripts/live-acceptance.mjs
       - name: Run complete test suite on Windows
         timeout-minutes: 30
         run: pnpm test --reporter=verbose
