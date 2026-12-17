@@ -130,6 +130,8 @@ export function createInferenceClient(
       ollamaBaseUrl,
       getModelProvider,
       allowPaidProviders: options.allowPaidProviders === true,
+      groqApiKey,
+      groqFreeEnabled: options.groqFreeEnabled === true,
     });
 
     // Newer models (o-series, gpt-5.x, gpt-4.1) require max_completion_tokens.
@@ -373,7 +375,7 @@ async function chatViaOpenAiCompatible(params: {
   body: Record<string, unknown>;
   apiUrl: string;
   apiKey: string;
-  backend: "conway" | "openai" | "ollama" | "openrouter";
+  backend: "conway" | "openai" | "ollama" | "openrouter" | "groq";
   httpClient: ResilientHttpClient;
   signal?: AbortSignal;
 }): Promise<InferenceResponse> {
