@@ -27,3 +27,12 @@ This repository reuses the upstream Conway Automaton project. Retain the upstrea
 ## Gate status
 
 This review resolves the initial unknown-license metadata entries and records the LGPL dependency. A fresh inventory must be generated after dependency upgrades and before each release. This document is a technical inventory, not legal advice or a substitute for distribution-specific counsel.
+
+
+## Latest CI inventory (2026-12-17)
+
+- The generated inventory contains 278 dependency packages.
+- Three packages still omit SPDX license metadata in the package inventory; their upstream license files were checked as listed above (MIT, MIT, and Unlicense). They are metadata gaps, not unlicensed packages.
+- One transitive package, `rpc-websockets@9.3.5`, declares `LGPL-3.0-only`. It remains explicitly documented for distribution-specific review.
+- The same CI run's npm advisory report contains zero known vulnerabilities at all severities.
+- Preserve each dependency's own license file and notices in any redistributed package. A source-level MIT license is not a blanket relicensing of dependencies.
