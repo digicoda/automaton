@@ -159,9 +159,11 @@ export function isProtectedFile(filePath: string): boolean {
   // Normalize both POSIX and Windows separators. The raw input is checked as
   // well as the host-resolved path so POSIX system paths remain protected when
   // this code is tested or invoked on Windows.
+  const normalizeSeparators = (value: string): string =>
+    value.split(String.fromCharCode(92)).join("/");
   const candidates = [
-    filePath.replace(/\\/g, "/").replace(/\\/+/g, "/"),
-    path.resolve(filePath).replace(/\\/g, "/").replace(/\\/+/g, "/"),
+    normalizeSeparators(filePath),
+    normalizeSeparators(path.resolve(filePath)),
   ].map((value) => value.toLowerCase());
 
   const hasSuffixSegments = (candidate: string, pattern: string): boolean => {
@@ -186,14 +188,14 @@ export function isProtectedFile(filePath: string): boolean {
   };
 
   for (const pattern of PROTECTED_FILES) {
-    const normalizedPattern = pattern.replace(/\\/g, "/").toLowerCase();
+    const normalizedPattern = normalizeSeparators(pattern).toLowerCase();
     if (candidates.some((candidate) => hasSuffixSegments(candidate, normalizedPattern))) {
       return true;
     }
   }
 
   for (const pattern of BLOCKED_DIRECTORY_PATTERNS) {
-    const normalizedPattern = pattern.replace(/\\/g, "/").replace(/^\\/+/, "").toLowerCase();
+    const normalizedPattern = normalizeSeparators(pattern).replace(/^\/+/, "").toLowerCase();
     if (candidates.some((candidate) => hasSegmentSequence(candidate, normalizedPattern))) {
       return true;
     }
