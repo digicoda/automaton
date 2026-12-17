@@ -96,6 +96,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
+      - run: pnpm run lint
       - run: pnpm run build
       - name: Run complete test suite
         timeout-minutes: 30
@@ -115,6 +116,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
+      - run: pnpm run lint
       - run: pnpm run build
       - name: Run complete test suite on Windows
         timeout-minutes: 30
@@ -140,6 +142,7 @@ jobs:
       - name: Capture workspace license inventory
         run: pnpm licenses list --recursive --json > pnpm-licenses.json
       - run: pnpm run typecheck
+      - run: pnpm run lint
       - run: pnpm run build
       - name: Test upgraded dependency graph
         timeout-minutes: 30
