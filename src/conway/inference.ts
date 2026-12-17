@@ -17,6 +17,7 @@ import type {
 import { ResilientHttpClient } from "./http-client.js";
 import { OpenRouterQuotaManager } from "../inference/openrouter-quota.js";
 import { selectProvider } from "../inference/provider-routing.js";
+import { FreeProviderQuotaManager } from "../inference/free-provider-quota.js";
 
 const INFERENCE_TIMEOUT_MS = 60_000;
 
@@ -31,13 +32,18 @@ interface InferenceClientOptions {
   ollamaBaseUrl?: string;
   openrouterApiKey?: string;
   openrouterQuotaDbPath?: string;
+  /** Explicitly opted-in Groq Free Plan credentials and local quota ledger. */
+  groqApiKey?: string;
+  groqFreeEnabled?: boolean;
+  groqFreeModel?: string;
+  groqQuotaDbPath?: string;
   /** Optional registry lookup — if provided, used before name heuristics */
   getModelProvider?: (modelId: string) => string | undefined;
   /** Paid providers are denied unless both owner config and per-run approval allow them. */
   allowPaidProviders?: boolean;
 }
 
-type InferenceBackend = "conway" | "openai" | "anthropic" | "ollama" | "openrouter";
+type InferenceBackend = "conway" | "openai" | "anthropic" | "ollama" | "openrouter" | "groq";
 
 function isLoopbackHttpUrl(url: string | undefined): boolean {
   if (!url) return false;
@@ -61,6 +67,11 @@ export function createInferenceClient(
   const openrouterApiKey = options.openrouterApiKey;
   const quotaManager = openrouterApiKey && options.openrouterQuotaDbPath
     ? new OpenRouterQuotaManager(options.openrouterQuotaDbPath)
+    : undefined;
+  const groqApiKey = options.groqFreeEnabled === true ? options.groqApiKey : undefined;
+  const groqFreeModel = options.groqFreeModel || "openai/gpt-oss-20b";
+  const groqQuotaManager = groqApiKey && options.groqQuotaDbPath
+    ? new FreeProviderQuotaManager(options.groqQuotaDbPath, "groq", 50, 8)
     : undefined;
   let lastQuotaRefreshAt = 0;
   let hasRemoteQuotaSnapshot = false;
@@ -95,6 +106,11 @@ export function createInferenceClient(
   const openRouterHttpClient = new ResilientHttpClient({
     baseTimeout: INFERENCE_TIMEOUT_MS,
     retryableStatuses: [429, 500, 502, 503, 504],
+    allowHttpOnLoopback: false,
+  });
+  const groqHttpClient = new ResilientHttpClient({
+    baseTimeout: INFERENCE_TIMEOUT_MS,
+    retryableStatuses: [500, 502, 503, 504],
     allowHttpOnLoopback: false,
   });
   let currentModel = options.defaultModel;
@@ -143,10 +159,31 @@ export function createInferenceClient(
       body.tool_choice = "auto";
     }
 
-    // Free API-first policy: when the selected local model is Ollama, try
-    // OpenRouter's free-only router first if a key and quota are available.
+    // Free API-first policy: optional Groq Free Plan is attempted first, then
+    // OpenRouter's free-only router. Both are explicitly opted in and guarded;
+    // every provider failure falls through to local Ollama only.
     // openrouter/free never intentionally selects a paid model. Any quota,
     // provider, or network failure falls back to the configured local model.
+    if (backend === "ollama" && groqApiKey && groqQuotaManager) {
+      try {
+        groqQuotaManager.reserveRequest();
+        const groqBody = { ...body, model: groqFreeModel };
+        return await chatViaOpenAiCompatible({
+          model: groqFreeModel,
+          body: groqBody,
+          apiUrl: "https://api.groq.com/openai",
+          apiKey: groqApiKey,
+          backend: "groq",
+          httpClient: groqHttpClient,
+          signal: opts?.signal,
+        });
+      } catch (error) {
+        if (opts?.signal?.aborted) throw error;
+        // Free-plan quota exhaustion, provider errors, or network failures
+        // must not stop local inference or trigger a paid route.
+      }
+    }
+
     if (backend === "ollama" && openrouterApiKey && quotaManager) {
       try {
         await refreshOpenRouterQuota(opts?.signal);
@@ -202,10 +239,12 @@ export function createInferenceClient(
     const openAiLikeApiUrl =
       backend === "openai" ? "https://api.openai.com" :
       backend === "ollama" ? (ollamaBaseUrl as string).replace(/\/$/, "") :
+      backend === "groq" ? "https://api.groq.com/openai" :
       apiUrl;
     const openAiLikeApiKey =
       backend === "openai" ? (openaiApiKey as string) :
       backend === "ollama" ? "ollama" :
+      backend === "groq" ? (groqApiKey as string) :
       apiKey;
 
     return chatViaOpenAiCompatible({
@@ -245,6 +284,7 @@ export function createInferenceClient(
       if (closed) return;
       closed = true;
       quotaManager?.close();
+      groqQuotaManager?.close();
     },
   };
 }
@@ -277,6 +317,8 @@ export function resolveInferenceBackend(
     ollamaBaseUrl?: string;
     getModelProvider?: (modelId: string) => string | undefined;
     allowPaidProviders?: boolean;
+    groqApiKey?: string;
+    groqFreeEnabled?: boolean;
   },
 ): InferenceBackend {
   const paidAllowed = keys.allowPaidProviders === true;
@@ -291,6 +333,12 @@ export function resolveInferenceBackend(
     if (provider === "ollama") {
       if (!keys.ollamaBaseUrl) throw new Error("Ollama model selected but OLLAMA_BASE_URL is not configured.");
       return "ollama";
+    }
+    if (provider === "groq") {
+      if (keys.groqFreeEnabled !== true || !keys.groqApiKey) {
+        throw new Error("Groq Free Plan is not enabled with an API key and explicit free-plan confirmation.");
+      }
+      return "groq";
     }
     if (!paidAllowed) {
       throw new Error(`Provider "${provider}" is not local. Paid/remote inference requires explicit owner enablement and per-run approval.`);
@@ -334,7 +382,7 @@ async function chatViaOpenAiCompatible(params: {
     headers: {
       "Content-Type": "application/json",
       Authorization:
-        params.backend === "openai" || params.backend === "ollama" || params.backend === "openrouter"
+        params.backend === "openai" || params.backend === "ollama" || params.backend === "openrouter" || params.backend === "groq"
           ? `Bearer ${params.apiKey}`
           : params.apiKey,
       ...(params.backend === "openrouter" ? {
@@ -347,7 +395,7 @@ async function chatViaOpenAiCompatible(params: {
     signal: params.signal,
     // OpenRouter counts failed free-model attempts against its daily quota.
     // One reservation must therefore map to exactly one HTTP attempt.
-    ...(params.backend === "openrouter" ? { retries: 0 } : {}),
+    ...(["openrouter", "groq"].includes(params.backend) ? { retries: 0 } : {}),
   });
 
   if (!resp.ok) {
