@@ -82,6 +82,16 @@ Added unit coverage for provider opt-in gates, persistent quota limits, Groq/Ope
 
 Required CI gate: frozen pnpm install, typecheck, lint, production build, complete tests on Ubuntu Node 20/22 and Windows Node 22, dependency audit, and full-history secret scan.
 
+## Additional free-provider review (2026-12-17)
+
+- **Gemini API Free Tier: not approved for Automaton's default provider pool.** Google's current unpaid-service terms state that prompts and outputs may be used to improve Google products and may be reviewed by humans; sensitive, confidential, and personal data must not be submitted. This is materially less private than the local-first default. A future adapter would need a separate explicit non-sensitive-data consent gate and a strong account/billing-tier check; it is not enabled.
+  - Pricing: https://ai.google.dev/gemini-api/docs/pricing
+  - Additional terms: https://ai.google.dev/gemini-api/terms
+- **Cloudflare Workers AI: candidate, not yet integrated.** Current documentation states the Free Workers plan includes 10,000 Neurons/day at no charge, while Workers Paid usage above that allowance is charged at $0.011 per 1,000 Neurons. Some models also require a paid plan. A safe adapter therefore needs model-specific neuron estimation, authoritative usage reconciliation, an owner attestation for Workers Free, and a hard stop before the free allocation; it must never be enabled on a billable plan.
+  - Pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+  - Workers plan limits: https://developers.cloudflare.com/workers/platform/limits/
+- Do not interpret an advertised daily free allocation as unlimited or as proof that a particular owner account cannot incur charges.
+
 ## Remaining / owner-side checks
 
 - Run a live Groq request using the owner's confirmed no-charge Free Plan account and key. No owner key is available to this development session; do not invent or commit one.
