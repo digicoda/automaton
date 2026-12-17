@@ -45,6 +45,23 @@ describe("selectProvider", () => {
     expect(selectProvider("coding", candidates)?.providerId).toBe("ollama-local");
   });
 
+  it("does not infer workload support from a generic capability", () => {
+    const candidates: ProviderCandidate[] = [
+      { id: "generic-free", tier: "free_api", enabled: true, supports: ["general"], remainingFreeCredits: 20 },
+      { id: "local", tier: "ollama", enabled: true, supports: ["coding", "development", "general"] },
+    ];
+    expect(selectProvider("coding", candidates)?.providerId).toBe("local");
+  });
+
+  it("keeps hosted providers out of coding and development workloads unless explicitly declared", () => {
+    const candidates: ProviderCandidate[] = [
+      { id: "hosted", tier: "free_api", enabled: true, supports: ["general", "research"], remainingFreeCredits: 20 },
+      { id: "local", tier: "ollama", enabled: true, supports: ["coding", "development", "general"] },
+    ];
+    expect(selectProvider("development", candidates)?.providerId).toBe("local");
+    expect(selectProvider("research", candidates)?.providerId).toBe("hosted");
+  });
+
   it("returns null if no eligible provider exists", () => {
     expect(selectProvider("job_search", [])).toBeNull();
   });
