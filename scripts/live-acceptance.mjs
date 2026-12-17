@@ -12,19 +12,11 @@
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 import { createInferenceClient } from "../dist/conway/inference.js";
 
 const MODEL = "qwen2.5:3b";
 const OLLAMA_BASE_URL = (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434")
   .replace(/\/$/, "");
-const GROQ_REQUIRED_ENV = [
-  "GROQ_API_KEY",
-  "AUTOMATON_ENABLE_GROQ_FREE",
-  "AUTOMATON_CONFIRM_GROQ_FREE_PLAN",
-  "AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS",
-];
-
 let failed = false;
 const report = (name, ok, detail) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`);
