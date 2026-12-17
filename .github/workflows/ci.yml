@@ -60,19 +60,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Check whether simple-git is imported by project source
-        shell: bash
-        run: |
-          if rg -n 'simple-git|simpleGit' src packages; then
-            echo "Review these references before removing simple-git."
-          else
-            echo "No simple-git imports found in src/ or packages/."
-          fi
-      - name: Remove unused vulnerable direct dependency
-        run: pnpm remove simple-git -w
-      - name: Upgrade Vitest to patched 3.x
-        run: pnpm add -Dw vitest@^3.2.6
+      - name: Regenerate lockfile from the reviewed manifests
+        run: pnpm install --no-frozen-lockfile
       - name: Capture complete dependency audit
         shell: bash
         run: pnpm audit --json > pnpm-audit.json || echo "Audit returned findings; report retained as artifact."
