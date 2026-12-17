@@ -320,14 +320,36 @@ async function run(): Promise<void> {
       ? process.env.OPENROUTER_API_KEY
       : undefined,
     openrouterQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
+    groqApiKey:
+      process.env.AUTOMATON_ENABLE_GROQ_FREE === "1" &&
+      process.env.AUTOMATON_CONFIRM_GROQ_FREE_PLAN === "1"
+        ? process.env.GROQ_API_KEY
+        : undefined,
+    groqFreeEnabled:
+      process.env.AUTOMATON_ENABLE_GROQ_FREE === "1" &&
+      process.env.AUTOMATON_CONFIRM_GROQ_FREE_PLAN === "1" &&
+      Boolean(process.env.GROQ_API_KEY),
+    groqFreeModel: process.env.GROQ_FREE_MODEL || "openai/gpt-oss-20b",
+    groqQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     ollamaBaseUrl,
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
   });
 
-  if (process.env.AUTOMATON_ENABLE_OPENROUTER_FREE === "1" && process.env.OPENROUTER_API_KEY) {
-    logger.info(`[${new Date().toISOString()}] Free inference API: OpenRouter free-only routing enabled; quota is verified before each usage window.`);
-  } else {
-    logger.info(`[${new Date().toISOString()}] Free inference API: not configured; using local Ollama.`);
+  const groqFreeEnabled =
+    process.env.AUTOMATON_ENABLE_GROQ_FREE === "1" &&
+    process.env.AUTOMATON_CONFIRM_GROQ_FREE_PLAN === "1" &&
+    Boolean(process.env.GROQ_API_KEY);
+  const openRouterFreeEnabled =
+    process.env.AUTOMATON_ENABLE_OPENROUTER_FREE === "1" &&
+    Boolean(process.env.OPENROUTER_API_KEY);
+  if (groqFreeEnabled) {
+    logger.info(`[${new Date().toISOString()}] Groq Free Plan enabled with a persistent local safety quota (50/day, 8/min); failed requests fall back to Ollama.`);
+  }
+  if (openRouterFreeEnabled) {
+    logger.info(`[${new Date().toISOString()}] OpenRouter free-only routing enabled; account quota is verified before use.`);
+  }
+  if (!groqFreeEnabled && !openRouterFreeEnabled) {
+    logger.info(`[${new Date().toISOString()}] No hosted free inference provider opted in; using local Ollama.`);
   }
 
   if (ollamaBaseUrl) {
