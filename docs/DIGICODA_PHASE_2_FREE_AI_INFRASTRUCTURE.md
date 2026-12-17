@@ -1,6 +1,6 @@
 # Phase 2 — Free AI Infrastructure
 
-**Status:** Implementation work is complete on `phase-1/core-audit`; final CI verification is pending. A live Groq request remains an owner-side acceptance check because it requires the owner's key and confirmation of a no-charge Free Plan account.
+**Status:** Implementation work is complete on `phase-1/core-audit`; final owner-side live verification is pending. The dedicated live acceptance runner is available as `pnpm run test:live`.
 
 ## Locked requirements
 
@@ -56,28 +56,67 @@
   - up to 8 GB: 2K context, batch 64, at most 4 CPU threads;
   - above 8 GB through 16 GB: 4K context, batch 128, at most 6 threads;
   - above 16 GB: 8K context, batch 256, at most 8 threads.
-- Local generation now uses Ollama's native `POST /api/chat` transport, not the OpenAI-compatible endpoint.
+- Local generation uses Ollama's native `POST /api/chat` transport.
 - The native request applies `num_ctx`, `num_batch`, `num_thread`, `num_predict`, and `keep_alive`; tool schemas and prior tool calls are translated to the native message format.
 - Native responses are normalized back into Automaton's shared inference response, including tool calls and prompt/evaluation token counts.
-- The configured model and endpoint are still checked by the startup health gate; local-only mode restricts the endpoint to loopback.
+- The configured model and endpoint are checked by the startup health gate; local-only mode restricts the endpoint to loopback.
 
-## Optional Groq setup
+## Live acceptance test — owner machine
 
-PowerShell:
+A dedicated runner is now available in the repository:
+
+```bash
+pnpm run test:live
+```
+
+This command builds the project, then runs `scripts/live-acceptance.mjs` against the real local Ollama daemon and (when fully opted in) the real Groq API. It does not start the long-running agent loop, does not print API keys or raw provider errors, uses a temporary SQLite quota database, and removes that temporary database after the test.
+
+### 1. Ollama-only preparation
+
+Install and start Ollama from https://ollama.com/ and install the pinned local model:
+
+```bash
+ollama pull qwen2.5:3b
+ollama list
+```
+
+The runner verifies the loopback endpoint, installed model, and a real Automaton inference request classified as `general` (which must stay local).
+
+### 2. Optional Groq Free Plan preparation
+
+First verify in https://console.groq.com/ that the account is on a genuinely no-charge Free Plan. Create an API key locally. Do not paste it into chat, commit it, or add it to the repository.
+
+PowerShell (current terminal session only):
+
 ```powershell
-$env:GROQ_API_KEY = "your-groq-api-key"
+$env:GROQ_API_KEY = "YOUR_API_KEY"
 $env:AUTOMATON_ENABLE_GROQ_FREE = "1"
 $env:AUTOMATON_CONFIRM_GROQ_FREE_PLAN = "1"
 $env:AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS = "1"
+pnpm run test:live
 ```
 
-Ubuntu/Linux:
+Ubuntu/Linux (current terminal session only):
+
 ```bash
-export GROQ_API_KEY="your-groq-api-key"
+read -s -p "Groq API key: " GROQ_API_KEY; echo
+export GROQ_API_KEY
 export AUTOMATON_ENABLE_GROQ_FREE=1
 export AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1
 export AUTOMATON_ALLOW_GROQ_NON_SENSITIVE_PROMPTS=1
+pnpm run test:live
+unset GROQ_API_KEY
 ```
+
+The Groq check sends only the fixed non-sensitive test prompt under the `research` workload. It verifies that the response came from the pinned Groq model and that a local quota reservation was recorded. If Groq fails, the runner reports that separately and the inference client may return the local Ollama fallback; that is not counted as a successful Groq test. The owner attestation flags do not prove the provider billing tier — the owner must check the console first.
+
+If Groq is not configured, the runner reports the missing environment gates and exits non-zero rather than pretending the two-provider acceptance passed. A successful run ends with `RESULT: ALL LIVE CHECKS PASSED.`
+
+### Platform notes
+
+The same runner supports Windows PowerShell and Ubuntu/Linux with Node.js 20+ and pnpm 10.28.1. Run it from the repository root on the machine where Ollama is running. First-time model download needs internet; local Ollama inference thereafter can run offline. A Groq check necessarily needs internet.
+
+## Optional Groq setup
 
 Only enable the confirmation flag after checking the provider console confirms the account is on the no-charge Free Plan. Keep keys out of shell history where possible. Restart Automaton after setting variables. No key is required for local Ollama use.
 
@@ -89,7 +128,7 @@ Only enable the confirmation flag after checking the provider console confirms t
 
 ## Tests and validation
 
-Added unit coverage for provider opt-in gates, persistent quota limits, Groq/OpenRouter routing and fallback, circuit closed/open/half-open transitions, cancellation handling, and memory-profile selection.
+Added unit coverage for provider opt-in gates, persistent quota limits, Groq/OpenRouter routing and fallback, circuit closed/open/half-open transitions, cancellation handling, native Ollama transport, workload privacy boundaries, and memory-profile selection. The live acceptance runner is an owner-side integration test; CI cannot substitute for a real Groq account or a real Ollama daemon on the owner's computer.
 
 Required CI gate: frozen pnpm install, typecheck, lint, production build, complete tests on Ubuntu Node 20/22 and Windows Node 22, dependency audit, and full-history secret scan.
 
@@ -105,12 +144,12 @@ Required CI gate: frozen pnpm install, typecheck, lint, production build, comple
 
 ## Remaining / owner-side checks
 
-- Run a live Groq request using the owner's confirmed no-charge Free Plan account and key. No owner key is available to this development session; do not invent or commit one.
+- Run `pnpm run test:live` on the owner's Windows and/or Ubuntu machine with the local Ollama daemon running and `qwen2.5:3b` installed.
+- Run the Groq part only after verifying the account's no-charge Free Plan and supplying the four opt-in environment values in that local terminal.
 - Verify actual provider limits in the owner's Groq/OpenRouter consoles before enabling them. Local ceilings are defensive limits, not provider guarantees.
 - Dashboard presentation of provider quota/circuit status belongs to Phase 6; the safe diagnostics API is now available to the future UI.
 - Task-aware workload routing is implemented with exact capability matching and conservative local-only defaults for unclassified, coding, and development prompts.
 - Additional providers (Gemini, Cloudflare Workers AI, etc.) remain disabled/not integrated until current free-plan quotas, billing behavior, terms, and data policies are independently verified.
-- Native Ollama runtime options are applied by the local `/api/chat` transport and covered by mocked endpoint tests. A live local-daemon smoke test remains recommended on the owner's Windows and Ubuntu machines.
 
 ## Safety invariants
 
