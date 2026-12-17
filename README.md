@@ -16,7 +16,7 @@ A local-first AI agent runtime based on the upstream [Conway Automaton](https://
 
 A local wallet identity file is still created for compatibility with inherited identity interfaces. In local-only mode it is not registered, funded, or used for transactions. Keep the file private and never fund this local-only identity.
 
-Some remote side-effect categories have a process-level opt-in gate, not a per-action approval UI. Keep remote mode disabled until the dedicated per-action approval interface is implemented and tested.
+Remote side effects require both `AUTOMATON_APPROVE_REMOTE_ACTIONS=1` and an exact comma-separated tool-name allowlist in `AUTOMATON_APPROVED_REMOTE_TOOLS`. This is an interim environment gate, not an interactive approval UI. Keep remote mode disabled until the dedicated per-action approval interface is implemented and tested.
 
 ## Requirements
 
