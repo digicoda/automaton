@@ -190,7 +190,7 @@ describe("OpenRouter free-first runtime routing", () => {
       const url = String(input);
       requests.push(url);
       if (url.endsWith("/api/v1/key")) return new Response("unauthorized", { status: 401 });
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("Unverified free API must not be called");
     }));
 
@@ -221,7 +221,7 @@ describe("OpenRouter free-first runtime routing", () => {
       }
       if (url.includes("localhost:11434")) {
         localRequests++;
-        return completion("qwen2.5:3b");
+        return ollamaCompletion("qwen2.5:3b");
       }
       throw new Error("Unexpected request " + url);
     }));
@@ -254,7 +254,7 @@ describe("OpenRouter free-first runtime routing", () => {
       if (url.endsWith("/api/v1/key")) {
         return new Response(JSON.stringify({ data: { free_model_daily_requests: { used: 50, limit: 50 } } }), { status: 200 });
       }
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("OpenRouter should not be called after quota exhaustion");
     }));
 
@@ -280,7 +280,7 @@ describe("OpenRouter free-first runtime routing", () => {
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
       requests.push({ url, body, authorization: new Headers(init?.headers).get("Authorization") || undefined });
       if (url.includes("api.groq.com")) return completion("openai/gpt-oss-20b");
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("Unexpected external request " + url);
     }));
     const client = createTrackedInferenceClient({
@@ -301,7 +301,7 @@ describe("OpenRouter free-first runtime routing", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input); requests.push(url);
       if (url.includes("api.groq.com")) return new Response("rate limited", { status: 429 });
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("Unexpected request " + url);
     }));
     const client = createTrackedInferenceClient({
@@ -321,7 +321,7 @@ describe("OpenRouter free-first runtime routing", () => {
     vi.stubEnv("GROQ_API_KEY", "must-not-be-read-implicitly");
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input); requests.push(url);
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("Unexpected request " + url);
     }));
     const client = createTrackedInferenceClient({
