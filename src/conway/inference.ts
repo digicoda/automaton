@@ -18,6 +18,7 @@ import { ResilientHttpClient } from "./http-client.js";
 import { OpenRouterQuotaManager } from "../inference/openrouter-quota.js";
 import { selectProvider } from "../inference/provider-routing.js";
 import { FreeProviderQuotaManager } from "../inference/free-provider-quota.js";
+import { ProviderCircuitBreaker } from "../inference/provider-circuit-breaker.js";
 
 const INFERENCE_TIMEOUT_MS = 60_000;
 
@@ -113,6 +114,9 @@ export function createInferenceClient(
     retryableStatuses: [500, 502, 503, 504],
     allowHttpOnLoopback: false,
   });
+  // Independent breakers: a hosted-provider outage must not affect Ollama.
+  const groqCircuit = new ProviderCircuitBreaker("groq", { failureThreshold: 3, resetTimeoutMs: 30_000 });
+  const openRouterCircuit = new ProviderCircuitBreaker("openrouter", { failureThreshold: 3, resetTimeoutMs: 30_000 });
   let currentModel = options.defaultModel;
   let maxTokens = options.maxTokens;
   let closed = false;
@@ -168,7 +172,7 @@ export function createInferenceClient(
       try {
         groqQuotaManager.reserveRequest();
         const groqBody = { ...body, model: groqFreeModel };
-        return await chatViaOpenAiCompatible({
+        return await groqCircuit.execute(() => chatViaOpenAiCompatible({
           model: groqFreeModel,
           body: groqBody,
           apiUrl: "https://api.groq.com/openai",
@@ -176,7 +180,7 @@ export function createInferenceClient(
           backend: "groq",
           httpClient: groqHttpClient,
           signal: opts?.signal,
-        });
+        }), opts?.signal);
       } catch (error) {
         if (opts?.signal?.aborted) throw error;
         // Free-plan quota exhaustion, provider errors, or network failures
@@ -207,7 +211,7 @@ export function createInferenceClient(
         }
         quotaManager.reserveRequest();
         const freeBody = { ...body, model: "openrouter/free" };
-        return await chatViaOpenAiCompatible({
+        return await openRouterCircuit.execute(() => chatViaOpenAiCompatible({
           model: "openrouter/free",
           body: freeBody,
           apiUrl: "https://openrouter.ai/api",
@@ -215,7 +219,7 @@ export function createInferenceClient(
           backend: "openrouter",
           httpClient: openRouterHttpClient,
           signal: opts?.signal,
-        });
+        }), opts?.signal);
       } catch (error) {
         if (opts?.signal?.aborted) throw error;
         // Deliberately continue to Ollama on provider/quota failures; never
@@ -280,6 +284,12 @@ export function createInferenceClient(
     chat,
     setLowComputeMode,
     getDefaultModel,
+    getDiagnostics: () => ({
+      providers: [
+        { providerId: "groq", ...groqCircuit.getStatus() },
+        { providerId: "openrouter", ...openRouterCircuit.getStatus() },
+      ],
+    }),
     close: () => {
       if (closed) return;
       closed = true;
