@@ -50,6 +50,7 @@ const TEST_CONFIG_PATH = path.join(TEST_CONFIG_DIR, "providers.json");
 function createDefaultRegistry(): ProviderRegistry {
   fs.writeFileSync(TEST_CONFIG_PATH, JSON.stringify({
     providers: [
+      { id: "local", enabled: false },
       { id: "openai", enabled: true },
       { id: "groq", enabled: true },
     ],
