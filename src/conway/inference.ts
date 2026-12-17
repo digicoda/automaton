@@ -190,7 +190,7 @@ export function createInferenceClient(
 
     if (backend === "ollama" && openrouterApiKey && quotaManager) {
       try {
-        await refreshOpenRouterQuota(opts?.signal);
+        await openRouterCircuit.execute(() => refreshOpenRouterQuota(opts?.signal), opts?.signal);
         const providerChoice = selectProvider("general", [
           {
             id: "openrouter",
