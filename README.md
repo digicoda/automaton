@@ -2,7 +2,7 @@
 
 A local-first AI agent runtime based on the upstream [Conway Automaton](https://github.com/Conway-Research/automaton) project. This repository preserves the upstream MIT license and notices while adding DigiCoda's local runtime, provider, connector, and safety work.
 
-> **Development status:** Phase 0 / Phase 1 validation is in progress. This is not yet a production installer or a commercial release.
+> **Engineering status:** Phase 0 technical quality gate and Phase 1 core validation passed in CI on commit `7417cf93ef65e60bd9ae014f13b37bfbb0f0f435`. This is not yet a production installer or a commercially cleared distribution.
 
 ## Safety defaults
 
@@ -83,6 +83,7 @@ The runtime verifies account quota, records reservations locally, enforces daily
 ```bash
 pnpm install --frozen-lockfile
 pnpm run typecheck
+pnpm run lint
 pnpm run build
 pnpm test
 pnpm audit --audit-level=high
