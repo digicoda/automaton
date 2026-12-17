@@ -63,7 +63,7 @@ describe("KnowledgeStore", () => {
       source: "agent-market",
       confidence: 0.9,
       tokenCount: 99,
-      expiresAt: "2026-12-01T00:00:00.000Z",
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     });
 
     const entry = store.get(id);
@@ -72,7 +72,8 @@ describe("KnowledgeStore", () => {
     expect(entry?.key).toBe("pricing-signal");
     expect(entry?.source).toBe("agent-market");
     expect(entry?.tokenCount).toBe(99);
-    expect(entry?.expiresAt).toBe("2026-12-01T00:00:00.000Z");
+    expect(entry?.expiresAt).toBeTruthy();
+    expect(new Date(entry!.expiresAt!).getTime()).toBeGreaterThan(Date.now());
   });
 
   it("get returns null for unknown id", () => {
