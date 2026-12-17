@@ -290,7 +290,7 @@ export function createInferenceClient(
         { providerId: "openrouter", ...openRouterCircuit.getStatus() },
       ],
       quotas: [
-        ...(groqQuotaManager ? [{ providerId: "groq", ...groqQuotaManager.getStatus() }] : []),
+        ...(groqQuotaManager ? [{ ...groqQuotaManager.getStatus() }] : []),
         ...(quotaManager ? [{ providerId: "openrouter", ...quotaManager.getStatus() }] : []),
       ],
     }),
