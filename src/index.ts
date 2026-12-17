@@ -25,6 +25,7 @@ import { consumeNextWakeEvent, insertWakeEvent } from "./state/database.js";
 import { runAgentLoop } from "./agent/loop.js";
 import { ModelRegistry } from "./inference/registry.js";
 import { checkOllamaModel } from "./inference/ollama-health.js";
+import { getEnabledFreeInferenceProviders } from "./inference/free-provider-registry.js";
 import { loadSkills } from "./skills/loader.js";
 import { initStateRepo } from "./git/state-versioning.js";
 import { createSocialClient } from "./social/client.js";
@@ -305,6 +306,10 @@ async function run(): Promise<void> {
   // "gpt-oss:120b" route to Ollama based on their registered provider, not heuristics.
   const modelRegistry = new ModelRegistry(db.raw);
   modelRegistry.initialize();
+  const enabledFreeProviders = getEnabledFreeInferenceProviders();
+  const groqFreeEnabled = enabledFreeProviders.some((provider) => provider.id === "groq");
+  const openRouterFreeEnabled = enabledFreeProviders.some((provider) => provider.id === "openrouter");
+
   const inference = createInferenceClient({
     apiUrl: config.conwayApiUrl,
     apiKey: apiKey || "",
@@ -316,32 +321,16 @@ async function run(): Promise<void> {
     lowComputeModel: config.modelStrategy?.lowComputeModel || "qwen2.5:3b",
     openaiApiKey: config.openaiApiKey,
     anthropicApiKey: config.anthropicApiKey,
-    openrouterApiKey: process.env.AUTOMATON_ENABLE_OPENROUTER_FREE === "1"
-      ? process.env.OPENROUTER_API_KEY
-      : undefined,
+    openrouterApiKey: openRouterFreeEnabled ? process.env.OPENROUTER_API_KEY : undefined,
     openrouterQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
-    groqApiKey:
-      process.env.AUTOMATON_ENABLE_GROQ_FREE === "1" &&
-      process.env.AUTOMATON_CONFIRM_GROQ_FREE_PLAN === "1"
-        ? process.env.GROQ_API_KEY
-        : undefined,
-    groqFreeEnabled:
-      process.env.AUTOMATON_ENABLE_GROQ_FREE === "1" &&
-      process.env.AUTOMATON_CONFIRM_GROQ_FREE_PLAN === "1" &&
-      Boolean(process.env.GROQ_API_KEY),
+    groqApiKey: groqFreeEnabled ? process.env.GROQ_API_KEY : undefined,
+    groqFreeEnabled,
     groqFreeModel: process.env.GROQ_FREE_MODEL || "openai/gpt-oss-20b",
     groqQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     ollamaBaseUrl,
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
   });
 
-  const groqFreeEnabled =
-    process.env.AUTOMATON_ENABLE_GROQ_FREE === "1" &&
-    process.env.AUTOMATON_CONFIRM_GROQ_FREE_PLAN === "1" &&
-    Boolean(process.env.GROQ_API_KEY);
-  const openRouterFreeEnabled =
-    process.env.AUTOMATON_ENABLE_OPENROUTER_FREE === "1" &&
-    Boolean(process.env.OPENROUTER_API_KEY);
   if (groqFreeEnabled) {
     logger.info(`[${new Date().toISOString()}] Groq Free Plan enabled with a persistent local safety quota (50/day, 8/min); failed requests fall back to Ollama.`);
   }
