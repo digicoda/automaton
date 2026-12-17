@@ -47,6 +47,26 @@ The first-run wizard defaults to local-only mode. No paid API key, Conway API ke
 
 ## Optional free services
 
+### Groq Free Plan inference
+
+Groq is disabled by default. It is only attempted when you supply a Groq API key, explicitly opt in, and attest that the account is on Groq's no-charge Free plan. Automaton cannot independently verify the account's billing tier; never enable this on a billable plan.
+
+PowerShell:
+```powershell
+$env:GROQ_API_KEY = "your-key"
+$env:AUTOMATON_ENABLE_GROQ_FREE = "1"
+$env:AUTOMATON_CONFIRM_GROQ_FREE_PLAN = "1"
+```
+
+Ubuntu / Linux:
+```bash
+export GROQ_API_KEY="your-key"
+export AUTOMATON_ENABLE_GROQ_FREE=1
+export AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1
+```
+
+A persistent local SQLite guard limits this route to 50 requests/day and 8/minute. These are Automaton safety ceilings, not Groq's guaranteed quotas. Failed attempts consume a reservation. Groq Free inference is attempted before OpenRouter Free and Ollama; any failure falls back only to another explicitly enabled free route or local Ollama. Do not send confidential code, secrets, customer data, or personal information to hosted free providers. See [Phase 2 Free AI Infrastructure](docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md).
+
 ### Jobicy read-only job search
 
 The public Jobicy connector is disabled by default. Enable it only when needed.
@@ -103,7 +123,7 @@ The current work is focused on the local-first runtime and Phase 0 / Phase 1 cor
 - Full isolated code-execution sandbox
 - Broader business research, client acquisition, and social publishing connectors
 
-See [the Phase 1 core audit](docs/DIGICODA_PHASE_1_CORE_AUDIT.md), [provider and connector policy](docs/PROVIDER_AND_CONNECTOR_POLICY.md), [security policy](SECURITY.md), and [third-party license review](docs/THIRD_PARTY_LICENSE_REVIEW.md).
+See [the Phase 1 core audit](docs/DIGICODA_PHASE_1_CORE_AUDIT.md), [Phase 2 Free AI Infrastructure](docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md), [provider and connector policy](docs/PROVIDER_AND_CONNECTOR_POLICY.md), [security policy](SECURITY.md), and [third-party license review](docs/THIRD_PARTY_LICENSE_REVIEW.md).
 
 ## Upstream attribution and license
 
