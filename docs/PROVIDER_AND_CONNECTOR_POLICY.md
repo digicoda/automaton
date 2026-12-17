@@ -122,3 +122,14 @@ Restart Automaton after setting both variables. The key is read from the process
 - Jobicy's public API currently accepts 1–100 results; Automaton deliberately caps each response at 25 to keep local inference and context usage lightweight. It supports tag, geo, industry, level, type, employer, order, cursor, and jobId filters. A jobId lookup cannot be combined with feed filters.
 - The public API returns Jobicy listing URLs only. The optional commercial API can charge USD 0.01 for some original ATS links and is never used.
 - Jobicy's feed covers recent remote vacancies (seven-day publication window); absence from the feed does not prove a saved vacancy is closed. The API has a batch status endpoint for later availability checks, but scheduled status synchronization is not enabled yet.
+
+
+## Phase 2 — Free AI inference providers (implementation in progress)
+
+- A central manifest registry now lists Groq Free Plan and OpenRouter Free Models. Hosted providers remain disabled by default.
+- Groq requires `GROQ_API_KEY`, `AUTOMATON_ENABLE_GROQ_FREE=1`, and `AUTOMATON_CONFIRM_GROQ_FREE_PLAN=1`. The last value is an owner attestation that the Groq organization is on its no-charge Free plan; Automaton cannot independently inspect the account billing tier. Never enable it for a billable account.
+- Groq uses the documented OpenAI-compatible API at `https://api.groq.com/openai/v1`, default model `openai/gpt-oss-20b`, and a persistent local safety ceiling of 50 requests/day and 8/minute. These are Automaton guardrails, not vendor-published guaranteed quotas.
+- Groq reservations are committed before requests; free-provider failures and 429s fall through to OpenRouter Free if separately enabled, then Ollama. No paid fallback is available.
+- Groq says inference inputs/outputs are not retained by default; reliability/abuse monitoring may retain them up to 30 days, with eligible Zero Data Retention controls. Do not send sensitive data.
+- The generic provider-scoped quota ledger persists local daily and rolling-minute reservations in SQLite.
+- Full implementation details, setup, test coverage and remaining work are tracked in [Phase 2 Free AI Infrastructure](DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md).
