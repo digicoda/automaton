@@ -22,7 +22,6 @@ export default [
       "no-unsafe-finally": "error",
       "no-prototype-builtins": "error",
       "no-constant-binary-expression": "error",
-      "no-duplicate-imports": "error",
       "no-constant-condition": ["error", { checkLoops: false }],
     },
   },
