@@ -45,11 +45,14 @@ export function isToolAllowedInRuntime(
   localOnly: boolean,
   remoteActionsApproved: boolean,
   toolName?: string,
+  approvedRemoteToolNames: ReadonlySet<string> = new Set(),
 ): boolean {
   if (toolName && ALWAYS_BLOCKED_NAMES.has(toolName)) return false;
   if (ALWAYS_BLOCKED.has(category)) return false;
   if (REMOTE_ACTIONS.has(category)) {
-    return !localOnly && remoteActionsApproved;
+    // A broad process-level approval is insufficient: the exact tool name
+    // must also be present in the owner's per-action allowlist.
+    return !localOnly && remoteActionsApproved && !!toolName && approvedRemoteToolNames.has(toolName);
   }
   return SAFE_LOCAL_CATEGORIES.has(category);
 }
