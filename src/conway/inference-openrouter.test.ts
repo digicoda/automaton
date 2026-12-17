@@ -16,6 +16,18 @@ function quotaPath() {
   directories.push(directory);
   return path.join(directory, "quota.sqlite");
 }
+function ollamaCompletion(model: string) {
+  return new Response(JSON.stringify({
+    model,
+    created_at: "2026-12-17T00:00:00Z",
+    message: { role: "assistant", content: "working response" },
+    done: true,
+    done_reason: "stop",
+    prompt_eval_count: 8,
+    eval_count: 4,
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
 function completion(model: string) {
   return new Response(JSON.stringify({
     id: "test-response",
@@ -54,7 +66,7 @@ describe("OpenRouter free-first runtime routing", () => {
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       requests.push(url);
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("Unexpected external request " + url);
     }));
     const client = createTrackedInferenceClient({
@@ -151,7 +163,7 @@ describe("OpenRouter free-first runtime routing", () => {
         return new Response(JSON.stringify({ data: { free_model_daily_requests: { used: 3, limit: 50 } } }), { status: 200 });
       }
       if (url.includes("openrouter.ai")) return completion("free-provider/model");
-      if (url.includes("localhost:11434")) return completion("qwen2.5:3b");
+      if (url.includes("localhost:11434")) return ollamaCompletion("qwen2.5:3b");
       throw new Error("Unexpected URL " + url);
     }));
 
