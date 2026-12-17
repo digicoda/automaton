@@ -743,6 +743,16 @@ export interface InferenceProviderCircuitDiagnostic {
 
 export interface InferenceDiagnostics {
   providers: InferenceProviderCircuitDiagnostic[];
+  quotas: Array<{
+    providerId: string;
+    dailyLimit: number;
+    dailyUsed: number;
+    dailyRemaining: number;
+    perMinuteLimit: number;
+    minuteUsed: number;
+    minuteRemaining: number;
+    resetAtUtc: string;
+  }>;
 }
 
 export interface InferenceClient {
