@@ -1,5 +1,6 @@
 import type { AutomatonTool } from "../types.js";
 import { createJobicySearchTool } from "./jobicy.js";
+import { createOpportunitySearchTool } from "./opportunities.js";
 import {
   JOBICY_CONNECTOR_MANIFEST,
   isTaskConnectorAllowed,
@@ -12,6 +13,10 @@ interface TaskConnectorRegistration {
 }
 
 const registrations: TaskConnectorRegistration[] = [
+  {
+    manifest: JOBICY_CONNECTOR_MANIFEST,
+    create: () => createOpportunitySearchTool(fetch, process.env),
+  },
   {
     manifest: JOBICY_CONNECTOR_MANIFEST,
     create: () => createJobicySearchTool(fetch, () => true),
