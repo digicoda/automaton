@@ -2,13 +2,15 @@ import type { ResearchSource } from "./engine.js";
 import type { ResearchRecord } from "./types.js";
 
 const ENDPOINT = "https://remotive.com/api/remote-jobs";
-const MAX_RESPONSE_BYTES = 1_000_000;\nconst CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_RESPONSE_BYTES = 1_000_000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function createRemotiveResearchSource(
   fetcher: typeof fetch = fetch,
   options: { enabled?: boolean; env?: Readonly<Record<string, string | undefined>>; timeoutMs?: number } = {},
 ): ResearchSource {
   const env = options.env ?? process.env;
+  const cache = new Map<string, { expiresAt: number; items: readonly unknown[] }>();
   return {
     id: "remotive",
     name: "Remotive",
@@ -20,9 +22,14 @@ export function createRemotiveResearchSource(
     maxResults: 25,
     timeoutMs: options.timeoutMs ?? 15_000,
     search: async ({ brief, limit, signal }) => {
+      const keyword = brief.keywords[0] ?? brief.topic;
+      const boundedLimit = Math.min(limit, 25);
+      const cacheKey = keyword.toLowerCase() + ":" + boundedLimit;
+      const cached = cache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) return cached.items;
       const url = new URL(ENDPOINT);
-      url.searchParams.set("search", brief.keywords[0] ?? brief.topic);
-      url.searchParams.set("limit", String(Math.min(limit, 25)));
+      url.searchParams.set("search", keyword);
+      url.searchParams.set("limit", String(boundedLimit));
       const response = await fetcher(url, {
         method: "GET",
         headers: { Accept: "application/json", "User-Agent": "DigiCoda-Automaton/0.1 (read-only opportunity research)" },
@@ -32,10 +39,12 @@ export function createRemotiveResearchSource(
       if (length > MAX_RESPONSE_BYTES) throw new Error("Remotive response exceeded the 1 MB safety limit.");
       const body = await response.text();
       if (body.length > MAX_RESPONSE_BYTES) throw new Error("Remotive response exceeded the 1 MB safety limit.");
-      if (!response.ok) throw new Error(`Remotive returned HTTP ${response.status}.`);
+      if (!response.ok) throw new Error("Remotive returned HTTP " + response.status + ".");
       const payload: unknown = JSON.parse(body);
       if (!isRecord(payload) || !Array.isArray(payload.jobs)) throw new Error("Remotive response did not contain a jobs array.");
-      const items = payload.jobs.slice(0, Math.min(limit, 25));\n      cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });\n      return items;
+      const items = payload.jobs.slice(0, boundedLimit);
+      cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });
+      return items;
     },
     normalize: (item, retrievedAt) => mapRemotiveJob(item, retrievedAt),
   };
@@ -64,7 +73,7 @@ function mapRemotiveJob(item: unknown, retrievedAt: string): ResearchRecord | nu
     recordType: "job",
     title,
     organization: company || null,
-    summary: [description, jobType ? `Employment: ${jobType}` : "", salary ? `Salary: ${salary}` : ""].filter(Boolean).join(" ").slice(0, 2_000) || null,
+    summary: [description, jobType ? "Employment: " + jobType : "", salary ? "Salary: " + salary : ""].filter(Boolean).join(" ").slice(0, 2_000) || null,
     country: location.toLowerCase().includes("pakistan") ? "Pakistan" : null,
     region: location || null,
     remoteStatus: "remote",
