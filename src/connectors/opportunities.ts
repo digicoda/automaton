@@ -227,7 +227,6 @@ export function createOpportunitySearchTool(
           generatedAt: new Date().toISOString(),
           rows: report.opportunities,
           channels: report.manualChannels,
-          archive: report.archive ?? null,
           coverage: report.sourceCoverage.map((item) => ({
             sourceName: item.sourceName,
             status: item.status,
@@ -235,6 +234,7 @@ export function createOpportunitySearchTool(
             note: item.note,
           })),
         });
+        return report.archive ? `${markdown}\n\nArchived locally as ${report.archive.id}.` : markdown;
       }
       return JSON.stringify(report, null, 2);
     }
