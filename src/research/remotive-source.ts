@@ -3,7 +3,9 @@ import type { ResearchRecord } from "./types.js";
 
 const ENDPOINT = "https://remotive.com/api/remote-jobs";
 const MAX_RESPONSE_BYTES = 1_000_000;
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const MAX_REQUESTS_PER_UTC_DAY = 4;
+const MIN_REQUEST_INTERVAL_MS = 30_000;
 
 export function createRemotiveResearchSource(
   fetcher: typeof fetch = fetch,
@@ -11,6 +13,9 @@ export function createRemotiveResearchSource(
 ): ResearchSource {
   const env = options.env ?? process.env;
   const cache = new Map<string, { expiresAt: number; items: readonly unknown[] }>();
+  let requestDay = new Date().toISOString().slice(0, 10);
+  let requestsToday = 0;
+  let lastRequestAt = 0;
   return {
     id: "remotive",
     name: "Remotive",
@@ -18,7 +23,7 @@ export function createRemotiveResearchSource(
     supportedRecordTypes: ["job"],
     supportedCountries: null,
     allowedSourceHosts: ["remotive.com", "www.remotive.com"],
-    coverageNote: "Remotive public API listings are delayed by up to 24 hours. Attribution and original listing links are required. Country eligibility must be checked on each listing.",
+    coverageNote: "Remotive public API listings are delayed by up to 24 hours. The provider advises a maximum of four requests per day and blocks excessive requests; Automaton enforces that ceiling, 30-second spacing, a six-hour cache, attribution and original listing links.",
     maxResults: 25,
     timeoutMs: options.timeoutMs ?? 15_000,
     search: async ({ brief, limit, signal }) => {
@@ -27,9 +32,21 @@ export function createRemotiveResearchSource(
       const cacheKey = keyword.toLowerCase() + ":" + boundedLimit;
       const cached = cache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) return cached.items;
+      const today = new Date().toISOString().slice(0, 10);
+      if (today !== requestDay) {
+        requestDay = today;
+        requestsToday = 0;
+      }
+      if (requestsToday >= MAX_REQUESTS_PER_UTC_DAY) {
+        throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
+      }
+      const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
+      if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       const url = new URL(ENDPOINT);
       url.searchParams.set("search", keyword);
       url.searchParams.set("limit", String(boundedLimit));
+      lastRequestAt = Date.now();
+      requestsToday += 1;
       const response = await fetcher(url, {
         method: "GET",
         headers: { Accept: "application/json", "User-Agent": "DigiCoda-Automaton/0.1 (read-only opportunity research)" },
