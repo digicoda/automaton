@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 contract, P3.1 research core, multi-source P3.2/P3.3, first company discovery, local report archive and scheduled saved-search execution are implemented on `phase-1/core-audit`. The local Agent exposes `opportunity_search` with independently opted-in Jobicy, Remotive, GitHub issues and UK Companies House. Current branch CI is being rerun after the latest cache and Pakistan-channel additions; no current-head CI pass is claimed until all jobs finish.
+**Status:** P3.0 contract, P3.1 research core, multi-source P3.2/P3.3, first company discovery, local report archive and scheduled saved-search execution are implemented on `phase-1/core-audit`. The local Agent exposes `opportunity_search` with independently opted-in Jobicy, Remotive, GitHub issues and UK Companies House. Latest current-head CI passed on `da49c3ce3927e7ad50db0a909d717f3241d79e3c`: Linux Node 20/22 and Windows Node 22 full suites, typecheck, lint, build, dependency remediation preview, security audit and full-history secret scan. Both Linux and Windows report 64 test files / 1,645 tests passing. Live provider/API acceptance remains separate and has not been performed.
 
 ## Goal
 
