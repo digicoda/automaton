@@ -2,7 +2,7 @@ import type { AutomatonTool } from "../types.js";
 import { createJobicySearchTool } from "./jobicy.js";
 import { createOpportunitySearchTool } from "./opportunities.js";
 import {
-  GITHUB_ISSUES_CONNECTOR_MANIFEST,
+  GITHUB_ISSUES_CONNECTOR_MANIFEST,\n  COMPANIES_HOUSE_CONNECTOR_MANIFEST,
   JOBICY_CONNECTOR_MANIFEST,
   REMOTIVE_CONNECTOR_MANIFEST,
   isTaskConnectorAllowed,
