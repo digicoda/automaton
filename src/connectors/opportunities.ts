@@ -18,6 +18,17 @@ export function createOpportunitySearchTool(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): AutomatonTool {
   const jobSearch = createJobicySearchTool(fetcher, () => isTaskConnectorAllowed(JOBICY_CONNECTOR_MANIFEST, env));
+  const sources = [
+    createJobicyResearchSource(async ({ keyword: term, count: limit }) => {
+      const raw = await jobSearch.execute({ keyword: term, count: limit, order: "newest" }, {} as never);
+      let parsed: unknown;
+      try { parsed = JSON.parse(raw); } catch { throw new Error("Jobicy returned an invalid result."); }
+      if (!isRecord(parsed) || !Array.isArray(parsed.jobs)) throw new Error("Jobicy search failed or returned no valid jobs array.");
+      return parsed.jobs;
+    }, { enabled: true, env }),
+    createRemotiveResearchSource(fetcher, { enabled: true, env }),
+    createGitHubStarterIssueSource(fetcher, { enabled: true, env }),
+  ];
   return {
     name: "opportunity_search",
     description: "Search approved, owner-enabled public sources for remote jobs and practical earning leads: AI agents, chatbots, LLM/RAG, n8n/workflow automation, Python/API integrations, web/e-commerce, SEO, AI evaluation, QA and research work. Also optionally find beginner-friendly open-source issues for portfolio building (these are not paid jobs). Sources: Jobicy, Remotive and GitHub public issues. Use keyword and optional country/region/industry/date filters. Read-only; never apply, message or contact anyone.",
@@ -55,18 +66,7 @@ export function createOpportunitySearchTool(
       });
       if (!briefResult.ok) return `Invalid research brief: ${briefResult.errors.join(" ")}`;
 
-      const sources = [
-        createJobicyResearchSource(async ({ keyword: term, count: limit }) => {
-          const raw = await jobSearch.execute({ keyword: term, count: limit, order: "newest" }, {} as never);
-          let parsed: unknown;
-          try { parsed = JSON.parse(raw); } catch { throw new Error("Jobicy returned an invalid result."); }
-          if (!isRecord(parsed) || !Array.isArray(parsed.jobs)) throw new Error("Jobicy search failed or returned no valid jobs array.");
-          return parsed.jobs;
-        }, { enabled: true, env }),
-        createRemotiveResearchSource(fetcher, { enabled: true, env }),
-        createGitHubStarterIssueSource(fetcher, { enabled: args.includePortfolioIssues !== false, env }),
-      ];
-      const enabledSources = sources.filter((source) => source.enabled);
+      const enabledSources = sources.filter((source) => source.enabled && (args.includePortfolioIssues !== false || source.id !== "github-starter-issues"));
       if (enabledSources.length === 0) {
         return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, then restart Automaton. No network request was made.";
       }
