@@ -1,11 +1,6 @@
 import type { AutomatonTool } from "../types.js";
 import { createJobicySearchTool } from "./jobicy.js";
-import {
-  GITHUB_ISSUES_CONNECTOR_MANIFEST,
-  isTaskConnectorAllowed,
-  JOBICY_CONNECTOR_MANIFEST,
-  REMOTIVE_CONNECTOR_MANIFEST,
-} from "./policy.js";
+import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
 import { createJobicyResearchSource } from "../research/jobicy-source.js";
 import { createRemotiveResearchSource } from "../research/remotive-source.js";
 import { createGitHubStarterIssueSource } from "../research/github-issues-source.js";
