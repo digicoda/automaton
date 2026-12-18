@@ -26,7 +26,7 @@ export function createRemotiveResearchSource(
     allowedSourceHosts: ["remotive.com", "www.remotive.com"],
     coverageNote: "Remotive public API listings are delayed by up to 24 hours. The provider advises a maximum of four requests per day and blocks excessive requests; Automaton enforces that ceiling, 30-second spacing, a six-hour cache, attribution and original listing links.",
     maxResults: 25,
-    timeoutMs: options.timeoutMs ?? 15_000,
+    timeoutMs: options.timeoutMs ?? 45_000,
     search: async ({ brief, limit, signal }) => {
       const keyword = brief.keywords[0] ?? brief.topic;
       const boundedLimit = Math.min(limit, 25);
