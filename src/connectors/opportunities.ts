@@ -124,9 +124,11 @@ export function createOpportunitySearchTool(
       const quotaStore = db && typeof db.getKV === "function" && typeof db.setKV === "function"
         ? { get: (key: string) => db.getKV(key), set: (key: string, value: string) => db.setKV(key, value) }
         : undefined;
-      const requestSources = sources.map((source) => source.id === "remotive"
-        ? createRemotiveResearchSource(fetcher, { enabled: true, env, quotaStore })
-        : source);
+      const requestSources = sources.map((source) => {
+        if (source.id === "remotive") return createRemotiveResearchSource(fetcher, { enabled: true, env, quotaStore });
+        if (source.id === "companies-house") return createCompaniesHouseResearchSource(fetcher, { enabled: true, env, quotaStore });
+        return source;
+      });
       const enabledSources = requestSources.filter((source) => source.enabled && (args.includePortfolioIssues !== false || source.id !== "github-starter-issues") && (args.includeCompanies === true || source.id !== "companies-house"));
       if (enabledSources.length === 0) {
         return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, AUTOMATON_ENABLE_COMPANIES_HOUSE=1 plus COMPANIES_HOUSE_API_KEY, then restart Automaton. No network request was made.";
