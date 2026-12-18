@@ -9,17 +9,17 @@ import {
 
 interface TaskConnectorRegistration {
   manifest: TaskConnectorManifest;
-  create: () => AutomatonTool;
+  create: (env: Readonly<Record<string, string | undefined>>) => AutomatonTool;
 }
 
 const registrations: TaskConnectorRegistration[] = [
   {
     manifest: JOBICY_CONNECTOR_MANIFEST,
-    create: () => createOpportunitySearchTool(fetch, process.env),
+    create: (env) => createOpportunitySearchTool(fetch, env),
   },
   {
     manifest: JOBICY_CONNECTOR_MANIFEST,
-    create: () => createJobicySearchTool(fetch, () => true),
+    create: (env) => createJobicySearchTool(fetch, () => isTaskConnectorAllowed(JOBICY_CONNECTOR_MANIFEST, env)),
   },
 ];
 
@@ -34,5 +34,5 @@ export function createTaskConnectorTools(
 ): AutomatonTool[] {
   return registrations
     .filter(({ manifest }) => isTaskConnectorAllowed(manifest, env))
-    .map(({ create }) => create());
+    .map(({ create }) => create(env));
 }
