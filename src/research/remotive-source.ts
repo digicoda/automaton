@@ -6,6 +6,7 @@ const MAX_RESPONSE_BYTES = 1_000_000;
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_REQUESTS_PER_UTC_DAY = 4;
 const MIN_REQUEST_INTERVAL_MS = 30_000;
+let quotaReservationQueue: Promise<void> = Promise.resolve();
 
 export function createRemotiveResearchSource(
   fetcher: typeof fetch = fetch,
@@ -38,19 +39,13 @@ export function createRemotiveResearchSource(
         requestsToday = 0;
       }
       const quotaKey = "research:remotive:requests:" + today;
-      const storedCount = Number(options.quotaStore?.get(quotaKey) ?? 0);
-      const effectiveCount = Math.max(requestsToday, Number.isFinite(storedCount) ? storedCount : 0);
-      if (effectiveCount >= MAX_REQUESTS_PER_UTC_DAY) {
-        throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
-      }
       const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
       if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       const url = new URL(ENDPOINT);
       url.searchParams.set("search", keyword);
       url.searchParams.set("limit", String(boundedLimit));
       lastRequestAt = Date.now();
-      requestsToday = effectiveCount + 1;
-      options.quotaStore?.set(quotaKey, String(requestsToday));
+      requestsToday = await reserveDailyQuota(options.quotaStore, quotaKey, requestsToday);
       const response = await fetcher(url, {
         method: "GET",
         headers: { Accept: "application/json", "User-Agent": "DigiCoda-Automaton/0.1 (read-only opportunity research)" },
@@ -136,4 +131,33 @@ function text(value: unknown, max: number): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function reserveDailyQuota(
+  store: { get(key: string): string | undefined; set(key: string, value: string): void } | undefined,
+  key: string,
+  localCount: number,
+): Promise<number> {
+  if (!store) {
+    if (localCount >= MAX_REQUESTS_PER_UTC_DAY) {
+      throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
+    }
+    return localCount + 1;
+  }
+  let release!: () => void;
+  const previous = quotaReservationQueue;
+  quotaReservationQueue = new Promise<void>((resolve) => { release = resolve; });
+  await previous;
+  try {
+    const stored = Number(store.get(key) ?? 0);
+    const count = Number.isFinite(stored) && stored >= 0 ? Math.floor(stored) : 0;
+    if (count >= MAX_REQUESTS_PER_UTC_DAY) {
+      throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
+    }
+    const next = count + 1;
+    store.set(key, String(next));
+    return next;
+  } finally {
+    release();
+  }
 }
