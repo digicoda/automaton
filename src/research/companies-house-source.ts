@@ -111,7 +111,7 @@ function mapCompany(item: unknown, retrievedAt: string): unknown {
     remoteStatus: null,
     industry: null,
     roleOrCategory: companyType,
-    publishedAt: created,
+    publishedAt: null,
     updatedAt: null,
     retrievedAt,
     sourceId: "companies-house",
