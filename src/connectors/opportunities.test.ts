@@ -32,7 +32,7 @@ describe("multi-source earning opportunity search", () => {
     expect(result.opportunities[0].paymentStatus).toContain("payment terms");
     expect(result.opportunities[0].source).toBe("Jobicy");
     expect(result.limitations.join(" ")).toContain("No source proves");
-    expect(result.manualChannels.map((item: { name: string }) => item.name)).toEqual(["WantBuilt", "Appen Experts", "Clickworker", "Upwork"]);
+    expect(result.manualChannels.map((item: { name: string }) => item.name)).toEqual(["WantBuilt", "Appen Experts", "Clickworker", "WorkChest", "ROZEE.PK", "Upwork"]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
