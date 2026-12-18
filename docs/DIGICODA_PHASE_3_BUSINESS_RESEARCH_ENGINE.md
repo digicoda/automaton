@@ -45,6 +45,21 @@ The first normalized schema should include:
 
 Optional fields must remain nullable. Do not fabricate salary, company size, hiring status, revenue, email, phone, or decision-maker details.
 
+## DigiCoda client-opportunity research profiles
+
+The initial business-development focus should favor observable service needs rather than bulk contact harvesting:
+
+1. **Website rescue:** public evidence of broken pages, expired certificates, mobile usability failures, slow page performance, or visibly outdated business sites. Technical checks must be bounded, non-invasive and limited to public URLs.
+2. **E-commerce improvement:** public store launches, catalog/checkout problems explicitly reported by the owner, missing trust/support information, or public requests for WooCommerce/PrestaShop help.
+3. **SEO support:** public requests for SEO help, verified indexing/metadata issues, or businesses publishing a clear growth/SEO requirement.
+4. **Hiring and procurement signals:** public web developer, WordPress, e-commerce, SEO hiring notices and RFPs. These are opportunity signals, not proof that the organization will outsource.
+5. **New-business signals:** public company launches, new branches, new products, or expansion announcements that may create a website/commerce requirement. Keep these as low-confidence until a need is evidenced.
+6. **Public social listening:** public posts from business owners requesting recommendations or describing a relevant issue, but only through official APIs, public RSS/feed access or licensed providers whose terms permit this use. Preserve post URL/date and minimize personal data.
+
+Opportunity ranking is deliberately evidence-based: explicit service requests, observed technical issues and configured service fit carry the most weight. Recent activity and verified organization identity add context. The score is only a human-review priority; it must never be described as budget, purchasing intent, revenue, or a conversion prediction.
+
+The first practical target verticals for DigiCoda are WordPress/WooCommerce, PrestaShop, Magento, small-business websites, technical/on-page SEO, and e-commerce maintenance. A research run should select a specific country/region and service brief rather than silently search everywhere.
+
 ## Connector admission checklist
 
 Before adding a source, record and review:
