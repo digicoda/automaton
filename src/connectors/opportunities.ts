@@ -44,7 +44,7 @@ export function createOpportunitySearchTool(
         industries: { type: "array", items: { type: "string" }, maxItems: 30, description: "Optional strict industry filters." },
         publishedAfter: { type: "string", description: "Optional ISO date lower bound." },
         publishedBefore: { type: "string", description: "Optional ISO date upper bound." },
-        count: { type: "integer", minimum: 1, maximum: 100, description: "Maximum total records (default 25)." },
+        count: { type: "integer", minimum: 1, maximum: 25, description: "Maximum total records (default 15)." },
         includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." },
         format: { type: "string", enum: ["json", "markdown", "csv"], description: "Output format for the research results (default json)." }
       },
@@ -54,7 +54,7 @@ export function createOpportunitySearchTool(
     execute: async (args, context) => {
       const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
       if (keyword.length < 2 || keyword.length > 140) return "keyword must contain 2–140 characters.";
-      const count = typeof args.count === "number" ? args.count : 25;
+      const count = typeof args.count === "number" ? args.count : 15;
       const format = typeof args.format === "string" ? args.format : "json";
       const briefResult = validateResearchBrief({
         topic: keyword,
@@ -86,7 +86,7 @@ export function createOpportunitySearchTool(
         recordType: record.recordType,
         title: record.title,
         organization: record.organization,
-        summary: record.summary,
+        summary: record.summary?.slice(0, 700) ?? null,
         location: record.region,
         country: record.country,
         category: record.industry ?? record.roleOrCategory,
