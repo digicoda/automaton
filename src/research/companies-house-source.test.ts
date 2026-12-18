@@ -84,6 +84,13 @@ describe("Companies House research source", () => {
       env: { AUTOMATON_ENABLE_COMPANIES_HOUSE: "1", COMPANIES_HOUSE_API_KEY: "test-api-key" },
     });
     await expect(source.search({ brief, limit: 5, signal: new AbortController().signal })).rejects.toThrow("HTTP 403");
+    const oversized = createCompaniesHouseResearchSource(vi.fn().mockResolvedValue(
+      new Response("{}", { status: 200, headers: { "content-length": "1000001" } }),
+    ) as unknown as typeof fetch, {
+      enabled: true,
+      env: { AUTOMATON_ENABLE_COMPANIES_HOUSE: "1", COMPANIES_HOUSE_API_KEY: "test-api-key" },
+    });
+    await expect(oversized.search({ brief, limit: 5, signal: new AbortController().signal })).rejects.toThrow("size limit");
   });
 
   it("rejects malformed company identifiers and does not infer buying intent", () => {
