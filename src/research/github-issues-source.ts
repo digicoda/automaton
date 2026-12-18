@@ -32,7 +32,7 @@ export function createGitHubStarterIssueSource(
       const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
       if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       const url = new URL(ENDPOINT);
-      url.searchParams.set("q", 'is:issue is:open (label:"good first issue" OR label:"help wanted") ' + keyword);
+      url.searchParams.set("q", 'is:issue is:open (label:"good first issue" OR label:"help wanted" OR bounty) ' + keyword);
       url.searchParams.set("sort", "updated");
       url.searchParams.set("order", "desc");
       url.searchParams.set("per_page", String(boundedLimit));
@@ -65,7 +65,7 @@ function mapGitHubIssue(item: unknown, retrievedAt: string): ResearchRecord | nu
   if (!sourceUrl || !title) return null;
   const repository = typeof item.repository_url === "string" ? item.repository_url.split("/").slice(-2).join("/") : "";
   const labels = Array.isArray(item.labels) ? item.labels.flatMap((label) => isRecord(label) && typeof label.name === "string" ? [label.name] : []).slice(0, 12) : [];
-  const body = text(item.body, 1_500);
+  const body = text(item.body, 1_500);\n  const possibleBounty = /(?:bounty|reward|prize)[\\s\\S]{0,120}(?:\\$|\\bUSD\\s?\\d)|(?:\\$|\\bUSD\\s?\\d)[\\s\\S]{0,120}(?:bounty|reward|prize)/i.test(title + " " + body);
   const createdAt = text(item.created_at, 50);
   const updatedAt = text(item.updated_at, 50);
   return {
@@ -78,7 +78,7 @@ function mapGitHubIssue(item: unknown, retrievedAt: string): ResearchRecord | nu
     region: null,
     remoteStatus: "online contribution",
     industry: "Open source software",
-    roleOrCategory: labels.join(", ") || "good first issue / help wanted",
+    roleOrCategory: possibleBounty ? "possible bounty/reward mentioned; unverified" : labels.join(", ") || "good first issue / help wanted",
     publishedAt: createdAt || null,
     updatedAt: updatedAt || null,
     retrievedAt,
@@ -89,7 +89,7 @@ function mapGitHubIssue(item: unknown, retrievedAt: string): ResearchRecord | nu
     evidence: [{ field: "issue", sourceUrl, excerpt: title, observedAt: retrievedAt }, ...(labels.length ? [{ field: "labels", sourceUrl, excerpt: labels.join(", "), observedAt: retrievedAt }] : [])],
     confidence: "medium",
     limitations: [
-      "This is an open-source contribution lead, not a paid job or guaranteed bounty.",
+      possibleBounty ? "A possible reward/bounty phrase was detected but is unverified; inspect the original sponsor terms and payout conditions." : "This is an open-source contribution lead, not a paid job or guaranteed bounty.",
       "Check whether the issue is still available and read the repository contribution/security policy before starting.",
       "Never assume a bounty exists unless the repository owner explicitly documents its terms and reward.",
     ],
