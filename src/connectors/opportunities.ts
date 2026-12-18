@@ -123,7 +123,7 @@ function classifyOpportunity(title: string, summary: string, recordType: string)
   if (recordType === "resource") return "beginner_friendly_open_source_portfolio";
   const text = `${title} ${summary}`.toLowerCase();
   if (/agentic|ai agent|llm|rag|chatbot|generative ai|artificial intelligence/.test(text)) return "ai_product_or_agent";
-  if (/n8n|workflow|automation|zapier|make\\.com/.test(text)) return "business_process_automation";
+  if (/n8n|workflow|automation|zapier|make\.com/.test(text)) return "business_process_automation";
   if (/wordpress|woocommerce|prestashop|magento|shopify|e-commerce/.test(text)) return "web_and_ecommerce";
   if (/seo|search engine optimization|technical seo/.test(text)) return "seo_and_growth";
   if (/data annotat|ai evaluat|model evaluat|labeling|labeling|prompt evaluat/.test(text)) return "ai_evaluation_and_data_work";
