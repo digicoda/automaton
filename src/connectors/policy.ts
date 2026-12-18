@@ -134,6 +134,6 @@ export function isTaskConnectorAllowed(
   if (manifest.pricing !== "free") return false;
   if (!manifest.readOnly || !manifest.noPaidFallback) return false;
   if (manifest.enabledByDefault) return false;
-  if (manifest.authentication === "required" && (!manifest.apiKeyEnv || !env[manifest.apiKeyEnv]?.trim())) return false;
+  if (manifest.authentication === "required" && (!manifest.apiKeyEnv || (env[manifest.apiKeyEnv]?.trim().length ?? 0) < 8)) return false;
   return env[manifest.optInEnv] === "1";
 }
