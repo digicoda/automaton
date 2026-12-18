@@ -153,7 +153,9 @@ export function createOpportunitySearchTool(
         attribution: record.attribution,
         confidence: record.confidence,
         limitations: record.limitations,
-        reviewGuidance: "Open the original source. Verify that the listing is still active, accepts applicants in your country, matches your skills, and states clear payment, deadline and contract terms before spending time or applying."
+        reviewGuidance: record.recordType === "company"
+          ? "Open the official register record and independently research the organization website and public business needs. Registration is not evidence of service demand; do not contact anyone automatically."
+          : "Open the original source. Verify that the listing is still active, accepts applicants in your country, matches your skills, and states clear payment, deadline and contract terms before spending time or applying."
       }));
       const report = {
         purpose: "Multi-source earning-opportunity and portfolio research",
@@ -240,6 +242,7 @@ export function createOpportunitySearchTool(
 }
 
 function classifyOpportunity(title: string, summary: string, recordType: string, category: string): string {
+  if (recordType === "company") return "company_discovery_lead_manual_review";
   if (recordType === "resource") return category.includes("possible bounty") ? "possible_bounty_review_required" : "beginner_friendly_open_source_portfolio";
   const text = `${title} ${summary}`.toLowerCase();
   if (/agentic|ai agent|llm|rag|chatbot|generative ai|artificial intelligence/.test(text)) return "ai_product_or_agent";
