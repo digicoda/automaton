@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 architecture contract documented; first P3.1 deterministic normalization/deduplication code slice added on `phase-1/core-audit`. CI validation is pending. No additional live data connectors or full research engine are claimed as implemented.
+**Status:** P3.0 architecture contract documented; first P3.1 deterministic normalization/deduplication core and Jobicy-to-common-record adapter added on `phase-1/core-audit`. CI validation is pending. No additional live data connectors or full research engine are claimed as implemented.
 
 ## Goal
 
@@ -88,6 +88,7 @@ A source is not approved merely because an endpoint responds without an API key.
 - [x] Add source-host allowlisted normalization, bounded text fields, date validation, and provenance retention.
 - [x] Add conservative URL-based deduplication that removes common tracking parameters and never merges by title alone.
 - [x] Add synthetic unit tests for malformed inputs, hostile markup, unknown facts, timestamps and duplicates.
+- [x] Map the existing Jobicy connector output into the common record while retaining attribution and field evidence.
 - [ ] Add validated research-brief types, bounded result orchestration, cancellation and explicit coverage reporting.
 - [ ] Pass GitHub CI on the current head.
 
@@ -122,4 +123,4 @@ A source is not approved merely because an endpoint responds without an API key.
 
 ## Current status
 
-P3.0 architecture/contract is documented. The first P3.1 code slice now exists in `src/research/types.ts`, `src/research/normalize.ts`, and `src/research/normalize.test.ts`; it is not yet CI-verified. The next code slice should add a validated research brief and explicit coverage/result bounds, then map Jobicy into the common record. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
+P3.0 architecture/contract is documented. The first P3.1 code slice now exists in `src/research/types.ts`, `src/research/normalize.ts`, `src/research/normalize.test.ts`, `src/research/jobicy-adapter.ts`, and `src/research/jobicy-adapter.test.ts`; it is not yet CI-verified. The next code slice should add a validated research brief, explicit coverage/result bounds, and a deterministic aggregation interface. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
