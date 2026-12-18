@@ -46,4 +46,18 @@ describe("Remotive research source", () => {
     await runResearch(brief.brief, [source]);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+
+  it("reserves the daily request count in the persistent quota store", async () => {
+    const values = new Map<string, string>();
+    const quotaStore = { get: (key: string) => values.get(key), set: (key: string, value: string) => values.set(key, value) };
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ jobs: [job] }), { status: 200 }));
+    const source = createRemotiveResearchSource(fetcher as unknown as typeof fetch, {
+      enabled: true, env: { AUTOMATON_ENABLE_REMOTIVE: "1" }, quotaStore
+    });
+    const brief = validateResearchBrief({ topic: "AI automation", keywords: ["AI automation"] });
+    if (!brief.ok) throw new Error("invalid fixture");
+    await runResearch(brief.brief, [source]);
+    expect(values.get("research:remotive:requests:" + new Date().toISOString().slice(0, 10))).toBe("1");
+  });
+
 });
