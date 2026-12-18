@@ -9,7 +9,7 @@ const MIN_REQUEST_INTERVAL_MS = 30_000;
 
 export function createRemotiveResearchSource(
   fetcher: typeof fetch = fetch,
-  options: { enabled?: boolean; env?: Readonly<Record<string, string | undefined>>; timeoutMs?: number } = {},
+  options: { enabled?: boolean; env?: Readonly<Record<string, string | undefined>>; timeoutMs?: number; quotaStore?: { get(key: string): string | undefined; set(key: string, value: string): void } } = {},
 ): ResearchSource {
   const env = options.env ?? process.env;
   const cache = new Map<string, { expiresAt: number; items: readonly unknown[] }>();
@@ -37,7 +37,10 @@ export function createRemotiveResearchSource(
         requestDay = today;
         requestsToday = 0;
       }
-      if (requestsToday >= MAX_REQUESTS_PER_UTC_DAY) {
+      const quotaKey = "research:remotive:requests:" + today;
+      const storedCount = Number(options.quotaStore?.get(quotaKey) ?? 0);
+      const effectiveCount = Math.max(requestsToday, Number.isFinite(storedCount) ? storedCount : 0);
+      if (effectiveCount >= MAX_REQUESTS_PER_UTC_DAY) {
         throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
       }
       const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
@@ -46,7 +49,8 @@ export function createRemotiveResearchSource(
       url.searchParams.set("search", keyword);
       url.searchParams.set("limit", String(boundedLimit));
       lastRequestAt = Date.now();
-      requestsToday += 1;
+      requestsToday = effectiveCount + 1;
+      options.quotaStore?.set(quotaKey, String(requestsToday));
       const response = await fetcher(url, {
         method: "GET",
         headers: { Accept: "application/json", "User-Agent": "DigiCoda-Automaton/0.1 (read-only opportunity research)" },
