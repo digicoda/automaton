@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 architecture contract documented; first P3.1 deterministic normalization/deduplication core and Jobicy-to-common-record adapter added on `phase-1/core-audit`. CI validation is pending. No additional live data connectors or full research engine are claimed as implemented.
+**Status:** P3.0 contract and the P3.1 deterministic research core, Jobicy mapping, brief validation, bounded aggregation and source-coverage reporting are implemented on `phase-1/core-audit`. Current-head CI validation is pending. The aggregator is a local orchestration library; it is not yet wired into a user-facing agent command or dashboard. No additional live data connectors are enabled.
 
 ## Goal
 
@@ -90,7 +90,8 @@ A source is not approved merely because an endpoint responds without an API key.
 - [x] Add synthetic unit tests for malformed inputs, hostile markup, unknown facts, timestamps and duplicates.
 - [x] Map the existing Jobicy connector output into the common record while retaining attribution and field evidence.
 - [x] Add validated research-brief types with explicit country/region filters, date-window validation, supported record types, and a bounded result limit.
-- [ ] Add bounded result orchestration, cancellation and explicit source-coverage reporting.
+- [x] Add bounded sequential result orchestration, cancellation, source timeouts, failure isolation, source-host validation, global result limits, and explicit per-source coverage reporting.
+- [ ] Wire the research engine to the agent workflow with owner-opt-in connector selection.
 - [ ] Pass GitHub CI on the current head.
 
 ### P3.2 — Job research improvements
@@ -102,6 +103,7 @@ A source is not approved merely because an endpoint responds without an API key.
 - Evaluate public datasets, official RSS feeds and documented search APIs one at a time.
 - Integrate only after current official terms, commercial-use rights, quota and privacy are documented.
 - Keep unapproved sources disabled; no generic web scraper.
+- Social listening is limited to public posts/signals through approved official APIs, feeds, or licensed providers. No login-wall scraping, private groups, CAPTCHA bypass, or platform-rate-limit evasion.
 
 ### P3.4 — Company and client discovery
 - Add public company discovery only through approved sources.
@@ -124,4 +126,4 @@ A source is not approved merely because an endpoint responds without an API key.
 
 ## Current status
 
-P3.0 architecture/contract is documented. The first P3.1 code slice now exists in `src/research/types.ts`, `src/research/normalize.ts`, `src/research/normalize.test.ts`, `src/research/jobicy-adapter.ts`, `src/research/jobicy-adapter.test.ts`, `src/research/brief.ts`, and `src/research/brief.test.ts`; it is not yet CI-verified. The next code slice should add bounded result orchestration, explicit source-coverage reporting, and a deterministic aggregation interface. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
+P3.0 architecture/contract is documented. The P3.1 implementation now includes `src/research/types.ts`, `src/research/normalize.ts`, `src/research/normalize.test.ts`, `src/research/jobicy-adapter.ts`, `src/research/jobicy-adapter.test.ts`, `src/research/brief.ts`, `src/research/brief.test.ts`, `src/research/engine.ts`, and `src/research/engine.test.ts`. The engine runs only explicitly supplied enabled sources, sequentially, with per-source timeouts, cancellation, failure isolation, host allowlisting, conservative deduplication, a global result cap and per-source coverage notes. It is not yet connected to an agent command or UI, and has not yet passed current-head CI. The next code slice should add evidence-based opportunity ranking and wire this library to the existing Jobicy connector behind owner opt-in. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
