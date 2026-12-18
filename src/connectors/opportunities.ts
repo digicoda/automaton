@@ -56,7 +56,7 @@ export function createOpportunitySearchTool(
         schedule: { type: "string", description: "Five-field cron expression in UTC, e.g. 0 9 * * 1-5. Runs only while Automaton heartbeat is active." },
         format: { type: "string", enum: ["json", "markdown", "csv"], description: "Output format for the research results (default json)." }
       },
-      required: ["keyword"],
+      required: [],
       additionalProperties: false
     },
     execute: async (args, context) => {
@@ -85,13 +85,18 @@ export function createOpportunitySearchTool(
         if (typeof args.savedSearchName !== "string" || typeof args.schedule !== "string") {
           return "Saving a scheduled search requires savedSearchName and a five-field UTC cron schedule.";
         }
+        const validated = validateResearchBrief({
+          topic: keyword, keywords: [keyword], countries: args.countries, regions: args.regions,
+          industries: args.industries, recordTypes: ["job"], maxResults: count,
+        });
+        if (!validated.ok) return `Invalid saved search: ${validated.errors.join(" ")}`;
         try {
           const saved = saveResearchSearch(db!, {
             name: args.savedSearchName,
-            keyword,
-            countries: Array.isArray(args.countries) ? args.countries as string[] : [],
-            regions: Array.isArray(args.regions) ? args.regions as string[] : [],
-            industries: Array.isArray(args.industries) ? args.industries as string[] : [],
+            keyword: validated.brief.topic,
+            countries: validated.brief.countries,
+            regions: validated.brief.regions,
+            industries: validated.brief.industries,
             count,
             includePortfolioIssues: args.includePortfolioIssues !== false,
             includeCompanies: args.includeCompanies === true,
