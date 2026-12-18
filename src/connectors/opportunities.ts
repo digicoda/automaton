@@ -98,6 +98,36 @@ export function createOpportunitySearchTool(
         resultCount: opportunities.length,
         sourcesEnabled: enabledSources.map((source) => source.id),
         opportunities,
+        manualChannels: [
+          {
+            name: "WantBuilt",
+            url: "https://wantbuilt.com/en/requests",
+            category: "public software requests, AI product builds, website projects and short tasks",
+            access: "Browsing is public and applications are currently free; sign-in is required to apply.",
+            caution: "Manual review only: no approved API/feed was verified, there is no in-platform escrow, and payment/scope/IP terms must be agreed before work starts."
+          },
+          {
+            name: "Appen Experts",
+            url: "https://appenexperts.com/",
+            category: "AI evaluation, expert review, software engineering and language/domain tasks",
+            access: "Official contributor platform; no joining fee; payout methods can include Payoneer, AirTM and bank transfer.",
+            caution: "Project qualification and country eligibility vary; verify Pakistan onboarding and payout availability before investing time."
+          },
+          {
+            name: "Clickworker",
+            url: "https://www.clickworker.com/clickworker-job/",
+            category: "microtasks, data categorization, research and content tasks",
+            access: "Low-barrier task marketplace with task-level pay shown before starting.",
+            caution: "Registration and payout methods vary by country; confirm Pakistan registration and a usable payout method in the account."
+          },
+          {
+            name: "Upwork",
+            url: "https://www.upwork.com/",
+            category: "higher-value AI automation, WordPress, e-commerce, SEO and software contracts",
+            access: "Use the platform directly; proposals often require Connects.",
+            caution: "No automated Upwork API connector is enabled because API access has restrictive eligibility and commercial-use conditions."
+          }
+        ],
         sourceCoverage: result.coverage,
         researchQuality: {
           duplicatesRemoved: result.duplicatesRemoved,
