@@ -23,6 +23,8 @@ import { getMetrics } from "../observability/metrics.js";
 import { AlertEngine, createDefaultAlertRules } from "../observability/alerts.js";
 import { metricsInsertSnapshot, metricsPruneOld } from "../state/database.js";
 import { ulid } from "ulid";
+import { createOpportunitySearchTool } from "../connectors/opportunities.js";
+import { getDueResearchSearches, markResearchSearchRun } from "../research/persistence.js";
 
 const logger = createLogger("heartbeat.tasks");
 
@@ -44,6 +46,42 @@ export const COLONY_TASK_INTERVALS_MS = {
 } as const;
 
 export const BUILTIN_TASKS: Record<string, HeartbeatTaskFn> = {
+  research_saved_search_refresh: async (_ctx: TickContext, taskCtx: HeartbeatLegacyContext) => {
+    const due = getDueResearchSearches(taskCtx.db).slice(0, 3);
+    if (due.length === 0) return { shouldWake: false };
+    const env = process.env;
+    const hasEnabledSource = env.AUTOMATON_ENABLE_JOBICY === "1" ||
+      env.AUTOMATON_ENABLE_REMOTIVE === "1" || env.AUTOMATON_ENABLE_GITHUB_ISSUES === "1" ||
+      (env.AUTOMATON_ENABLE_COMPANIES_HOUSE === "1" && !!env.COMPANIES_HOUSE_API_KEY?.trim());
+    if (!hasEnabledSource) return { shouldWake: false };
+    const tool = createOpportunitySearchTool(fetch, env);
+    let completed = 0;
+    for (const saved of due) {
+      try {
+        const result = await tool.execute({
+          keyword: saved.keyword,
+          countries: saved.countries,
+          regions: saved.regions,
+          industries: saved.industries,
+          count: saved.count,
+          includePortfolioIssues: saved.includePortfolioIssues,
+          includeCompanies: saved.includeCompanies,
+          format: "json",
+          archiveAction: "save",
+        }, { db: taskCtx.db } as never);
+        if (typeof result === "string" && result.startsWith("No earning-opportunity sources are enabled")) continue;
+        markResearchSearchRun(taskCtx.db, saved.id);
+        completed += 1;
+      } catch (error) {
+        logger.warn("Scheduled research refresh failed", {
+          searchId: saved.id,
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+        // Keep the search due; a later heartbeat tick can retry after transient failures.
+      }
+    }
+    return { shouldWake: false, message: completed ? `Archived ${completed} scheduled research report(s).` : undefined };
+  },
   heartbeat_ping: async (ctx: TickContext, taskCtx: HeartbeatLegacyContext) => {
     // Use ctx.creditBalance instead of calling conway.getCreditsBalance()
     const credits = ctx.creditBalance;
