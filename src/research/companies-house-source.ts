@@ -16,11 +16,13 @@ export function createCompaniesHouseResearchSource(
     enabled?: boolean;
     env?: Readonly<Record<string, string | undefined>>;
     now?: () => number;
+    quotaStore?: { get(key: string): string | undefined; set(key: string, value: string): void };
   } = {},
 ): ResearchSource {
   const env = options.env ?? process.env;
   const apiKey = env.COMPANIES_HOUSE_API_KEY?.trim() ?? "";
-  let lastRequestAt = 0;
+  const lastRequestKey = "research:quota:companies-house:last-request-at";
+  let lastRequestAt = Math.max(0, Number(options.quotaStore?.get(lastRequestKey) ?? 0) || 0);
   const cache = new Map<string, { expiresAt: number; items: unknown[] }>();
   const enabled = options.enabled === true &&
     env.AUTOMATON_ENABLE_COMPANIES_HOUSE === "1" &&
@@ -52,6 +54,7 @@ export function createCompaniesHouseResearchSource(
       url.searchParams.set("q", query);
       url.searchParams.set("items_per_page", String(Math.min(MAX_ITEMS, limit)));
       lastRequestAt = (options.now ?? Date.now)();
+      options.quotaStore?.set(lastRequestKey, String(lastRequestAt));
       const response = await fetcher(url, {
         method: "GET",
         headers: {
