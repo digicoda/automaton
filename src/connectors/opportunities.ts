@@ -1,5 +1,6 @@
 import type { AutomatonTool } from "../types.js";
 import { createJobicySearchTool } from "./jobicy.js";
+import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
 
 /**
  * Owner-facing opportunity finder. It deliberately uses only the already
@@ -9,7 +10,7 @@ export function createOpportunitySearchTool(
   fetcher: typeof fetch = fetch,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): AutomatonTool {
-  const jobSearch = createJobicySearchTool(fetcher, () => env.AUTOMATON_ENABLE_JOBICY === "1");
+  const jobSearch = createJobicySearchTool(fetcher, () => isTaskConnectorAllowed(JOBICY_CONNECTOR_MANIFEST, env));
   return {
     name: "opportunity_search",
     description: "Find public remote earning opportunities relevant to AI-assisted software work: AI app/chatbot development, AI agents, workflow automation, n8n, Python, web development, WordPress, e-commerce and technical SEO. This first release searches Jobicy only. Use keyword, optional geo/industry, and count. Results are leads to review, not guaranteed paid work. Never apply or contact anyone automatically.",
