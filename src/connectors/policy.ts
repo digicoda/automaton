@@ -31,6 +31,52 @@ export interface TaskConnectorManifest {
   commercialUseAllowed: boolean;
 }
 
+export const REMOTIVE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
+  id: "remotive",
+  name: "Remotive Public Remote Jobs API",
+  apiBaseUrl: "https://remotive.com/api/remote-jobs",
+  termsUrl: "https://remotive.com/remote-jobs/api",
+  quota: {
+    recommendedScheduledSyncsPerDay: 24,
+    maxResultsPerRequest: 25,
+    notes: "No numeric public API quota was located. Automaton uses one request per search, a five-minute response cache, a 1 MB response cap and a 15-second timeout. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
+  },
+  dataRetention: "retain_with_attribution",
+  sensitiveDataAllowed: false,
+  workload: "jobs",
+  pricing: "free",
+  authentication: "none",
+  enabledByDefault: false,
+  optInEnv: "AUTOMATON_ENABLE_REMOTIVE",
+  readOnly: true,
+  noPaidFallback: true,
+  attributionRequired: true,
+  commercialUseAllowed: true,
+};
+
+export const GITHUB_ISSUES_CONNECTOR_MANIFEST: TaskConnectorManifest = {
+  id: "github-starter-issues",
+  name: "GitHub Public Starter Issues",
+  apiBaseUrl: "https://api.github.com/search/issues",
+  termsUrl: "https://docs.github.com/en/rest/issues/issues",
+  quota: {
+    recommendedScheduledSyncsPerDay: 24,
+    maxResultsPerRequest: 20,
+    notes: "Uses unauthenticated public search only; GitHub search endpoints have stricter rate limits. Automaton makes one request per run, caches briefly, and stops on 403/429. Issues are unpaid portfolio/contribution leads unless a reward is explicitly verified.",
+  },
+  dataRetention: "retain_with_attribution",
+  sensitiveDataAllowed: false,
+  workload: "developer",
+  pricing: "free",
+  authentication: "none",
+  enabledByDefault: false,
+  optInEnv: "AUTOMATON_ENABLE_GITHUB_ISSUES",
+  readOnly: true,
+  noPaidFallback: true,
+  attributionRequired: true,
+  commercialUseAllowed: true,
+};
+
 export const JOBICY_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   id: "jobicy",
   name: "Jobicy Public Jobs API",
