@@ -125,7 +125,7 @@ The current work is focused on the local-first runtime and Phase 0 / Phase 1 cor
 - Full isolated code-execution sandbox
 - Broader business research, client acquisition, and social publishing connectors
 
-See [the Phase 1 core audit](docs/DIGICODA_PHASE_1_CORE_AUDIT.md), [Phase 2 Free AI Infrastructure](docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md), [provider and connector policy](docs/PROVIDER_AND_CONNECTOR_POLICY.md), [security policy](SECURITY.md), and [third-party license review](docs/THIRD_PARTY_LICENSE_REVIEW.md).
+See [the Phase 1 core audit](docs/DIGICODA_PHASE_1_CORE_AUDIT.md), [Phase 2 Free AI Infrastructure](docs/DIGICODA_PHASE_2_FREE_AI_INFRASTRUCTURE.md), [Phase 3 Business Research Engine plan](docs/DIGICODA_PHASE_3_BUSINESS_RESEARCH_ENGINE.md), [provider and connector policy](docs/PROVIDER_AND_CONNECTOR_POLICY.md), [security policy](SECURITY.md), and [third-party license review](docs/THIRD_PARTY_LICENSE_REVIEW.md).
 
 ## Upstream attribution and license
 
