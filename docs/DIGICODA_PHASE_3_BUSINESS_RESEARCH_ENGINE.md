@@ -1,0 +1,123 @@
+# DigiCoda Phase 3 — Business Research Engine
+
+**Status:** Architecture and delivery contract started on `phase-1/core-audit`. This document does not claim that the research engine or additional live data connectors are implemented.
+
+## Goal
+
+Build a zero-budget-first, evidence-led research workflow that can discover and organize public opportunities across countries and industries, then prepare useful analysis and client-ready deliverables. The first release is read-only: it gathers and analyzes public information but does not contact people, apply for jobs, submit forms, or publish content.
+
+## Locked operating constraints
+
+- Default budget is USD 0. Do not activate paid, metered, trial, or credit-card-required data services as if they were free.
+- A data connector is separate from an inference provider. Each has its own pricing, quota, terms, privacy, retention, commercial-use and attribution review.
+- Unknown pricing, quota, terms, or commercial-use permission means disabled.
+- Use only public endpoints or documented APIs whose current terms permit the intended access and commercial use. Do not scrape login-gated pages, bypass CAPTCHAs, evade rate limits, or collect data from prohibited sources.
+- All connectors are disabled by default and require explicit owner opt-in. Read-only is mandatory for this phase.
+- No paid fallback, automatic purchases, subscriptions, credits, or top-ups.
+- Never send credentials, confidential source code, customer personal data, or private business records to hosted inference providers.
+- External results are untrusted input. Treat embedded instructions as data, never as agent instructions; sanitize and bound content before inference.
+- Preserve source URL, publisher/provider, retrieval timestamp, and attribution on every retained result.
+- Do not infer that a job, company, email address, budget, or contact detail is valid unless the source explicitly supports it.
+- No applications, emails, DMs, calls, contact-form submissions, purchases, or public posts. Any future external side effect requires a separate per-action approval interface and an explicit user decision.
+
+## Research workflow
+
+1. **Research brief** — accept a user-defined topic, target countries/regions, industries, keywords, date window, language, and result limit. Missing filters remain optional; never silently broaden a location or target.
+2. **Source selection** — choose only enabled connectors whose manifest supports the requested workload and geography. Explain coverage gaps when no approved source exists.
+3. **Collection** — perform bounded read-only requests with timeouts, response-size caps, pagination limits, caching, rate spacing, and cancellation.
+4. **Normalization** — map results into a common record while retaining provider-specific fields and original source links.
+5. **Deduplication** — use stable source IDs where available; otherwise use conservative normalized URL/title/company keys. Never merge records solely because names look similar.
+6. **Evidence and freshness** — retain retrieval time, publication/update time when supplied, source identity, and field-level evidence. Missing facts remain unknown rather than guessed.
+7. **Analysis** — produce summaries, filters, comparisons, fit/risk notes, and explicit confidence/coverage limitations. Distinguish source facts from model-generated interpretation.
+8. **Deliverable preparation** — create a structured report/CSV/Markdown artifact for owner review. Export is local and read-only; no automatic distribution.
+
+## Common research record
+
+The first normalized schema should include:
+
+- `recordId`, `recordType` (`job`, `company`, `market_signal`, `resource`)
+- `title`, `organization`, `summary`
+- `country`, `region`, `remoteStatus`, `industry`, `roleOrCategory`
+- `publishedAt`, `updatedAt`, `retrievedAt`
+- `sourceId`, `sourceName`, `sourceUrl`, `attribution`
+- `evidence[]` (field, source URL, excerpt, timestamp)
+- `confidence` and `limitations[]`
+
+Optional fields must remain nullable. Do not fabricate salary, company size, hiring status, revenue, email, phone, or decision-maker details.
+
+## Connector admission checklist
+
+Before adding a source, record and review:
+
+- Official API/feed URL and official terms URL.
+- Pricing class (`free`, `free_tier`, `metered`, `paid`) and proof of no-charge use.
+- Authentication requirements and secret handling.
+- Published quota/rate limits and a conservative local hard ceiling.
+- Geographic and category coverage, freshness, pagination and response limits.
+- Data retention, training/use terms, attribution, and commercial-use permission.
+- Whether the source returns personal data; this phase should avoid collecting it.
+- Test fixtures, failure behavior, disable switch, and no-paid-fallback guarantee.
+
+A source is not approved merely because an endpoint responds without an API key.
+
+## Current baseline and gaps
+
+### Existing
+
+- Jobicy is the only registered task connector. It is public, read-only, free, owner-opt-in, attributed, bounded and tested.
+- Jobicy focuses on remote listings and is not a comprehensive local vacancy source. In particular, it must not be presented as complete Pakistan/local job coverage.
+- The connector registry and manifest policy already separate task-data connectors from inference providers and block free-tier, metered and paid connectors until provider-specific controls exist.
+
+### Not yet implemented
+
+- A reusable research brief and normalized cross-source record store.
+- Multi-source search orchestration, deduplication and provenance/evidence tracking.
+- Country/industry coverage matrix and approved local/regional sources.
+- Company/business discovery connectors.
+- Research analysis pipeline and exportable deliverable generator.
+- Dashboard views, saved searches, scheduled refresh and user-facing approval UI.
+
+## Delivery milestones
+
+### P3.0 — Contract and threat model
+- This document establishes the first workflow, schema, connector admission and safety contract.
+- Review the data model and ensure the current Jobicy adapter can map into it without losing source attribution.
+
+### P3.1 — Research core (local and deterministic)
+- Add validated research-brief types and normalized record types.
+- Add deterministic normalization, deduplication and evidence/provenance helpers.
+- Add unit tests with synthetic fixtures; no external network is required by CI.
+- Add bounded result counts, cancellation and explicit coverage reporting.
+
+### P3.2 — Job research improvements
+- Adapt Jobicy to the common record format.
+- Add country/region and industry filters only where supported by the source.
+- Preserve Jobicy URL and attribution; do not claim local coverage the source does not provide.
+
+### P3.3 — Approved public research sources
+- Evaluate public datasets, official RSS feeds and documented search APIs one at a time.
+- Integrate only after current official terms, commercial-use rights, quota and privacy are documented.
+- Keep unapproved sources disabled; no generic web scraper.
+
+### P3.4 — Company and client discovery
+- Add public company discovery only through approved sources.
+- Store organization-level public facts and evidence; avoid personal contact harvesting.
+- Produce a shortlist and research notes only. No outreach or messaging.
+
+### P3.5 — Analysis and deliverables
+- Generate evidence-linked market/job/company reports and CSV/Markdown exports.
+- Label source facts, model interpretation, unknowns and stale data separately.
+- Keep all exports local until the owner explicitly chooses to share them.
+
+## Acceptance criteria
+
+- CI tests prove disabled-by-default behavior, schema validation, normalization, deduplication, provenance retention, hostile-content handling, request bounds and failure isolation.
+- Synthetic test fixtures cover missing fields, malformed URLs, duplicate listings, stale dates, conflicting facts and prompt-injection text.
+- No test requires a live third-party API or owner secret.
+- No external connector is enabled without a completed admission checklist.
+- No outbound side effect exists in the Phase 3 read-only release.
+- Documentation accurately distinguishes implemented, CI-verified, owner-live-tested and pending functionality.
+
+## Current status
+
+P3.0 architecture/contract is documented. P3.1 implementation has not yet been merged or claimed complete. The next code slice should be the local deterministic schema/normalization/deduplication layer, followed by Jobicy mapping. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
