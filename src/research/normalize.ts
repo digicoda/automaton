@@ -65,9 +65,9 @@ export function normalizeResearchRecord(
   const sourceId = cleanText(input.sourceId, 80);
   const sourceName = cleanText(input.sourceName, 120);
   const sourceUrl = safeApprovedUrl(input.sourceUrl, options.allowedSourceHosts);
-  const retrievedAt = validDate(input.retrievedAt) ?? validDate(options.retrievedAt) ?? new Date(0).toISOString();
+  const retrievedAt = validDate(input.retrievedAt) ?? validDate(options.retrievedAt);
 
-  if (!recordType || !recordId || !title || !sourceId || !sourceName || !sourceUrl) return null;
+  if (!recordType || !recordId || !title || !sourceId || !sourceName || !sourceUrl || !retrievedAt) return null;
 
   const evidence = Array.isArray(input.evidence)
     ? input.evidence.slice(0, 10).flatMap((item) => {
