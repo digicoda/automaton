@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 contract, P3.1 research core, and the first multi-source P3.2/P3.3 implementation are on `phase-1/core-audit`. The local Agent exposes one `opportunity_search` tool that orchestrates the shared research engine across independently opted-in Jobicy, Remotive, and GitHub public issue sources. Current-head CI is pending; do not treat this commit as validated until all jobs pass. Company discovery, approved social listening, export/report UI, scheduling and dashboard remain pending.
+**Status:** P3.0 contract, P3.1 research core, multi-source P3.2/P3.3, first company discovery, local report archive and scheduled saved-search execution are implemented on `phase-1/core-audit`. The local Agent exposes `opportunity_search` with independently opted-in Jobicy, Remotive, GitHub issues and UK Companies House. Current branch CI is pending for the latest commits; no current-head CI pass is claimed until all jobs finish.
 
 ## Goal
 
@@ -100,10 +100,10 @@ These are not live integrations and no scraper is added. Sources will be admitte
 
 ### Not yet implemented
 
-- Company/business discovery connectors and official public social-listening integrations.
+- Additional global/company discovery connectors and official public social-listening integrations. Companies House is UK-only; it is not a complete company database.
 - Pakistan-local vacancy and task sources with current country eligibility and payout verification.
-- Saved searches, scheduled refresh and dashboard/approval UI.
-- Persistent report archive and direct file export integration remain pending; the current tool can return JSON, Markdown and formula-safe CSV text.
+- Saved searches and scheduled refresh are implemented through local SQLite KV + heartbeat cron; dashboard/approval UI remains pending.
+- Persistent report history is implemented in local SQLite KV (50 reports, 200 KB/report cap); JSON/Markdown/CSV text output is available. Direct file downloads/export UI remain pending.
 - Live owner acceptance tests for real provider access; synthetic CI tests do not replace live API/account verification.
 
 ## Delivery milestones
@@ -145,15 +145,19 @@ These are not live integrations and no scraper is added. Sources will be admitte
 - Social listening is limited to public posts/signals through approved official APIs, feeds, or licensed providers. No login-wall scraping, private groups, CAPTCHA bypass, or platform-rate-limit evasion.
 
 ### P3.4 — Company and client discovery
-- Add public company discovery only through approved sources.
-- Store organization-level public facts and evidence; avoid personal contact harvesting.
-- Produce a shortlist and research notes only. No outreach or messaging.
+- [x] Add UK Companies House public register search behind explicit opt-in and API-key requirement.
+- [x] Store organization-level public facts and evidence only; do not collect officer names, personal emails or phone numbers.
+- [x] Label registry results as legal-entity discovery, never as proof of trading, website problems, demand, budget or buying intent.
+- [ ] Add further jurisdictions only after official API, commercial-use terms, key security, quotas and coverage are verified.
+- [ ] Add public social listening only through documented official APIs or licensed feeds. Bluesky full-text search is excluded as a general-purpose bot/search API; RSS is only permitted per publisher terms.
 
 ### P3.5 — Analysis and deliverables
 - [x] Expose JSON, Markdown and CSV output formats from opportunity_search.
 - [x] Preserve source links, attribution, coverage notes, uncertainty, payment and eligibility caveats in Markdown reports.
 - [x] Escape CSV fields and neutralize spreadsheet formula-leading cells to reduce CSV injection risk.
-- [ ] Add persistent local report files, report history, and company/market research reports.
+- [x] Add bounded local report archive/history with list/read/delete controls in SQLite KV.
+- [x] Add saved searches with validated five-field UTC cron schedules and heartbeat-driven refresh (one due search per minute); results are archived locally.
+- [ ] Add dashboard report browsing, direct file export, visual coverage summaries and approval UX.
 - [x] Keep current tool output read-only; no automatic sharing or distribution.
 
 ## Acceptance criteria
@@ -167,7 +171,7 @@ These are not live integrations and no scraper is added. Sources will be admitte
 
 ## Current status
 
-P3.0/P3.1 and the initial multi-source agent integration are implemented on the current branch. `opportunity_search` builds a validated research brief and calls the shared bounded research engine. It can use three independent opt-ins: `AUTOMATON_ENABLE_JOBICY=1`, `AUTOMATON_ENABLE_REMOTIVE=1`, and `AUTOMATON_ENABLE_GITHUB_ISSUES=1`. The first two discover remote job listings; GitHub discovers beginner-friendly open-source issues strictly as unpaid portfolio opportunities. Results are normalized, deduplicated, source-host validated, date/geography filtered, attributed and returned with per-source coverage and explicit payment/eligibility caveats. No applications, outreach or publishing are performed. This is an Automaton Agent tool available to the local inference tool-call loop; it does not automatically connect the Automaton repository/runtime to the hosted ChatGPT product. Jobicy separately offers an official read-only MCP server at `https://jobicy.com/mcp` and advertises a ChatGPT plugin, subject to ChatGPT directory/workspace availability. Company discovery, social listening, Pakistan-local task APIs, persistent local report files and dashboard remain pending. The agent tool now supports JSON, Markdown and CSV text output. Current-head CI must pass before this increment is marked verified. Live Groq/Ollama acceptance remains owner-side pending.
+P3.0/P3.1 and the multi-source agent integration are implemented on the current branch. `opportunity_search` builds a validated research brief and calls the shared bounded research engine. It can use four independent opt-ins: `AUTOMATON_ENABLE_JOBICY=1`, `AUTOMATON_ENABLE_REMOTIVE=1`, `AUTOMATON_ENABLE_GITHUB_ISSUES=1`, and `AUTOMATON_ENABLE_COMPANIES_HOUSE=1` with `COMPANIES_HOUSE_API_KEY`. The first two discover remote job listings; GitHub discovers beginner-friendly open-source issues strictly as unpaid portfolio opportunities. Results are normalized, deduplicated, source-host validated, date/geography filtered, attributed and returned with per-source coverage and explicit payment/eligibility caveats. No applications, outreach or publishing are performed. This is an Automaton Agent tool available to the local inference tool-call loop; it does not automatically connect the Automaton repository/runtime to the hosted ChatGPT product. Jobicy separately offers an official read-only MCP server at `https://jobicy.com/mcp` and advertises a ChatGPT plugin, subject to ChatGPT directory/workspace availability. UK company discovery, local report archive, saved searches and heartbeat-driven scheduled refresh are now implemented. Further jurisdictions, approved social listening, Pakistan-local task APIs, direct file export UI and dashboard remain pending. The agent tool now supports JSON, Markdown and CSV text output. Current-head CI must pass before this increment is marked verified. Live Groq/Ollama acceptance remains owner-side pending.
 
 ## Practical earning paths and Pakistan availability review
 
@@ -201,8 +205,9 @@ Set only the sources you have reviewed and want to use, then restart Automaton:
 - `AUTOMATON_ENABLE_JOBICY=1` — Jobicy remote jobs.
 - `AUTOMATON_ENABLE_REMOTIVE=1` — Remotive remote jobs.
 - `AUTOMATON_ENABLE_GITHUB_ISSUES=1` — GitHub starter issues and possible reward mentions.
+- `AUTOMATON_ENABLE_COMPANIES_HOUSE=1` plus `COMPANIES_HOUSE_API_KEY` — UK legal-entity search; register an API key through the official Companies House Developer Hub and keep it only in the local environment, never in the repository.
 
-All are off by default. The agent tool is exposed only in local-only mode through the Automaton inference tool-call loop. It is not a connection from the Automaton process into the hosted ChatGPT app.
+All are off by default. `opportunity_search` supports `archiveAction=save|list|read|delete` and `savedSearchAction=save|list|delete`. Saved schedules use five-field cron expressions in UTC and are refreshed by the heartbeat only while Automaton is running; at most one saved search is executed per heartbeat minute. Reports are retained locally in SQLite KV, with a 50-report rolling limit and a 200 KB per-report cap. No reports are uploaded or shared automatically. The agent tool is exposed only in local-only mode through the Automaton inference tool-call loop. It is not a connection from the Automaton process into the hosted ChatGPT app.
 
 ### ChatGPT / MCP distinction
 
