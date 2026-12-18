@@ -1,23 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { createTaskConnectorTools, getTaskConnectorManifests } from "./registry.js";
-import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
+import {
+  GITHUB_ISSUES_CONNECTOR_MANIFEST,
+  isTaskConnectorAllowed,
+  JOBICY_CONNECTOR_MANIFEST,
+  REMOTIVE_CONNECTOR_MANIFEST,
+} from "./policy.js";
 
 describe("task connector policy and registry", () => {
-  it("keeps connectors disabled until explicit owner opt-in", () => {
+  it("keeps all sources disabled until explicit owner opt-in", () => {
     expect(createTaskConnectorTools({})).toEqual([]);
     const manifests = getTaskConnectorManifests();
-    expect(manifests.map((item) => item.id)).toContain("jobicy");
-    const jobicy = manifests.find((item) => item.id === "jobicy");
-    expect(jobicy?.pricing).toBe("free");
-    expect(jobicy?.authentication).toBe("none");
-    expect(jobicy?.quota.maxRequestsPerSecond).toBe(30);
-    expect(jobicy?.attributionRequired).toBe(true);
-    expect(jobicy?.sensitiveDataAllowed).toBe(false);
+    expect(manifests.map((item) => item.id)).toEqual(["jobicy", "remotive", "github-starter-issues"]);
+    expect(manifests.every((item) => item.enabledByDefault === false)).toBe(true);
+    expect(manifests.every((item) => item.pricing === "free" && item.authentication === "none")).toBe(true);
+    expect(manifests.every((item) => item.readOnly && item.noPaidFallback && item.sensitiveDataAllowed === false)).toBe(true);
+    expect(manifests.every((item) => item.attributionRequired)).toBe(true);
   });
 
-  it("registers the free, read-only Jobicy tool after explicit opt-in", () => {
+  it("registers the combined opportunity tool and Jobicy search only when Jobicy is enabled", () => {
     expect(createTaskConnectorTools({ AUTOMATON_ENABLE_JOBICY: "1" }).map((tool) => tool.name))
       .toEqual(["opportunity_search", "job_search"]);
+  });
+
+  it("registers the combined tool for Remotive or GitHub-only opt-ins", () => {
+    expect(createTaskConnectorTools({ AUTOMATON_ENABLE_REMOTIVE: "1" }).map((tool) => tool.name))
+      .toEqual(["opportunity_search"]);
+    expect(createTaskConnectorTools({ AUTOMATON_ENABLE_GITHUB_ISSUES: "1" }).map((tool) => tool.name))
+      .toEqual(["opportunity_search"]);
   });
 
   it("blocks free-tier, metered, and paid services until quota and approval controls exist", () => {
@@ -35,5 +45,10 @@ describe("task connector policy and registry", () => {
     expect(isTaskConnectorAllowed({ ...JOBICY_CONNECTOR_MANIFEST, noPaidFallback: false }, {
       AUTOMATON_ENABLE_JOBICY: "1",
     })).toBe(false);
+  });
+
+  it("keeps Remotive and GitHub opt-ins independent", () => {
+    expect(isTaskConnectorAllowed(REMOTIVE_CONNECTOR_MANIFEST, { AUTOMATON_ENABLE_JOBICY: "1" })).toBe(false);
+    expect(isTaskConnectorAllowed(GITHUB_ISSUES_CONNECTOR_MANIFEST, { AUTOMATON_ENABLE_REMOTIVE: "1" })).toBe(false);
   });
 });
