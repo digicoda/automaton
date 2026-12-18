@@ -128,7 +128,7 @@ describe("research aggregation and coverage", () => {
   });
 
   it("bounds source timeouts and continues after timeout", async () => {
-    const slow = source({ id: "slow", timeoutMs: 5, search: vi.fn(() => new Promise(() => undefined)) });
+    const slow = source({ id: "slow", timeoutMs: 5, search: vi.fn(() => new Promise<readonly unknown[]>(() => undefined)) });
     const healthy = source({ id: "healthy" });
     const result = await runResearch(brief(), [slow, healthy], { retrievedAt });
     expect(result.coverage.map((entry) => entry.status)).toEqual(["failed", "completed"]);
