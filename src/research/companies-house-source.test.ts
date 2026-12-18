@@ -7,7 +7,7 @@ const brief = {
   regions: [],
   industries: [],
   keywords: ["software"],
-  recordTypes: ["company"],
+  recordTypes: ["company" as const],
   publishedAfter: null,
   publishedBefore: null,
   language: null,
