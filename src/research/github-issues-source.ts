@@ -2,7 +2,7 @@ import type { ResearchSource } from "./engine.js";
 import type { ResearchRecord } from "./types.js";
 
 const ENDPOINT = "https://api.github.com/search/issues";
-const MAX_RESPONSE_BYTES = 1_000_000;
+const MAX_RESPONSE_BYTES = 1_000_000;\nconst CACHE_TTL_MS = 60 * 1000;\nconst MIN_REQUEST_INTERVAL_MS = 6_000;
 
 export function createGitHubStarterIssueSource(
   fetcher: typeof fetch = fetch,
