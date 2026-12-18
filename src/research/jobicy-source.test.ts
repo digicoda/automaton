@@ -29,9 +29,15 @@ describe("Jobicy research source", () => {
     expect(result.coverage[0]?.status).toBe("disabled");
   });
 
+  it("cannot enable Jobicy without the configured owner opt-in environment flag", async () => {
+    const search = vi.fn(async () => [listing]);
+    const source = createJobicyResearchSource(search, { enabled: true, env: {} });
+    expect(source.enabled).toBe(false);
+  });
+
   it("uses the validated brief keyword, preserves attribution, and remains explicit about unknown geography", async () => {
     const search = vi.fn(async () => [listing]);
-    const source = createJobicyResearchSource(search, { enabled: true });
+    const source = createJobicyResearchSource(search, { enabled: true, env: { AUTOMATON_ENABLE_JOBICY: "1" } });
     const briefResult = validateResearchBrief({ topic: "WordPress roles", keywords: ["wordpress"] });
     if (!briefResult.ok) throw new Error("Invalid fixture brief");
     const result = await runResearch(briefResult.brief, [source], { retrievedAt: "2026-12-18T12:00:00Z" });
