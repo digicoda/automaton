@@ -39,7 +39,7 @@ export const REMOTIVE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   quota: {
     recommendedScheduledSyncsPerDay: 4,
     maxResultsPerRequest: 25,
-    notes: "Provider advises max 4 requests/day and blocks more than 2/minute. Automaton hard-caps at 4 requests per UTC day, spaces uncached calls by at least 30 seconds, caches for 6 hours, caps response at 1 MB and times out at 15 seconds. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
+    notes: "Provider advises max 4 requests/day and blocks more than 2/minute. Automaton hard-caps at 4 requests per UTC day using a persistent SQLite reservation, spaces uncached calls by at least 30 seconds, caches for 6 hours, caps response at 1 MB and times out at 15 seconds. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
   },
   dataRetention: "retain_with_attribution",
   sensitiveDataAllowed: false,
