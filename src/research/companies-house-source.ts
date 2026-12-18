@@ -10,9 +10,6 @@ const MAX_RESPONSE_BYTES = 1_000_000;
 const MAX_ITEMS = 25;
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const MIN_INTERVAL_MS = 1_000;
-let lastRequestAt = 0;
-const cache = new Map<string, { expiresAt: number; items: unknown[] }>();
-
 export function createCompaniesHouseResearchSource(
   fetcher: typeof fetch = fetch,
   options: {
@@ -23,6 +20,8 @@ export function createCompaniesHouseResearchSource(
 ): ResearchSource {
   const env = options.env ?? process.env;
   const apiKey = env.COMPANIES_HOUSE_API_KEY?.trim() ?? "";
+  let lastRequestAt = 0;
+  const cache = new Map<string, { expiresAt: number; items: unknown[] }>();
   const enabled = options.enabled === true &&
     env.AUTOMATON_ENABLE_COMPANIES_HOUSE === "1" &&
     apiKey.length >= 8;
