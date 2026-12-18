@@ -1,4 +1,5 @@
 import type { ResearchSource } from "./engine.js";
+import { createHash } from "node:crypto";
 
 /**
  * Companies House is a UK-only legal-entity discovery source.
@@ -45,6 +46,17 @@ export function createCompaniesHouseResearchSource(
       const now = (options.now ?? Date.now)();
       const cached = cache.get(cacheKey);
       if (cached && cached.expiresAt > now) return cached.items.slice(0, Math.min(limit, MAX_ITEMS));
+      const persistedKey = "research:cache:companies-house:" + createHash("sha256").update(cacheKey).digest("hex");
+      const persisted = options.quotaStore?.get(persistedKey);
+      if (persisted) {
+        try {
+          const entry = JSON.parse(persisted) as { expiresAt?: number; items?: unknown[] };
+          if (typeof entry.expiresAt === "number" && entry.expiresAt > now && Array.isArray(entry.items)) {
+            cache.set(cacheKey, { expiresAt: entry.expiresAt, items: entry.items });
+            return entry.items.slice(0, Math.min(limit, MAX_ITEMS));
+          }
+        } catch { /* Ignore malformed cache and refresh from source. */ }
+      }
 
       const waitMs = Math.max(0, MIN_INTERVAL_MS - (now - lastRequestAt));
       if (waitMs > 0) await delay(waitMs, signal);
@@ -75,7 +87,10 @@ export function createCompaniesHouseResearchSource(
       try { parsed = JSON.parse(body); } catch { throw new Error("Companies House returned invalid JSON."); }
       if (!isRecord(parsed) || !Array.isArray(parsed.items)) throw new Error("Companies House returned an unexpected response.");
       const items = parsed.items.slice(0, Math.min(limit, MAX_ITEMS));
-      cache.set(cacheKey, { expiresAt: (options.now ?? Date.now)() + CACHE_TTL_MS, items });
+      const expiresAt = (options.now ?? Date.now)() + CACHE_TTL_MS;
+      cache.set(cacheKey, { expiresAt, items });
+      const serializedCache = JSON.stringify({ expiresAt, items });
+      if (Buffer.byteLength(serializedCache, "utf8") <= 200_000) options.quotaStore?.set(persistedKey, serializedCache);
       return items;
     },
     normalize: (item, retrievedAt) => mapCompany(item, retrievedAt),
