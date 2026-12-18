@@ -39,13 +39,11 @@ export function createRemotiveResearchSource(
         requestsToday = 0;
       }
       const quotaKey = "research:remotive:requests:" + today;
-      const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
-      if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       const url = new URL(ENDPOINT);
       url.searchParams.set("search", keyword);
       url.searchParams.set("limit", String(boundedLimit));
+      requestsToday = await reserveDailyQuota(options.quotaStore, quotaKey, requestsToday, lastRequestAt);
       lastRequestAt = Date.now();
-      requestsToday = await reserveDailyQuota(options.quotaStore, quotaKey, requestsToday);
       const response = await fetcher(url, {
         method: "GET",
         headers: { Accept: "application/json", "User-Agent": "DigiCoda-Automaton/0.1 (read-only opportunity research)" },
@@ -137,11 +135,14 @@ async function reserveDailyQuota(
   store: { get(key: string): string | undefined; set(key: string, value: string): void } | undefined,
   key: string,
   localCount: number,
+  localLastRequestAt: number,
 ): Promise<number> {
   if (!store) {
     if (localCount >= MAX_REQUESTS_PER_UTC_DAY) {
       throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
     }
+    const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - localLastRequestAt));
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
     return localCount + 1;
   }
   let release!: () => void;
@@ -154,8 +155,13 @@ async function reserveDailyQuota(
     if (count >= MAX_REQUESTS_PER_UTC_DAY) {
       throw new Error("Remotive daily public API request ceiling reached (4/day); use cached results or try tomorrow.");
     }
+    const lastRequestAt = Number(store.get("research:remotive:last-request-at") ?? 0);
+    const safeLastRequestAt = Number.isFinite(lastRequestAt) && lastRequestAt > 0 ? lastRequestAt : 0;
+    const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - safeLastRequestAt));
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
     const next = count + 1;
     store.set(key, String(next));
+    store.set("research:remotive:last-request-at", String(Date.now()));
     return next;
   } finally {
     release();
