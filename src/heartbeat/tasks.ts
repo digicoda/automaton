@@ -70,6 +70,13 @@ export const BUILTIN_TASKS: Record<string, HeartbeatTaskFn> = {
           archiveAction: "save",
         }, { db: taskCtx.db } as never);
         if (typeof result === "string" && result.startsWith("No earning-opportunity sources are enabled")) continue;
+        if (typeof result !== "string") throw new Error("Scheduled research returned an invalid result.");
+        let parsed: unknown;
+        try { parsed = JSON.parse(result); } catch { throw new Error("Scheduled research did not return a JSON report."); }
+        if (!parsed || typeof parsed !== "object" || !("archive" in parsed) ||
+            !(parsed as { archive?: { id?: unknown } }).archive?.id) {
+          throw new Error("Scheduled research report was not archived; the search remains due for retry.");
+        }
         markResearchSearchRun(taskCtx.db, saved.id);
         completed += 1;
       } catch (error) {
