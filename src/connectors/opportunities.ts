@@ -51,7 +51,7 @@ export function createOpportunitySearchTool(
       required: ["keyword"],
       additionalProperties: false
     },
-    execute: async (args) => {
+    execute: async (args, context) => {
       const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
       if (keyword.length < 2 || keyword.length > 140) return "keyword must contain 2–140 characters.";
       const count = typeof args.count === "number" ? args.count : 25;
@@ -69,12 +69,19 @@ export function createOpportunitySearchTool(
       });
       if (!briefResult.ok) return `Invalid research brief: ${briefResult.errors.join(" ")}`;
 
-      const enabledSources = sources.filter((source) => source.enabled && (args.includePortfolioIssues !== false || source.id !== "github-starter-issues"));
+      const db = context?.db;
+      const quotaStore = db && typeof db.getKV === "function" && typeof db.setKV === "function"
+        ? { get: (key: string) => db.getKV(key), set: (key: string, value: string) => db.setKV(key, value) }
+        : undefined;
+      const requestSources = sources.map((source) => source.id === "remotive"
+        ? createRemotiveResearchSource(fetcher, { enabled: true, env, quotaStore })
+        : source);
+      const enabledSources = requestSources.filter((source) => source.enabled && (args.includePortfolioIssues !== false || source.id !== "github-starter-issues"));
       if (enabledSources.length === 0) {
         return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, then restart Automaton. No network request was made.";
       }
 
-      const result = await runResearch(briefResult.brief, sources);
+      const result = await runResearch(briefResult.brief, requestSources);
       const opportunities = result.records.map((record) => ({
         recordType: record.recordType,
         title: record.title,
