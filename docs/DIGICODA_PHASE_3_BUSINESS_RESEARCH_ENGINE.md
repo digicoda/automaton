@@ -176,7 +176,8 @@ This is a research shortlist, not a promise that accounts or tasks are currently
 | Appen Experts | Expert review, software engineering, language/domain expertise; medium entry barrier and qualification process. | Current official site lists software engineering and multiple expert categories, says rates depend on location/skills, supports local-currency withdrawals including Payoneer/AirTM/bank transfer, and says it never charges a join fee. It does not publish a complete Pakistan eligibility list; verify during signup. |
 | Clickworker | Small microtasks, data categorization, writing/research; relatively low technical barrier, variable task supply. | Registration is country/workload dependent. Payment options vary by country; verify Payoneer or another supported payout in the account before working. Do not assume Pakistan onboarding is open. |
 | Upwork | Higher-value AI automation, WordPress, e-commerce and software contracts; requires portfolio and proposal effort. | Platform access is available in 180+ countries, but most proposals require Connects. The official API approval requirements are high, so keep API integration out of scope; use the platform directly. |
-| GitHub starter issues | Low-cost practice, portfolio proof, references and experience; not immediate income. | Integrated as an opt-in source. Never label a starter issue as paid unless the repository owner explicitly documents a reward and terms. |
+| WantBuilt | Public software requests, short website tasks, AI product builds and ongoing contracts; browse without signup, applications currently free. | Strong manual lead source. No official API was verified, so it is not scraped or auto-ingested. No in-platform escrow/payment guarantee; agree scope, milestones, IP and payment directly before starting. |
+| GitHub starter issues / possible bounties | Low-cost practice, portfolio proof, references and experience; some issues may mention rewards. | Integrated as an opt-in source. `good first issue` / `help wanted` is unpaid by default. Reward language is flagged only as a possible unverified bounty; inspect sponsor, amount, terms and payout on the original issue. |
 | Prolific | Paid research studies, low technical barrier. | Pakistan is not on the current supported participant-country list; do not recommend it as a currently available route. |
 | Mindrift | AI evaluation / expert annotation. | Current official eligibility page lists Pakistan among locations where new registrations are not supported; existing accounts may be treated differently. |
 | Outlier | AI model evaluation and expert tasks. | Its current official work-location list does not include Pakistan; do not present it as currently eligible from Pakistan. |
@@ -184,11 +185,26 @@ This is a research shortlist, not a promise that accounts or tasks are currently
 
 ### Other methods worth researching next
 
+- **WantBuilt project requests:** the current public board shows live website, AI product and software requests. Browsing is open and applications are currently free, but there is no in-platform escrow/payment guarantee. Treat it as a manual lead source until an official permitted API/feed is available; do not scrape or auto-apply.
 - **Public employer ATS boards:** Greenhouse, Lever, Ashby and SmartRecruiters expose public job-posting endpoints for a known employer. This is useful for monitoring a curated target-company list, but it does not discover companies by itself. Add only after an owner-approved employer list and each ATS's current terms are reviewed.
 - **Small fixed-scope service offers:** use public service requests and RFPs to identify a narrow deliverable such as a WordPress speed audit, broken checkout repair, product-catalog cleanup, AI FAQ assistant, n8n lead-routing workflow, or technical SEO issue report. Prepare a proposal/draft locally; human approval remains mandatory before contact.
 - **AI evaluation / data operations:** language evaluation, answer ranking, transcription review, data labeling and software QA can be easier entry points than full software contracts, but availability is project- and country-specific. Never pay a registration fee; verify the official domain and payout terms.
 - **Hackathons and challenge prizes:** useful for portfolio and occasional prize opportunities, but competitive and not recurring income. Show them separately from jobs and contracts.
 - **Bounties:** only call a task a cash bounty when the original issue/repository clearly states the reward, sponsor, eligibility, acceptance criteria and payout conditions. GitHub labels such as `good first issue` or `help wanted` are not proof of payment.
+
+### Connector opt-ins
+
+Set only the sources you have reviewed and want to use, then restart Automaton:
+
+- `AUTOMATON_ENABLE_JOBICY=1` — Jobicy remote jobs.
+- `AUTOMATON_ENABLE_REMOTIVE=1` — Remotive remote jobs.
+- `AUTOMATON_ENABLE_GITHUB_ISSUES=1` — GitHub starter issues and possible reward mentions.
+
+All are off by default. The agent tool is exposed only in local-only mode through the Automaton inference tool-call loop. It is not a connection from the Automaton process into the hosted ChatGPT app.
+
+### ChatGPT / MCP distinction
+
+Jobicy independently hosts a public read-only MCP endpoint at `https://jobicy.com/mcp` and documents a ChatGPT plugin/connector route, subject to directory and workspace availability. This is a separate direct Jobicy-to-ChatGPT connection. DigiCoda's own `opportunity_search` tool integrates the research engine into Automaton's local agent; it does not make the private/local Automaton runtime callable from ChatGPT. A future ChatGPT-to-Automaton bridge would require a separately secured, authenticated, owner-controlled remote MCP/API gateway and must not expose the local workspace or credentials.
 
 ### Explicitly excluded from automated collection
 
