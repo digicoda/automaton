@@ -23,6 +23,8 @@ import { getMetrics } from "../observability/metrics.js";
 import { AlertEngine, createDefaultAlertRules } from "../observability/alerts.js";
 import { metricsInsertSnapshot, metricsPruneOld } from "../state/database.js";
 import { ulid } from "ulid";
+import { createOpportunitySearchTool } from "../connectors/opportunities.js";
+import { getDueResearchSearches, markResearchSearchRun } from "../research/persistence.js";
 
 const logger = createLogger("heartbeat.tasks");
 
@@ -44,6 +46,49 @@ export const COLONY_TASK_INTERVALS_MS = {
 } as const;
 
 export const BUILTIN_TASKS: Record<string, HeartbeatTaskFn> = {
+  research_saved_search_refresh: async (_ctx: TickContext, taskCtx: HeartbeatLegacyContext) => {
+    const due = getDueResearchSearches(taskCtx.db).slice(0, 1);
+    if (due.length === 0) return { shouldWake: false };
+    const env = process.env;
+    const hasEnabledSource = env.AUTOMATON_ENABLE_JOBICY === "1" ||
+      env.AUTOMATON_ENABLE_REMOTIVE === "1" || env.AUTOMATON_ENABLE_GITHUB_ISSUES === "1" ||
+      (env.AUTOMATON_ENABLE_COMPANIES_HOUSE === "1" && !!env.COMPANIES_HOUSE_API_KEY?.trim());
+    if (!hasEnabledSource) return { shouldWake: false };
+    const tool = createOpportunitySearchTool(fetch, env);
+    let completed = 0;
+    for (const saved of due) {
+      try {
+        const result = await tool.execute({
+          keyword: saved.keyword,
+          countries: saved.countries,
+          regions: saved.regions,
+          industries: saved.industries,
+          count: saved.count,
+          includePortfolioIssues: saved.includePortfolioIssues,
+          includeCompanies: saved.includeCompanies,
+          format: "json",
+          archiveAction: "save",
+        }, { db: taskCtx.db } as never);
+        if (typeof result === "string" && result.startsWith("No earning-opportunity sources are enabled")) continue;
+        if (typeof result !== "string") throw new Error("Scheduled research returned an invalid result.");
+        let parsed: unknown;
+        try { parsed = JSON.parse(result); } catch { throw new Error("Scheduled research did not return a JSON report."); }
+        if (!parsed || typeof parsed !== "object" || !("archive" in parsed) ||
+            !(parsed as { archive?: { id?: unknown } }).archive?.id) {
+          throw new Error("Scheduled research report was not archived; the search remains due for retry.");
+        }
+        markResearchSearchRun(taskCtx.db, saved.id);
+        completed += 1;
+      } catch (error) {
+        logger.warn("Scheduled research refresh failed", {
+          searchId: saved.id,
+          error: error instanceof Error ? error.message : "Unknown error",
+        });
+        // Keep the search due; a later heartbeat tick can retry after transient failures.
+      }
+    }
+    return { shouldWake: false, message: completed ? `Archived ${completed} scheduled research report(s).` : undefined };
+  },
   heartbeat_ping: async (ctx: TickContext, taskCtx: HeartbeatLegacyContext) => {
     // Use ctx.creditBalance instead of calling conway.getCreditsBalance()
     const credits = ctx.creditBalance;
@@ -146,55 +191,13 @@ export const BUILTIN_TASKS: Record<string, HeartbeatTaskFn> = {
   },
 
   check_usdc_balance: async (ctx: TickContext, taskCtx: HeartbeatLegacyContext) => {
-    // Use ctx.usdcBalance instead of calling getUsdcBalance()
-    const balance = ctx.usdcBalance;
-    const credits = ctx.creditBalance;
-
+    // This task is read-only. It records balances for visibility but never
+    // converts USDC into credits or triggers a payment.
     taskCtx.db.setKV("last_usdc_check", JSON.stringify({
-      balance,
-      credits,
+      balance: ctx.usdcBalance,
+      credits: ctx.creditBalance,
       timestamp: new Date().toISOString(),
     }));
-
-    const MIN_TOPUP_USD = 5;
-    if (balance >= MIN_TOPUP_USD && (ctx.survivalTier === "critical" || ctx.survivalTier === "dead")) {
-      // Cooldown: don't attempt more than once every 5 minutes to avoid
-      // hammering the payment endpoint on repeated ticks.
-      const AUTO_TOPUP_COOLDOWN_MS = 5 * 60 * 1000;
-      const lastAttempt = taskCtx.db.getKV("last_auto_topup_attempt");
-      if (lastAttempt && Date.now() - new Date(lastAttempt).getTime() < AUTO_TOPUP_COOLDOWN_MS) {
-        return { shouldWake: false };
-      }
-
-      taskCtx.db.setKV("last_auto_topup_attempt", new Date().toISOString());
-
-      const { bootstrapTopup } = await import("../conway/topup.js");
-      const result = await bootstrapTopup({
-        apiUrl: taskCtx.config.conwayApiUrl,
-        account: taskCtx.identity.account,
-        creditsCents: credits,
-        chainType: taskCtx.config.chainType || taskCtx.identity.chainType || "evm",
-      });
-
-      if (result?.success) {
-        logger.info(
-          `Auto-topup successful: $${result.amountUsd} USD → ${result.creditsCentsAdded} credit cents`,
-        );
-        return {
-          shouldWake: true,
-          message: `Auto-topped up $${result.amountUsd} in credits (was $${(credits / 100).toFixed(2)}). USDC remaining: ~$${(balance - result.amountUsd).toFixed(2)}.`,
-        };
-      }
-
-      // Topup failed — wake the agent so it can handle it manually
-      const errMsg = result?.error ?? "unknown error";
-      logger.warn(`Auto-topup failed: ${errMsg}`);
-      return {
-        shouldWake: true,
-        message: `Low credits ($${(credits / 100).toFixed(2)}) with USDC available ($${balance.toFixed(2)}) but auto-topup failed: ${errMsg}. Use topup_credits to retry.`,
-      };
-    }
-
     return { shouldWake: false };
   },
 

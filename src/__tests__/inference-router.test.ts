@@ -219,11 +219,28 @@ describe("InferenceRouter", () => {
   beforeEach(() => {
     registry = new ModelRegistry(db);
     registry.initialize();
-    budget = new InferenceBudgetTracker(db, DEFAULT_MODEL_STRATEGY_CONFIG);
+    // These legacy routing/budget tests explicitly enable mocked paid models.
+    // Production defaults remain local-only and keep every remote model disabled.
+    registry.setEnabled("gpt-5.2", true);
+    registry.setEnabled("gpt-5-mini", true);
+    budget = new InferenceBudgetTracker(db, {
+      ...DEFAULT_MODEL_STRATEGY_CONFIG,
+      inferenceModel: "gpt-5.2",
+      lowComputeModel: "gpt-5-mini",
+      criticalModel: "gpt-5-mini",
+    });
     router = new InferenceRouter(db, registry, budget);
   });
 
   describe("selectModel", () => {
+    it("uses the local Ollama model when the production default strategy is selected", () => {
+      const localBudget = new InferenceBudgetTracker(db, DEFAULT_MODEL_STRATEGY_CONFIG);
+      const localRouter = new InferenceRouter(db, registry, localBudget);
+      const model = localRouter.selectModel("normal", "agent_turn");
+      expect(model?.modelId).toBe("qwen2.5:3b");
+      expect(model?.provider).toBe("ollama");
+    });
+
     it("returns correct model for normal/agent_turn", () => {
       const model = router.selectModel("normal", "agent_turn");
       expect(model).not.toBeNull();
@@ -324,6 +341,9 @@ describe("InferenceRouter", () => {
     it("returns error when budget is exhausted", async () => {
       const strictBudget = new InferenceBudgetTracker(db, {
         ...DEFAULT_MODEL_STRATEGY_CONFIG,
+        inferenceModel: "gpt-5.2",
+        lowComputeModel: "gpt-5-mini",
+        criticalModel: "gpt-5-mini",
         perCallCeilingCents: 1, // Very low ceiling
       });
       const strictRouter = new InferenceRouter(db, registry, strictBudget);
@@ -347,6 +367,9 @@ describe("InferenceRouter", () => {
     it("enforces session budget when configured", async () => {
       const sessionBudget = new InferenceBudgetTracker(db, {
         ...DEFAULT_MODEL_STRATEGY_CONFIG,
+        inferenceModel: "gpt-5.2",
+        lowComputeModel: "gpt-5-mini",
+        criticalModel: "gpt-5-mini",
         sessionBudgetCents: 5,
       });
       const sessionRouter = new InferenceRouter(db, registry, sessionBudget);
@@ -743,13 +766,13 @@ describe("Static Model Baseline", () => {
 
   it("all models have positive pricing", () => {
     for (const model of STATIC_MODEL_BASELINE) {
-      expect(model.costPer1kInput).toBeGreaterThan(0);
-      expect(model.costPer1kOutput).toBeGreaterThan(0);
+      expect(model.costPer1kInput).toBeGreaterThanOrEqual(0);
+      expect(model.costPer1kOutput).toBeGreaterThanOrEqual(0);
     }
   });
 
   it("all models have valid provider", () => {
-    const validProviders = ["openai", "anthropic", "conway", "other"];
+    const validProviders = ["openai", "anthropic", "conway", "ollama", "other"];
     for (const model of STATIC_MODEL_BASELINE) {
       expect(validProviders).toContain(model.provider);
     }
@@ -954,10 +977,10 @@ describe("Inference DB Helpers", () => {
 
 describe("DEFAULT_MODEL_STRATEGY_CONFIG", () => {
   it("has sensible defaults", () => {
-    expect(DEFAULT_MODEL_STRATEGY_CONFIG.inferenceModel).toBe("gpt-5.2");
-    expect(DEFAULT_MODEL_STRATEGY_CONFIG.lowComputeModel).toBe("gpt-5-mini");
-    expect(DEFAULT_MODEL_STRATEGY_CONFIG.criticalModel).toBe("gpt-5-mini");
-    expect(DEFAULT_MODEL_STRATEGY_CONFIG.enableModelFallback).toBe(true);
+    expect(DEFAULT_MODEL_STRATEGY_CONFIG.inferenceModel).toBe("qwen2.5:3b");
+    expect(DEFAULT_MODEL_STRATEGY_CONFIG.lowComputeModel).toBe("qwen2.5:3b");
+    expect(DEFAULT_MODEL_STRATEGY_CONFIG.criticalModel).toBe("qwen2.5:3b");
+    expect(DEFAULT_MODEL_STRATEGY_CONFIG.enableModelFallback).toBe(false);
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.hourlyBudgetCents).toBe(0); // no limit
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.sessionBudgetCents).toBe(0); // no limit
     expect(DEFAULT_MODEL_STRATEGY_CONFIG.perCallCeilingCents).toBe(0); // no limit

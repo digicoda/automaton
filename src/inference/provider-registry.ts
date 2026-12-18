@@ -55,16 +55,16 @@ const DEFAULT_EMERGENCY_STOP_CREDITS = 100;
 
 const DEFAULT_TIER_DEFAULTS: Record<ModelTier, TierDefault> = {
   reasoning: {
-    preferredProvider: "openai",
-    fallbackOrder: ["groq", "together"],
+    preferredProvider: "local",
+    fallbackOrder: [],
   },
   fast: {
-    preferredProvider: "groq",
-    fallbackOrder: ["openai", "together", "local"],
+    preferredProvider: "local",
+    fallbackOrder: [],
   },
   cheap: {
-    preferredProvider: "groq",
-    fallbackOrder: ["together", "local", "openai"],
+    preferredProvider: "local",
+    fallbackOrder: [],
   },
 };
 
@@ -111,8 +111,8 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 500,
     maxTokensPerMinute: 2_000_000,
-    priority: 1,
-    enabled: true,
+    priority: 20,
+    enabled: false,
   },
   {
     id: "groq",
@@ -156,8 +156,8 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 14400,
     maxTokensPerMinute: 500000,
-    priority: 2,
-    enabled: true,
+    priority: 21,
+    enabled: false,
   },
   {
     id: "together",
@@ -201,7 +201,7 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 600,
     maxTokensPerMinute: 1_000_000,
-    priority: 3,
+    priority: 22,
     enabled: false,
   },
   {
@@ -211,10 +211,10 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     apiKeyEnvVar: "LOCAL_API_KEY",
     models: [
       {
-        id: "llama3.3:70b",
-        tier: "fast",
-        contextWindow: 131072,
-        maxOutputTokens: 8192,
+        id: "qwen2.5:3b",
+        tier: "reasoning",
+        contextWindow: 32768,
+        maxOutputTokens: 4096,
         costPerInputToken: 0,
         costPerOutputToken: 0,
         supportsTools: true,
@@ -222,10 +222,21 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
         supportsStreaming: true,
       },
       {
-        id: "llama3.1:8b",
-        tier: "cheap",
-        contextWindow: 131072,
+        id: "qwen2.5:3b",
+        tier: "fast",
+        contextWindow: 32768,
         maxOutputTokens: 4096,
+        costPerInputToken: 0,
+        costPerOutputToken: 0,
+        supportsTools: true,
+        supportsVision: false,
+        supportsStreaming: true,
+      },
+      {
+        id: "qwen2.5:3b",
+        tier: "cheap",
+        contextWindow: 32768,
+        maxOutputTokens: 2048,
         costPerInputToken: 0,
         costPerOutputToken: 0,
         supportsTools: true,
@@ -235,8 +246,8 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
     ],
     maxRequestsPerMinute: 100,
     maxTokensPerMinute: 200000,
-    priority: 10,
-    enabled: false,
+    priority: 1,
+    enabled: true,
   },
 ];
 
@@ -282,7 +293,15 @@ export class ProviderRegistry {
       const raw = JSON.parse(fs.readFileSync(configPath, "utf-8")) as ProviderConfigFile;
       const configuredProviders = normalizeProviders(raw.providers);
       if (configuredProviders.length > 0) {
-        providers = configuredProviders;
+        // Merge custom entries over built-ins instead of replacing the local
+        // Ollama provider. A partial config must never remove the free local
+        // route and accidentally force a remote provider.
+        const configuredById = new Map<string, ProviderConfig>(configuredProviders.map((provider) => [provider.id, provider] as const));
+        const defaultIds = new Set(providers.map((provider) => provider.id));
+        providers = providers.map((provider) => configuredById.get(provider.id) ?? provider);
+        for (const provider of configuredProviders) {
+          if (!defaultIds.has(provider.id)) providers.push(provider);
+        }
       }
 
       if (raw.tierDefaults && typeof raw.tierDefaults === "object") {
@@ -458,6 +477,19 @@ export class ProviderRegistry {
 
   private isProviderActive(provider: ProviderConfig): boolean {
     if (!provider.enabled) {
+      return false;
+    }
+
+    // Every remote provider is treated as paid until a separate verified-free
+    // quota adapter exists. Persistent enablement and per-run approval are both
+    // required; a provider outage never authorizes a different paid fallback.
+    if (
+      provider.id !== "local" &&
+      !(
+        process.env.AUTOMATON_ALLOW_PAID_INFERENCE === "1" &&
+        process.env.AUTOMATON_APPROVE_PAID_INFERENCE === "1"
+      )
+    ) {
       return false;
     }
 

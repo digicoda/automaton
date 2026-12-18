@@ -49,6 +49,20 @@ export const TASK_TIMEOUTS: Record<string, number> = {
 
 export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | "updatedAt">[] = [
   {
+    modelId: "qwen2.5:3b",
+    provider: "ollama",
+    displayName: "Qwen 2.5 3B (Local Ollama)",
+    tierMinimum: "critical",
+    costPer1kInput: 0,
+    costPer1kOutput: 0,
+    maxTokens: 4096,
+    contextWindow: 32768,
+    supportsTools: true,
+    supportsVision: false,
+    parameterStyle: "max_tokens",
+    enabled: true,
+  },
+  {
     modelId: "gpt-5.2",
     provider: "openai",
     displayName: "GPT-5.2",
@@ -60,7 +74,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-4.1",
@@ -74,7 +88,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-4.1-mini",
@@ -88,7 +102,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-4.1-nano",
@@ -102,7 +116,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: false,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-5-mini",
@@ -116,7 +130,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
   {
     modelId: "gpt-5.3",
@@ -130,7 +144,7 @@ export const STATIC_MODEL_BASELINE: Omit<ModelEntry, "lastSeen" | "createdAt" | 
     supportsTools: true,
     supportsVision: true,
     parameterStyle: "max_completion_tokens",
-    enabled: true,
+    enabled: false,
   },
 ];
 
@@ -178,13 +192,13 @@ export const DEFAULT_ROUTING_MATRIX: RoutingMatrix = {
 // === Default Model Strategy Config ===
 
 export const DEFAULT_MODEL_STRATEGY_CONFIG: ModelStrategyConfig = {
-  inferenceModel: "gpt-5.2",
-  lowComputeModel: "gpt-5-mini",
-  criticalModel: "gpt-5-mini",
+  inferenceModel: "qwen2.5:3b",
+  lowComputeModel: "qwen2.5:3b",
+  criticalModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
   hourlyBudgetCents: 0,
   sessionBudgetCents: 0,
   perCallCeilingCents: 0,
-  enableModelFallback: true,
+  enableModelFallback: false,
   anthropicApiVersion: "2023-06-01",
 };

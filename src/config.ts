@@ -6,6 +6,7 @@
 
 import fs from "fs";
 import path from "path";
+import os from "node:os";
 import type { AutomatonConfig, TreasuryPolicy, ModelStrategyConfig, SoulConfig } from "./types.js";
 import { DEFAULT_CONFIG, DEFAULT_TREASURY_POLICY, DEFAULT_MODEL_STRATEGY_CONFIG, DEFAULT_SOUL_CONFIG } from "./types.js";
 import { getAutomatonDir } from "./identity/wallet.js";
@@ -32,6 +33,11 @@ export function loadConfig(): AutomatonConfig | null {
 
   try {
     const raw = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+    // Provider secrets must be supplied through environment variables, never
+    // retained in the persisted Automaton configuration.
+    for (const secretKey of ["openaiApiKey", "anthropicApiKey", "openrouterApiKey"]) {
+      if (Object.prototype.hasOwnProperty.call(raw, secretKey)) delete raw[secretKey];
+    }
     const apiKey = raw.conwayApiKey || loadApiKeyFromConfig();
 
     // Deep-merge treasury policy with defaults
@@ -55,6 +61,19 @@ export function loadConfig(): AutomatonConfig | null {
       ...(raw.modelStrategy ?? {}),
     };
 
+    // Migrate known remote-model defaults to local Ollama unless paid
+    // inference has been explicitly enabled by the owner.
+    const isKnownRemoteModel = (modelId: unknown): boolean =>
+      typeof modelId === "string" &&
+      /^(gpt-|o[1-9](?:-|$)|claude|gemini|command-|openai\/|anthropic\/)/i.test(modelId);
+    const remoteInferenceEnabled = raw.localOnly === false && raw.allowPaidInference === true;
+    if (!remoteInferenceEnabled) {
+      if (isKnownRemoteModel(modelStrategy.inferenceModel)) modelStrategy.inferenceModel = "qwen2.5:3b";
+      if (isKnownRemoteModel(modelStrategy.lowComputeModel)) modelStrategy.lowComputeModel = "qwen2.5:3b";
+      if (isKnownRemoteModel(modelStrategy.criticalModel)) modelStrategy.criticalModel = "qwen2.5:3b";
+      if (modelStrategy.enableModelFallback) modelStrategy.enableModelFallback = false;
+    }
+
     // Deep-merge soul config with defaults
     const soulConfig: SoulConfig = {
       ...DEFAULT_SOUL_CONFIG,
@@ -68,7 +87,16 @@ export function loadConfig(): AutomatonConfig | null {
         typeof raw.sandboxId === "string"
           ? raw.sandboxId.trim()
           : DEFAULT_CONFIG.sandboxId,
-      conwayApiKey: apiKey,
+      conwayApiKey: apiKey || "",
+      // External provider credentials are read from the process environment only.
+      openaiApiKey: process.env.OPENAI_API_KEY || undefined,
+      anthropicApiKey: process.env.ANTHROPIC_API_KEY || undefined,
+      localOnly: raw.localOnly !== false,
+      workspaceDir: raw.workspaceDir || DEFAULT_CONFIG.workspaceDir,
+      inferenceModel: !remoteInferenceEnabled && isKnownRemoteModel(raw.inferenceModel)
+        ? "qwen2.5:3b"
+        : (raw.inferenceModel || DEFAULT_CONFIG.inferenceModel),
+      allowPaidInference: raw.allowPaidInference === true,
       treasuryPolicy,
       modelStrategy,
       soulConfig,
@@ -77,6 +105,17 @@ export function loadConfig(): AutomatonConfig | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Remove external provider secrets before writing configuration to disk.
+ * Provider credentials are supplied through environment variables.
+ */
+export function sanitizeConfigForPersistence(
+  config: AutomatonConfig,
+): Omit<AutomatonConfig, "openaiApiKey" | "anthropicApiKey"> {
+  const { openaiApiKey: _openaiApiKey, anthropicApiKey: _anthropicApiKey, ...safeConfig } = config;
+  return safeConfig;
 }
 
 /**
@@ -91,7 +130,7 @@ export function saveConfig(config: AutomatonConfig): void {
 
   const configPath = getConfigPath();
   const toSave = {
-    ...config,
+    ...sanitizeConfigForPersistence(config),
     treasuryPolicy: config.treasuryPolicy ?? DEFAULT_TREASURY_POLICY,
     modelStrategy: config.modelStrategy ?? DEFAULT_MODEL_STRATEGY_CONFIG,
     soulConfig: config.soulConfig ?? DEFAULT_SOUL_CONFIG,
@@ -105,8 +144,9 @@ export function saveConfig(config: AutomatonConfig): void {
  * Resolve ~ paths to absolute paths.
  */
 export function resolvePath(p: string): string {
-  if (p.startsWith("~")) {
-    return path.join(process.env.HOME || "/root", p.slice(1));
+  if (p === "~") return os.homedir();
+  if (p.startsWith("~/") || p.startsWith("~\\")) {
+    return path.join(os.homedir(), p.slice(2));
   }
   return p;
 }
@@ -123,6 +163,7 @@ export function createConfig(params: {
   sandboxId: string;
   walletAddress: string;
   apiKey: string;
+  localOnly?: boolean;
   openaiApiKey?: string;
   anthropicApiKey?: string;
   ollamaBaseUrl?: string;
@@ -140,11 +181,14 @@ export function createConfig(params: {
     sandboxId: normalizedSandboxId,
     conwayApiUrl:
       DEFAULT_CONFIG.conwayApiUrl || "https://api.conway.tech",
-    conwayApiKey: params.apiKey,
+    conwayApiKey: params.apiKey || "",
+    localOnly: params.localOnly ?? true,
+    allowPaidInference: false,
     openaiApiKey: params.openaiApiKey,
     anthropicApiKey: params.anthropicApiKey,
-    ollamaBaseUrl: params.ollamaBaseUrl,
-    inferenceModel: DEFAULT_CONFIG.inferenceModel || "gpt-5.2",
+    ollamaBaseUrl: params.ollamaBaseUrl || "http://localhost:11434",
+    workspaceDir: DEFAULT_CONFIG.workspaceDir || "~/.automaton/workspace",
+    inferenceModel: DEFAULT_CONFIG.inferenceModel || "qwen2.5:3b",
     maxTokensPerTurn: DEFAULT_CONFIG.maxTokensPerTurn || 4096,
     heartbeatConfigPath:
       DEFAULT_CONFIG.heartbeatConfigPath || "~/.automaton/heartbeat.yml",

@@ -43,7 +43,18 @@ function makeMissingPath(): string {
 }
 
 function createRegistryFromDefaults(): ProviderRegistry {
-  return ProviderRegistry.fromConfig(makeMissingPath());
+  const filePath = makeTempConfigFile({
+    providers: [
+      { id: "openai", enabled: true },
+      { id: "groq", enabled: true },
+    ],
+    tierDefaults: {
+      reasoning: { preferredProvider: "openai", fallbackOrder: ["groq"] },
+      fast: { preferredProvider: "groq", fallbackOrder: ["openai"] },
+      cheap: { preferredProvider: "groq", fallbackOrder: ["openai"] },
+    },
+  });
+  return ProviderRegistry.fromConfig(filePath);
 }
 
 function providerIdsForTier(registry: ProviderRegistry, tier: ModelTier, survivalMode = false): string[] {
@@ -56,6 +67,8 @@ describe("ProviderRegistry", () => {
     process.env = { ...ORIGINAL_ENV };
     delete process.env.AUTOMATON_CREDITS_BALANCE;
     delete process.env.AUTOMATON_INFERENCE_TASK_TYPE;
+    process.env.AUTOMATON_ALLOW_PAID_INFERENCE = "1";
+    process.env.AUTOMATON_APPROVE_PAID_INFERENCE = "1";
   });
 
   afterAll(() => {
@@ -68,12 +81,14 @@ describe("ProviderRegistry", () => {
     const providers = registry.getProviders();
     expect(providers.length).toBe(4);
     expect(providers.map((provider) => provider.id)).toEqual([
+      "local",
       "openai",
       "groq",
       "together",
-      "local",
     ]);
-    expect(providers.find((provider) => provider.id === "openai")?.enabled).toBe(true);
+    expect(providers.find((provider) => provider.id === "local")?.enabled).toBe(true);
+    expect(providers.find((provider) => provider.id === "openai")?.enabled).toBe(false);
+    expect(providers.find((provider) => provider.id === "groq")?.enabled).toBe(false);
     expect(providers.find((provider) => provider.id === "together")?.enabled).toBe(false);
   });
 
@@ -84,7 +99,8 @@ describe("ProviderRegistry", () => {
 
     const registry = ProviderRegistry.fromConfig(filePath);
     expect(registry.getProviders().length).toBe(4);
-    expect(registry.resolveModel("reasoning").provider.id).toBe("openai");
+    expect(registry.resolveModel("reasoning").provider.id).toBe("local");
+    expect(registry.resolveModel("reasoning").model.id).toBe("qwen2.5:3b");
   });
 
   it("fromConfig applies provider overrides", () => {
@@ -112,18 +128,23 @@ describe("ProviderRegistry", () => {
           ],
         },
       ],
+      tierDefaults: {
+        reasoning: { preferredProvider: "openai", fallbackOrder: ["groq"] },
+      },
     });
 
     const registry = ProviderRegistry.fromConfig(filePath);
     const providers = registry.getProviders();
+    const openai = providers.find((provider) => provider.id === "openai");
 
-    expect(providers).toHaveLength(1);
-    expect(providers[0].name).toBe("OpenAI Custom");
+    expect(providers).toHaveLength(4);
+    expect(openai?.name).toBe("OpenAI Custom");
     expect(registry.resolveModel("reasoning").model.id).toBe("gpt-x");
   });
 
   it("fromConfig applies custom tier defaults", () => {
     const filePath = makeTempConfigFile({
+      providers: [{ id: "openai", enabled: true }],
       tierDefaults: {
         fast: {
           preferredProvider: "openai",
@@ -187,7 +208,7 @@ describe("ProviderRegistry", () => {
 
   it("resolveCandidates returns fallback order for reasoning tier", () => {
     const registry = createRegistryFromDefaults();
-    expect(providerIdsForTier(registry, "reasoning")).toEqual(["openai", "groq"]);
+    expect(providerIdsForTier(registry, "reasoning")).toEqual(["openai", "groq", "local"]);
   });
 
   it("resolveCandidates skips providers disabled in config", () => {
@@ -195,7 +216,7 @@ describe("ProviderRegistry", () => {
     const fastCandidates = providerIdsForTier(registry, "fast");
 
     expect(fastCandidates).not.toContain("together");
-    expect(fastCandidates).not.toContain("local");
+    expect(fastCandidates).toContain("local");
   });
 
   it("resolveModel in survival mode downgrades reasoning to fast", () => {
@@ -224,6 +245,7 @@ describe("ProviderRegistry", () => {
   it("survival mode falls back to original tier when downgraded tier has no model", () => {
     const filePath = makeTempConfigFile({
       providers: [
+        { id: "local", enabled: false },
         {
           id: "openai",
           baseUrl: "https://api.openai.com/v1",
@@ -258,10 +280,10 @@ describe("ProviderRegistry", () => {
     const registry = createRegistryFromDefaults();
 
     registry.disableProvider("openai", "manual", 60_000);
-    expect(providerIdsForTier(registry, "reasoning")).toEqual(["groq"]);
+    expect(providerIdsForTier(registry, "reasoning")).toEqual(["groq", "local"]);
 
     registry.enableProvider("openai");
-    expect(providerIdsForTier(registry, "reasoning")).toEqual(["openai", "groq"]);
+    expect(providerIdsForTier(registry, "reasoning")).toEqual(["openai", "groq", "local"]);
   });
 
   it("disableProvider ignores unknown provider IDs", () => {
@@ -282,10 +304,10 @@ describe("ProviderRegistry", () => {
     const registry = createRegistryFromDefaults();
     registry.disableProvider("openai", "maintenance", 5_000);
 
-    expect(providerIdsForTier(registry, "reasoning")).toEqual(["groq"]);
+    expect(providerIdsForTier(registry, "reasoning")).toEqual(["groq", "local"]);
 
     vi.advanceTimersByTime(5_001);
-    expect(providerIdsForTier(registry, "reasoning")).toEqual(["openai", "groq"]);
+    expect(providerIdsForTier(registry, "reasoning")).toEqual(["openai", "groq", "local"]);
 
     vi.useRealTimers();
   });
@@ -401,6 +423,6 @@ describe("ProviderRegistry", () => {
     registry.resolveModel("reasoning");
     registry.resolveModel("fast");
 
-    expect(openAiCtor).toHaveBeenCalledTimes(4);
+    expect(openAiCtor).toHaveBeenCalledTimes(6);
   });
 });

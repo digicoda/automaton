@@ -114,6 +114,13 @@ describe("isProtectedFile", () => {
     expect(isProtectedFile("/etc/systemd/system/something.service")).toBe(true);
     expect(isProtectedFile("/proc/self/environ")).toBe(true);
   });
+
+  it("recognizes protected paths written with Windows separators on every platform", () => {
+    expect(isProtectedFile("C:\\Users\\test\\.ssh\\id_rsa")).toBe(true);
+    expect(isProtectedFile("C:\\Users\\test\\.automaton\\wallet.json")).toBe(true);
+    expect(isProtectedFile("D:\\repo\\src\\agent\\tools.ts")).toBe(true);
+    expect(isProtectedFile("C:\\temp\\my-tools.ts")).toBe(false);
+  });
 });
 
 // ─── Policy Rules Tests ─────────────────────────────────────────

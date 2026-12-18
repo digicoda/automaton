@@ -52,6 +52,12 @@ export interface AutomatonConfig {
   openaiApiKey?: string;
   anthropicApiKey?: string;
   ollamaBaseUrl?: string;
+  /** Root directory for the restricted local workspace. */
+  workspaceDir?: string;
+  /** Run without Conway services; enabled by default for DigiCoda local mode. */
+  localOnly?: boolean;
+  /** Paid/remote inference needs this persistent owner setting AND a per-run approval. */
+  allowPaidInference?: boolean;
   inferenceModel: string;
   maxTokensPerTurn: number;
   heartbeatConfigPath: string;
@@ -79,7 +85,10 @@ export interface AutomatonConfig {
 
 export const DEFAULT_CONFIG: Partial<AutomatonConfig> = {
   conwayApiUrl: "https://api.conway.tech",
-  inferenceModel: "gpt-5.2",
+  ollamaBaseUrl: "http://localhost:11434",
+  workspaceDir: "~/.automaton/workspace",
+  localOnly: true,
+  inferenceModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
   heartbeatConfigPath: "~/.automaton/heartbeat.yml",
   dbPath: "~/.automaton/state.db",
@@ -161,7 +170,13 @@ export type ToolCategory =
   | "git"
   | "registry"
   | "replication"
-  | "memory";
+  | "memory"
+  | "transfer"
+  | "x402"
+  | "orchestration"
+  | "workspace"
+  | "research"
+  | "social";
 
 export interface ToolContext {
   identity: AutomatonIdentity;
@@ -224,6 +239,8 @@ export interface FinancialState {
   creditsCents: number;
   usdcBalance: number;
   lastChecked: string;
+  /** True when the runtime is local-only and has no external credit balance. */
+  localOnly?: boolean;
 }
 
 export type SurvivalTier = "dead" | "critical" | "low_compute" | "normal" | "high";
@@ -341,6 +358,10 @@ export interface InferenceOptions {
   temperature?: number;
   tools?: InferenceToolDefinition[];
   stream?: boolean;
+  /** Workload classification controls which opted-in free providers may receive this prompt. */
+  workload?: "general" | "job_search" | "client_hunting" | "research" | "content_writing" | "coding" | "development";
+  /** Abort an in-flight provider request when its owning task times out or is cancelled. */
+  signal?: AbortSignal;
 }
 
 export interface InferenceToolDefinition {
@@ -713,6 +734,29 @@ export interface InstalledTool {
 
 // ─── Inference Client Interface ──────────────────────────────────
 
+export interface InferenceProviderCircuitDiagnostic {
+  providerId: string;
+  state: "closed" | "open" | "half_open";
+  consecutiveFailures: number;
+  failureThreshold: number;
+  retryAt: number | null;
+  probeInFlight: boolean;
+}
+
+export interface InferenceDiagnostics {
+  providers: InferenceProviderCircuitDiagnostic[];
+  quotas: Array<{
+    providerId: string;
+    dailyLimit: number;
+    dailyUsed: number;
+    dailyRemaining: number;
+    perMinuteLimit: number;
+    minuteUsed: number;
+    minuteRemaining: number;
+    resetAtUtc: string;
+  }>;
+}
+
 export interface InferenceClient {
   chat(
     messages: ChatMessage[],
@@ -720,6 +764,10 @@ export interface InferenceClient {
   ): Promise<InferenceResponse>;
   setLowComputeMode(enabled: boolean): void;
   getDefaultModel(): string;
+  /** Read-only provider health state; never exposes credentials or prompt data. */
+  getDiagnostics?(): InferenceDiagnostics;
+  /** Release provider resources such as persistent quota databases. */
+  close?(): void;
 }
 
 // ─── Skills ─────────────────────────────────────────────────────
@@ -1185,6 +1233,8 @@ export interface InferenceRequest {
   turnId?: string;
   maxTokens?: number; // override
   tools?: unknown[];
+  /** Optional task classification; sensitive coding/development work defaults to local-only. */
+  workload?: "general" | "job_search" | "client_hunting" | "research" | "content_writing" | "coding" | "development";
 }
 
 export interface InferenceResult {
@@ -1245,14 +1295,14 @@ export interface ModelStrategyConfig {
 }
 
 export const DEFAULT_MODEL_STRATEGY_CONFIG: ModelStrategyConfig = {
-  inferenceModel: "gpt-5.2",
-  lowComputeModel: "gpt-5-mini",
-  criticalModel: "gpt-5-mini",
+  inferenceModel: "qwen2.5:3b",
+  lowComputeModel: "qwen2.5:3b",
+  criticalModel: "qwen2.5:3b",
   maxTokensPerTurn: 4096,
   hourlyBudgetCents: 0,
   sessionBudgetCents: 0,
   perCallCeilingCents: 0,
-  enableModelFallback: true,
+  enableModelFallback: false,
   anthropicApiVersion: "2023-06-01",
 };
 

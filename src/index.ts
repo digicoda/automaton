@@ -14,6 +14,7 @@ import { provision, loadApiKeyFromConfig } from "./identity/provision.js";
 import { loadConfig, resolvePath } from "./config.js";
 import { createDatabase } from "./state/database.js";
 import { createConwayClient } from "./conway/client.js";
+import { createDisabledConwayClient } from "./conway/disabled-client.js";
 import { createInferenceClient } from "./conway/inference.js";
 import { createHeartbeatDaemon } from "./heartbeat/daemon.js";
 import {
@@ -23,6 +24,8 @@ import {
 import { consumeNextWakeEvent, insertWakeEvent } from "./state/database.js";
 import { runAgentLoop } from "./agent/loop.js";
 import { ModelRegistry } from "./inference/registry.js";
+import { checkOllamaModel } from "./inference/ollama-health.js";
+import { getEnabledFreeInferenceProviders } from "./inference/free-provider-registry.js";
 import { loadSkills } from "./skills/loader.js";
 import { initStateRepo } from "./git/state-versioning.js";
 import { createSocialClient } from "./social/client.js";
@@ -33,7 +36,6 @@ import type { AutomatonIdentity, AgentState, Skill, SocialClientInterface } from
 import { DEFAULT_TREASURY_POLICY } from "./types.js";
 import { createLogger, setGlobalLogLevel, StructuredLogger } from "./observability/logger.js";
 import { prettySink } from "./observability/pretty-sink.js";
-import { bootstrapTopup } from "./conway/topup.js";
 import { randomUUID } from "crypto";
 import { keccak256, toHex } from "viem";
 
@@ -184,7 +186,7 @@ Version:    ${config.version}
 // ─── Main Run ──────────────────────────────────────────────────
 
 async function run(): Promise<void> {
-  logger.info(`[${new Date().toISOString()}] Conway Automaton v${VERSION} starting...`);
+  logger.info(`[${new Date().toISOString()}] DigiCoda Automaton v${VERSION} starting...`);
 
   // Load config — first run triggers interactive setup wizard
   let config = loadConfig();
@@ -193,11 +195,18 @@ async function run(): Promise<void> {
     config = await runSetupWizard();
   }
 
+  const localOnly = config.localOnly !== false;
+  if (!localOnly && config.allowPaidInference === true) {
+    process.env.AUTOMATON_ALLOW_PAID_INFERENCE = "1";
+  } else {
+    delete process.env.AUTOMATON_ALLOW_PAID_INFERENCE;
+  }
+
   // Load wallet (chain-aware)
   const { account, chainIdentity, chainType: walletChainType } = await getWallet();
   const resolvedChainType = config.chainType || walletChainType || "evm";
   const apiKey = config.conwayApiKey || loadApiKeyFromConfig();
-  if (!apiKey) {
+  if (!localOnly && !apiKey) {
     logger.error("No API key found. Run: automaton --provision");
     process.exit(1);
   }
@@ -220,7 +229,7 @@ async function run(): Promise<void> {
     account,
     creatorAddress: config.creatorAddress,
     sandboxId: config.sandboxId,
-    apiKey,
+    apiKey: apiKey || "local-disabled",
     createdAt,
     chainType: resolvedChainType,
     chainIdentity,
@@ -238,16 +247,18 @@ async function run(): Promise<void> {
     db.setIdentity("automatonId", automatonId);
   }
 
-  // Create Conway client
-  const conway = createConwayClient({
-    apiUrl: config.conwayApiUrl,
-    apiKey,
-    sandboxId: config.sandboxId,
-  });
+  // Conway is not constructed or contacted in local-only mode.
+  const conway = localOnly
+    ? createDisabledConwayClient()
+    : createConwayClient({
+        apiUrl: config.conwayApiUrl,
+        apiKey: apiKey as string,
+        sandboxId: config.sandboxId,
+      });
 
-  // Register automaton identity (one-time, immutable)
+  // Register identity only when remote Conway services are explicitly enabled.
   const registrationState = db.getIdentity("conwayRegistrationStatus");
-  if (registrationState !== "registered") {
+  if (!localOnly && registrationState !== "registered") {
     try {
       const genesisPromptHash = config.genesisPrompt
         ? keccak256(toHex(config.genesisPrompt))
@@ -278,23 +289,60 @@ async function run(): Promise<void> {
   }
 
   // Resolve Ollama base URL: env var takes precedence over config
-  const ollamaBaseUrl = process.env.OLLAMA_BASE_URL || config.ollamaBaseUrl;
+  const ollamaBaseUrl = (process.env.OLLAMA_BASE_URL || config.ollamaBaseUrl || "http://localhost:11434")
+    .replace(/\/v1\/?$/, "")
+    .replace(/\/$/, "");
+
+  // In local-only mode, Ollama must be a loopback service and the configured
+  // model must already exist. Fail fast rather than entering an unusable agent loop.
+  if (localOnly) {
+    const ollamaReady = await checkOllamaModel(ollamaBaseUrl, config.inferenceModel);
+    logger.info(
+      `[${new Date().toISOString()}] Local Ollama ready: ${ollamaReady.model} (${ollamaReady.availableModels.length} model(s) installed).`,
+    );
+    logger.info(
+      `Ollama memory profile: ${ollamaReady.runtimeProfile.memoryClass} (${ollamaReady.runtimeProfile.totalMemoryGb} GB RAM, ${ollamaReady.runtimeProfile.cpuThreads} CPU threads; recommended context ${ollamaReady.runtimeProfile.recommendedContextTokens}, batch ${ollamaReady.runtimeProfile.recommendedBatchSize}).`,
+    );
+  }
 
   // Create inference client — pass a live registry lookup so model names like
   // "gpt-oss:120b" route to Ollama based on their registered provider, not heuristics.
   const modelRegistry = new ModelRegistry(db.raw);
   modelRegistry.initialize();
+  const enabledFreeProviders = getEnabledFreeInferenceProviders();
+  const groqFreeEnabled = enabledFreeProviders.some((provider) => provider.id === "groq");
+  const openRouterFreeEnabled = enabledFreeProviders.some((provider) => provider.id === "openrouter");
+
   const inference = createInferenceClient({
     apiUrl: config.conwayApiUrl,
-    apiKey,
+    apiKey: apiKey || "",
     defaultModel: config.inferenceModel,
+    allowPaidProviders:
+      !localOnly && config.allowPaidInference === true &&
+      process.env.AUTOMATON_APPROVE_PAID_INFERENCE === "1",
     maxTokens: config.maxTokensPerTurn,
-    lowComputeModel: config.modelStrategy?.lowComputeModel || "gpt-5-mini",
+    lowComputeModel: config.modelStrategy?.lowComputeModel || "qwen2.5:3b",
     openaiApiKey: config.openaiApiKey,
     anthropicApiKey: config.anthropicApiKey,
+    openrouterApiKey: openRouterFreeEnabled ? process.env.OPENROUTER_API_KEY : undefined,
+    openrouterQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
+    groqApiKey: groqFreeEnabled ? process.env.GROQ_API_KEY : undefined,
+    groqFreeEnabled,
+    groqFreeModel: enabledFreeProviders.find((provider) => provider.id === "groq")?.defaultModel,
+    groqQuotaDbPath: path.join(getAutomatonDir(), "provider-quota.sqlite"),
     ollamaBaseUrl,
     getModelProvider: (modelId) => modelRegistry.get(modelId)?.provider,
   });
+
+  if (groqFreeEnabled) {
+    logger.info(`[${new Date().toISOString()}] Groq Free Plan enabled with a persistent local safety quota (50/day, 8/min); failed requests fall back to Ollama.`);
+  }
+  if (openRouterFreeEnabled) {
+    logger.info(`[${new Date().toISOString()}] OpenRouter free-only routing enabled; account quota is verified before use.`);
+  }
+  if (!groqFreeEnabled && !openRouterFreeEnabled) {
+    logger.info(`[${new Date().toISOString()}] No hosted free inference provider opted in; using local Ollama.`);
+  }
 
   if (ollamaBaseUrl) {
     logger.info(`[${new Date().toISOString()}] Ollama backend: ${ollamaBaseUrl}`);
@@ -302,7 +350,7 @@ async function run(): Promise<void> {
 
   // Create social client (chain-aware: pass ChainIdentity for Solana signing)
   let social: SocialClientInterface | undefined;
-  if (config.socialRelayUrl) {
+  if (!localOnly && config.socialRelayUrl) {
     social = createSocialClient(config.socialRelayUrl, resolvedChainType === "solana" ? chainIdentity : account);
     logger.info(`[${new Date().toISOString()}] Social relay: ${config.socialRelayUrl}`);
   }
@@ -316,6 +364,11 @@ async function run(): Promise<void> {
   // Load and sync heartbeat config
   const heartbeatConfigPath = resolvePath(config.heartbeatConfigPath);
   const heartbeatConfig = loadHeartbeatConfig(heartbeatConfigPath);
+  if (localOnly) {
+    // Conway/chain/social heartbeat jobs are external actions and are disabled
+    // until remote mode is explicitly enabled by the owner.
+    heartbeatConfig.entries = heartbeatConfig.entries.map((entry) => ({ ...entry, enabled: false }));
+  }
   syncHeartbeatToDb(heartbeatConfig, db);
 
   // Load skills
@@ -330,43 +383,16 @@ async function run(): Promise<void> {
 
   // Initialize state repo (git)
   try {
-    await initStateRepo(conway);
-    logger.info(`[${new Date().toISOString()}] State repo initialized.`);
+    if (!localOnly) await initStateRepo(conway);
+    logger.info(localOnly
+      ? `[${new Date().toISOString()}] Local-only mode: remote state repo disabled.`
+      : `[${new Date().toISOString()}] State repo initialized.`);
   } catch (err: any) {
     logger.warn(`[${new Date().toISOString()}] State repo init failed: ${err.message}`);
   }
 
-  // Bootstrap topup: buy minimum credits ($5) from USDC so the agent can start.
-  // The agent decides larger topups itself via the topup_credits tool.
-  try {
-    let bootstrapTimer: ReturnType<typeof setTimeout>;
-    const bootstrapTimeout = new Promise<null>((_, reject) => {
-      bootstrapTimer = setTimeout(() => reject(new Error("bootstrap topup timed out")), 15_000);
-    });
-    try {
-      await Promise.race([
-        (async () => {
-          const creditsCents = await conway.getCreditsBalance().catch(() => 0);
-          const topupResult = await bootstrapTopup({
-            apiUrl: config.conwayApiUrl,
-            account,
-            creditsCents,
-            chainType: resolvedChainType,
-          });
-          if (topupResult?.success) {
-            logger.info(
-              `[${new Date().toISOString()}] Bootstrap topup: +$${topupResult.amountUsd} credits from USDC`,
-            );
-          }
-        })(),
-        bootstrapTimeout,
-      ]);
-    } finally {
-      clearTimeout(bootstrapTimer!);
-    }
-  } catch (err: any) {
-    logger.warn(`[${new Date().toISOString()}] Bootstrap topup skipped: ${err.message}`);
-  }
+  // Automatic USDC top-ups are intentionally disabled. Any purchase must
+  // be initiated as a separate, explicitly approved user action.
 
   // Start heartbeat daemon (Phase 1.1: DurableScheduler)
   const heartbeat = createHeartbeatDaemon({
@@ -385,12 +411,15 @@ async function run(): Promise<void> {
   });
 
   heartbeat.start();
-  logger.info(`[${new Date().toISOString()}] Heartbeat daemon started.`);
+  logger.info(localOnly
+    ? `[${new Date().toISOString()}] Local-only mode: external heartbeat jobs disabled.`
+    : `[${new Date().toISOString()}] Heartbeat daemon started.`);
 
   // Handle graceful shutdown
   const shutdown = () => {
     logger.info(`[${new Date().toISOString()}] Shutting down...`);
     heartbeat.stop();
+    inference.close?.();
     db.setAgentState("sleeping");
     db.close();
     process.exit(0);

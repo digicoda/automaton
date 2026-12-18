@@ -107,10 +107,18 @@ export class InferenceRouter {
     const maxTokens = request.maxTokens || preference?.maxTokens || model.maxTokens;
     const timeout = TASK_TIMEOUTS[taskType] || 120_000;
 
+    const defaultWorkloadByTask: Record<InferenceTaskType, NonNullable<InferenceRequest["workload"]>> = {
+      agent_turn: "general",
+      heartbeat_triage: "research",
+      safety_check: "general",
+      summarization: "content_writing",
+      planning: "development",
+    };
     const inferenceOptions: any = {
       model: model.modelId,
       maxTokens,
       tools: tools,
+      workload: request.workload ?? defaultWorkloadByTask[taskType],
     };
 
     // 6. Call inference with timeout
@@ -187,14 +195,39 @@ export class InferenceRouter {
    * Priority:
    *   1. First routing-matrix candidate present in the registry
    *   2. User-configured model(s) from ModelStrategyConfig
-   *      (free/Ollama models are allowed at any tier, including dead)
+   *      (free/Ollama models may be used in active tiers without cost)
    */
   selectModel(tier: SurvivalTier, taskType: InferenceTaskType): ModelEntry | null {
+    // A dead agent must not invoke any inference provider, including local models.
+    if (tier === "dead") return null;
+
     const TIER_ORDER: Record<string, number> = {
       dead: 0, critical: 1, low_compute: 2, normal: 3, high: 4,
     };
 
     const tierRank = TIER_ORDER[tier] ?? 0;
+
+    // 0. Local-first override: when the configured default/low-compute
+    // model is registered as Ollama (or another zero-cost local model), use it
+    // before any paid routing-matrix candidates.
+    const strategy = this.budget.config;
+    const localPreferredIds = [
+      strategy.inferenceModel,
+      strategy.lowComputeModel,
+      strategy.criticalModel,
+    ];
+    for (const modelId of localPreferredIds) {
+      if (!modelId) continue;
+      const entry = this.registry.get(modelId);
+      if (
+        entry &&
+        entry.enabled &&
+        (entry.provider === "ollama" ||
+          (entry.costPer1kInput === 0 && entry.costPer1kOutput === 0))
+      ) {
+        return entry;
+      }
+    }
 
     // 1. Try routing-matrix candidates
     const preference = this.getPreference(tier, taskType);
@@ -209,11 +242,11 @@ export class InferenceRouter {
 
     // 2. Fall back to user-configured models.
     //    This handles local/Ollama setups where routing-matrix models are absent.
-    const strategy = this.budget.config;
+    const fallbackStrategy = this.budget.config;
     const fallbackIds: (string | undefined)[] =
-      tier === "critical" || tier === "dead"
-        ? [strategy.criticalModel, strategy.inferenceModel, strategy.lowComputeModel]
-        : [strategy.inferenceModel, strategy.lowComputeModel, strategy.criticalModel];
+      tier === "critical"
+        ? [fallbackStrategy.criticalModel, fallbackStrategy.inferenceModel, fallbackStrategy.lowComputeModel]
+        : [fallbackStrategy.inferenceModel, fallbackStrategy.lowComputeModel, fallbackStrategy.criticalModel];
 
     for (const modelId of fallbackIds) {
       if (!modelId) continue;

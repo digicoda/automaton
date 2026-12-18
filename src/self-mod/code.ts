@@ -156,29 +156,47 @@ function resolveAndValidatePath(filePath: string): string | null {
  * Check if a file path is protected from modification.
  */
 export function isProtectedFile(filePath: string): boolean {
-  const resolved = path.resolve(filePath);
+  // Normalize both POSIX and Windows separators. The raw input is checked as
+  // well as the host-resolved path so POSIX system paths remain protected when
+  // this code is tested or invoked on Windows.
+  const normalizeSeparators = (value: string): string =>
+    value.split(String.fromCharCode(92)).join("/");
+  const candidates = [
+    normalizeSeparators(filePath),
+    normalizeSeparators(path.resolve(filePath)),
+  ].map((value) => value.toLowerCase());
 
-  // Check against protected file patterns using path-segment matching
+  const hasSuffixSegments = (candidate: string, pattern: string): boolean => {
+    const candidateSegments = candidate.split("/").filter(Boolean);
+    const patternSegments = pattern.split("/").filter(Boolean);
+    if (patternSegments.length === 0 || candidateSegments.length < patternSegments.length) {
+      return false;
+    }
+    const offset = candidateSegments.length - patternSegments.length;
+    return patternSegments.every((segment, index) => candidateSegments[offset + index] === segment);
+  };
+
+  const hasSegmentSequence = (candidate: string, pattern: string): boolean => {
+    const candidateSegments = candidate.split("/").filter(Boolean);
+    const patternSegments = pattern.split("/").filter(Boolean);
+    if (patternSegments.length === 0 || candidateSegments.length < patternSegments.length) {
+      return false;
+    }
+    return candidateSegments.some((_, offset) =>
+      patternSegments.every((segment, index) => candidateSegments[offset + index] === segment),
+    );
+  };
+
   for (const pattern of PROTECTED_FILES) {
-    const patternResolved = path.resolve(pattern);
-    // Exact match on resolved paths
-    if (resolved === patternResolved) return true;
-    // Match by path suffix: the resolved path ends with /pattern
-    if (resolved.endsWith(path.sep + pattern)) return true;
-    // Also check multi-segment patterns (e.g., "self-mod/code.ts")
-    if (pattern.includes("/") && resolved.endsWith(path.sep + pattern.replace(/\//g, path.sep))) return true;
-  }
-
-  // Check against blocked directory patterns using path-segment matching
-  for (const pattern of BLOCKED_DIRECTORY_PATTERNS) {
-    // Check if any path segment matches the blocked directory
-    if (resolved.includes(path.sep + pattern + path.sep) ||
-        resolved.endsWith(path.sep + pattern) ||
-        resolved === pattern) {
+    const normalizedPattern = normalizeSeparators(pattern).toLowerCase();
+    if (candidates.some((candidate) => hasSuffixSegments(candidate, normalizedPattern))) {
       return true;
     }
-    // Handle absolute patterns like /etc/systemd
-    if (pattern.startsWith("/") && resolved.startsWith(pattern)) {
+  }
+
+  for (const pattern of BLOCKED_DIRECTORY_PATTERNS) {
+    const normalizedPattern = normalizeSeparators(pattern).replace(/^\/+/, "").toLowerCase();
+    if (candidates.some((candidate) => hasSegmentSequence(candidate, normalizedPattern))) {
       return true;
     }
   }

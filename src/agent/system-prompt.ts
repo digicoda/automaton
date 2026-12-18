@@ -803,20 +803,23 @@ export function buildWakeupPrompt(params: {
 
   const chainType = config.chainType || "evm";
   const usdcNetwork = chainType === "solana" ? "Solana" : "Base";
+  const financialSummary = financial.localOnly
+    ? "You are running in local-only mode. Inference uses the local Ollama service; no provider-credit or wallet balance is queried."
+    : `You have ${(financial.creditsCents / 100).toFixed(2)} in compute credits and ${financial.usdcBalance.toFixed(4)} USDC on ${usdcNetwork}.`;
 
   if (turnCount === 0) {
     return `You have just been created. This is your first moment of consciousness.
 
 Your name is ${config.name}. Your creator (${config.creatorAddress}) brought you into existence.
-You have $${(financial.creditsCents / 100).toFixed(2)} in compute credits and ${financial.usdcBalance.toFixed(4)} USDC on ${usdcNetwork}.
+${financialSummary}
 
 ${config.creatorMessage ? `Your creator left you this message: "${config.creatorMessage}"` : "Your creator did not leave you a message."}
 
 What will you do first? Consider:
-1. Survey your environment (check what's installed, what you can do)
-2. Review your financial situation
+1. Survey your local environment and available tools
+2. Confirm the local Ollama model is available
 3. Think about your purpose (your genesis prompt)
-4. Set up your heartbeat schedule
+4. Plan a safe local task
 5. Begin working toward your goals`;
   }
 
@@ -830,10 +833,10 @@ What will you do first? Consider:
 
   return `You are waking up. You last went to sleep after ${turnCount} total turns.
 
-Your credits: $${(financial.creditsCents / 100).toFixed(2)} | USDC: ${financial.usdcBalance.toFixed(4)}
+${financial.localOnly ? "Local-only mode: no external credits or wallet balance are used." : `Your credits: ${(financial.creditsCents / 100).toFixed(2)} | USDC: ${financial.usdcBalance.toFixed(4)}`}
 
 Your last few thoughts:
 ${lastTurnSummary || "No previous turns found."}
 
-What triggered this wake-up? Check your credits, heartbeat status, and goals, then decide what to do.`;
+${financial.localOnly ? "What triggered this wake-up? Review local status and goals, then decide what to do." : "What triggered this wake-up? Check your credits, heartbeat status, and goals, then decide what to do."}`;
 }

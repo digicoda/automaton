@@ -25,7 +25,13 @@ describe("Agent Loop", () => {
   let identity: ReturnType<typeof createTestIdentity>;
   let config: ReturnType<typeof createTestConfig>;
 
+  const originalRemoteApproval = process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS;
+  const originalApprovedRemoteTools = process.env.AUTOMATON_APPROVED_REMOTE_TOOLS;
+
   beforeEach(() => {
+    // Explicitly authorize the remote adapter only in these mock-based tests.
+    process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS = "1";
+    process.env.AUTOMATON_APPROVED_REMOTE_TOOLS = "exec";
     db = createTestDb();
     conway = new MockConwayClient();
     identity = createTestIdentity();
@@ -33,6 +39,16 @@ describe("Agent Loop", () => {
   });
 
   afterEach(() => {
+    if (originalApprovedRemoteTools === undefined) {
+      delete process.env.AUTOMATON_APPROVED_REMOTE_TOOLS;
+    } else {
+      process.env.AUTOMATON_APPROVED_REMOTE_TOOLS = originalApprovedRemoteTools;
+    }
+    if (originalRemoteApproval === undefined) {
+      delete process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS;
+    } else {
+      process.env.AUTOMATON_APPROVE_REMOTE_ACTIONS = originalRemoteApproval;
+    }
     vi.restoreAllMocks();
     db.close();
   });
@@ -49,7 +65,10 @@ describe("Agent Loop", () => {
 
     await runAgentLoop({
       identity,
-      config,
+      // This legacy integration test specifically verifies the remote exec
+      // adapter. Keep that behavior behind the same explicit one-run gate
+      // required by the runtime.
+      config: { ...config, localOnly: false },
       db,
       conway,
       inference,
@@ -82,7 +101,10 @@ describe("Agent Loop", () => {
 
     await runAgentLoop({
       identity,
-      config,
+      // This legacy integration test specifically verifies the remote exec
+      // adapter. Keep that behavior behind the same explicit one-run gate
+      // required by the runtime.
+      config: { ...config, localOnly: false },
       db,
       conway,
       inference,

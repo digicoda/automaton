@@ -363,7 +363,7 @@ describe("Heartbeat Tasks", () => {
       expect(result.shouldWake).toBe(false);
     });
 
-    it("wakes when has USDC but critically low credits", async () => {
+    it("records USDC and credit balances without waking or initiating a top-up", async () => {
       const tickCtx = createMockTickContext(db, {
         creditBalance: 0, // critical tier
         usdcBalance: 10.0, // > 5
@@ -378,8 +378,10 @@ describe("Heartbeat Tasks", () => {
 
       const result = await BUILTIN_TASKS.check_usdc_balance(tickCtx, taskCtx);
 
-      expect(result.shouldWake).toBe(true);
-      expect(result.message).toContain("USDC");
+      expect(result.shouldWake).toBe(false);
+      const recorded = JSON.parse(db.getKV("last_usdc_check")!);
+      expect(recorded.balance).toBe(10);
+      expect(recorded.credits).toBe(0);
     });
 
     it("does not wake when USDC below threshold", async () => {

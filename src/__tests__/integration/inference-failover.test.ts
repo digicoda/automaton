@@ -149,6 +149,10 @@ beforeEach(() => {
   process.env = { ...ORIGINAL_ENV };
   delete process.env.AUTOMATON_CREDITS_BALANCE;
   delete process.env.AUTOMATON_INFERENCE_TASK_TYPE;
+  // These tests exercise mocked remote providers; explicitly opt in so the
+  // production paid-provider deny-by-default guard remains enabled.
+  process.env.AUTOMATON_ALLOW_PAID_INFERENCE = "1";
+  process.env.AUTOMATON_APPROVE_PAID_INFERENCE = "1";
 });
 
 afterAll(() => {
