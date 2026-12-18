@@ -189,6 +189,20 @@ export function createOpportunitySearchTool(
             caution: "Registration and payout methods vary by country; confirm Pakistan registration and a usable payout method in the account."
           },
           {
+            name: "WorkChest",
+            url: "https://workchest.com/",
+            category: "Pakistan-focused project and service marketplace for web development, WordPress, SEO, e-commerce and general freelance work",
+            access: "Public project listings and service categories can be browsed manually; no approved API/feed is integrated.",
+            caution: "The current homepage says the platform does not offer escrow/payment protection as of now, while older FAQ text differs. Confirm current payment handling, client identity, scope and milestones independently before accepting work."
+          },
+          {
+            name: "ROZEE.PK",
+            url: "https://www.rozee.pk/EN/search/web-development",
+            category: "Pakistan-based web development, IT, software and digital roles",
+            access: "Public job search with account-based applications; use as a manual local job channel.",
+            caution: "No approved public API was verified. Check the employer, salary, location, experience requirement and application destination before sharing personal information."
+          },
+          {
             name: "Upwork",
             url: "https://www.upwork.com/",
             category: "higher-value AI automation, WordPress, e-commerce, SEO and software contracts",
