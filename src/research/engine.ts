@@ -30,6 +30,8 @@ export interface ResearchSourceCoverage {
   sourceName: string;
   status: ResearchSourceStatus;
   requestedTypes: ResearchRecordType[];
+  supportedRecordTypes: ResearchRecordType[];
+  unsupportedRecordTypes: ResearchRecordType[];
   supportedCountries: string[] | null;
   countryCoverage: "matched" | "partial" | "unknown" | "not_requested" | "not_covered";
   retrievedCount: number;
@@ -86,6 +88,8 @@ export async function runResearch(
       sourceId: source.id,
       sourceName: source.name,
       requestedTypes: [...brief.recordTypes],
+      supportedRecordTypes: brief.recordTypes.filter((type) => source.supportedRecordTypes.includes(type)),
+      unsupportedRecordTypes: brief.recordTypes.filter((type) => !source.supportedRecordTypes.includes(type)),
       supportedCountries: source.supportedCountries ? [...source.supportedCountries] : null,
       retrievedCount: 0,
       acceptedCount: 0,
@@ -177,13 +181,13 @@ export async function runResearch(
         sourceInvalid += 1;
         continue;
       }
-      if (brief.publishedAfter && normalized.publishedAt &&
-          Date.parse(normalized.publishedAt) < Date.parse(brief.publishedAfter)) {
+      if (brief.publishedAfter && (!normalized.publishedAt ||
+          Date.parse(normalized.publishedAt) < Date.parse(brief.publishedAfter))) {
         sourceInvalid += 1;
         continue;
       }
-      if (brief.publishedBefore && normalized.publishedAt &&
-          Date.parse(normalized.publishedAt) > Date.parse(brief.publishedBefore)) {
+      if (brief.publishedBefore && (!normalized.publishedAt ||
+          Date.parse(normalized.publishedAt) > Date.parse(brief.publishedBefore))) {
         sourceInvalid += 1;
         continue;
       }
