@@ -1,5 +1,6 @@
 import type { ResearchSource } from "./engine.js";
 import type { ResearchRecord } from "./types.js";
+import { createHash } from "node:crypto";
 
 const ENDPOINT = "https://remotive.com/api/remote-jobs";
 const MAX_RESPONSE_BYTES = 1_000_000;
@@ -33,6 +34,17 @@ export function createRemotiveResearchSource(
       const cacheKey = keyword.toLowerCase() + ":" + boundedLimit;
       const cached = cache.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) return cached.items;
+      const persistedKey = "research:remotive:cache:" + createHash("sha256").update(cacheKey).digest("hex");
+      const persisted = options.quotaStore?.get(persistedKey);
+      if (persisted) {
+        try {
+          const entry = JSON.parse(persisted) as { expiresAt?: number; items?: unknown[] };
+          if (typeof entry.expiresAt === "number" && entry.expiresAt > Date.now() && Array.isArray(entry.items)) {
+            cache.set(cacheKey, { expiresAt: entry.expiresAt, items: entry.items });
+            return entry.items.slice(0, boundedLimit);
+          }
+        } catch { /* Ignore malformed cache and refresh from source. */ }
+      }
       const today = new Date().toISOString().slice(0, 10);
       if (today !== requestDay) {
         requestDay = today;
@@ -51,17 +63,46 @@ export function createRemotiveResearchSource(
       });
       const length = Number(response.headers.get("content-length") ?? 0);
       if (length > MAX_RESPONSE_BYTES) throw new Error("Remotive response exceeded the 1 MB safety limit.");
-      const body = await response.text();
-      if (body.length > MAX_RESPONSE_BYTES) throw new Error("Remotive response exceeded the 1 MB safety limit.");
+      const body = await readBoundedBody(response, MAX_RESPONSE_BYTES);
       if (!response.ok) throw new Error("Remotive returned HTTP " + response.status + ".");
       const payload: unknown = JSON.parse(body);
       if (!isRecord(payload) || !Array.isArray(payload.jobs)) throw new Error("Remotive response did not contain a jobs array.");
       const items = payload.jobs.slice(0, boundedLimit);
-      cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });
+      const expiresAt = Date.now() + CACHE_TTL_MS;
+      cache.set(cacheKey, { expiresAt, items });
+      const serializedCache = JSON.stringify({ expiresAt, items });
+      if (Buffer.byteLength(serializedCache, "utf8") <= 200_000) options.quotaStore?.set(persistedKey, serializedCache);
       return items;
     },
     normalize: (item, retrievedAt) => mapRemotiveJob(item, retrievedAt),
   };
+}
+
+async function readBoundedBody(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) {
+    const body = await response.text();
+    if (Buffer.byteLength(body, "utf8") > maxBytes) throw new Error("Remotive response exceeded the 1 MB safety limit.");
+    return body;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("Remotive response exceeded the 1 MB safety limit.");
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(merged);
 }
 
 function mapRemotiveJob(item: unknown, retrievedAt: string): ResearchRecord | null {
