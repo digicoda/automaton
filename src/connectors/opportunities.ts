@@ -3,7 +3,8 @@ import { createJobicySearchTool } from "./jobicy.js";
 import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
 import { createJobicyResearchSource } from "../research/jobicy-source.js";
 import { createRemotiveResearchSource } from "../research/remotive-source.js";
-import { createGitHubStarterIssueSource } from "../research/github-issues-source.js";\nimport { createCompaniesHouseResearchSource } from "../research/companies-house-source.js";
+import { createGitHubStarterIssueSource } from "../research/github-issues-source.js";
+import { createCompaniesHouseResearchSource } from "../research/companies-house-source.js";
 import { runResearch } from "../research/engine.js";
 import { validateResearchBrief } from "../research/brief.js";
 import { toOpportunityCsv, toOpportunityMarkdown } from "../research/export.js";
@@ -23,11 +24,12 @@ export function createOpportunitySearchTool(
       return parsed.jobs;
     }, { enabled: true, env }),
     createRemotiveResearchSource(fetcher, { enabled: true, env }),
-    createGitHubStarterIssueSource(fetcher, { enabled: true, env }),\n    createCompaniesHouseResearchSource(fetcher, { enabled: true, env }),
+    createGitHubStarterIssueSource(fetcher, { enabled: true, env }),
+    createCompaniesHouseResearchSource(fetcher, { enabled: true, env }),
   ];
   return {
     name: "opportunity_search",
-    description: "Search approved, owner-enabled public sources for remote jobs and practical earning leads: AI agents, chatbots, LLM/RAG, n8n/workflow automation, Python/API integrations, web/e-commerce, SEO, AI evaluation, QA and research work. Also optionally find beginner-friendly open-source issues for portfolio building (these are not paid jobs). Sources: Jobicy, Remotive and GitHub public issues. Use keyword and optional country/region/industry/date filters. Read-only; never apply, message or contact anyone.",
+    description: "Search approved, owner-enabled public sources for remote jobs and practical earning leads: AI agents, chatbots, LLM/RAG, n8n/workflow automation, Python/API integrations, web/e-commerce, SEO, AI evaluation, QA and research work. Also optionally find beginner-friendly open-source issues for portfolio building (these are not paid jobs). Sources: Jobicy, Remotive, GitHub public issues and optional UK Companies House legal-entity discovery. Use keyword and optional country/region/industry/date filters. Read-only; never apply, message or contact anyone.",
     category: "research",
     riskLevel: "safe",
     parameters: {
@@ -40,7 +42,8 @@ export function createOpportunitySearchTool(
         publishedAfter: { type: "string", description: "Optional ISO date lower bound." },
         publishedBefore: { type: "string", description: "Optional ISO date upper bound." },
         count: { type: "integer", minimum: 1, maximum: 25, description: "Maximum total records (default 15)." },
-        includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." },\n        includeCompanies: { type: "boolean", description: "Include UK Companies House legal-entity discovery. Requires owner opt-in and COMPANIES_HOUSE_API_KEY; registration is not evidence of buying intent." },
+        includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." },
+        includeCompanies: { type: "boolean", description: "Include UK Companies House legal-entity discovery. Requires owner opt-in and COMPANIES_HOUSE_API_KEY; registration is not evidence of buying intent." },
         format: { type: "string", enum: ["json", "markdown", "csv"], description: "Output format for the research results (default json)." }
       },
       required: ["keyword"],
@@ -73,7 +76,7 @@ export function createOpportunitySearchTool(
         : source);
       const enabledSources = requestSources.filter((source) => source.enabled && (args.includePortfolioIssues !== false || source.id !== "github-starter-issues") && (args.includeCompanies === true || source.id !== "companies-house"));
       if (enabledSources.length === 0) {
-        return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, AUTOMATON_ENABLE_COMPANIES_HOUSE=1 (plus COMPANIES_HOUSE_API_KEY), then restart Automaton. No network request was made.";
+        return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, AUTOMATON_ENABLE_COMPANIES_HOUSE=1 plus COMPANIES_HOUSE_API_KEY, then restart Automaton. No network request was made.";
       }
 
       const result = await runResearch(briefResult.brief, requestSources);
@@ -87,7 +90,9 @@ export function createOpportunitySearchTool(
         category: record.industry ?? record.roleOrCategory,
         publishedAt: record.publishedAt,
         opportunityType: classifyOpportunity(record.title, record.summary ?? "", record.recordType, record.roleOrCategory ?? ""),
-        paymentStatus: record.recordType === "company"\n          ? "not_an_earning_opportunity_registered_entity_only_manual_research_required"\n          : record.recordType === "resource"
+        paymentStatus: record.recordType === "company"
+          ? "not_an_earning_opportunity_registered_entity_only_manual_research_required"
+          : record.recordType === "resource"
           ? (record.roleOrCategory?.includes("possible bounty") ? "possible_bounty_reward_unverified" : "unpaid_portfolio_contribution_unless_a_separate_reward_is_verified")
           : "job_listing_payment_terms_and_country_eligibility_must_be_verified",
         source: record.sourceName,
@@ -144,7 +149,8 @@ export function createOpportunitySearchTool(
         limitations: [
           "Search coverage is limited to the owner-enabled sources listed above; this is not a complete global job-market scan.",
           "Remote does not automatically mean worldwide. Confirm country eligibility, work authorization and payout method on the original listing.",
-          "GitHub starter issues are unpaid portfolio/experience opportunities, not jobs or guaranteed bounties.",\n          "Companies House records are UK legal-entity discovery only; incorporation does not establish active trading, website problems, service demand, budget or purchase intent.",
+          "GitHub starter issues are unpaid portfolio/experience opportunities, not jobs or guaranteed bounties.",
+          "Companies House records are UK legal-entity discovery only; incorporation does not establish active trading, website problems, service demand, budget or purchase intent.",
           "No application, proposal, message, account login, purchase or other external action was performed.",
           "Remotive listings may be delayed by up to 24 hours and must retain source attribution and original links; do not republish them to third-party job boards.",
           "No source proves that you will be selected or earn money."
