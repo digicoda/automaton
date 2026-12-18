@@ -150,12 +150,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error("Companies House request cancelled."));
+    let timer: ReturnType<typeof setTimeout>;
     const onAbort = () => {
       clearTimeout(timer);
       signal.removeEventListener("abort", onAbort);
       reject(new Error("Companies House request cancelled."));
     };
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       signal.removeEventListener("abort", onAbort);
       resolve();
     }, ms);
