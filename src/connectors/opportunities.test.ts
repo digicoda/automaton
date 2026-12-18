@@ -85,4 +85,16 @@ describe("multi-source earning opportunity search", () => {
     expect(await tool.execute({ keyword: "x" }, {} as never)).toContain("2–140");
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it("returns Markdown and CSV exports on explicit request", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
+    const csv = await tool.execute({ keyword: "AI agent", format: "csv" }, {} as never);
+    expect(csv).toContain("record_type");
+    expect(csv).toContain("https://jobicy.com/jobs/ai-agent");
+    const markdown = await tool.execute({ keyword: "AI agent", format: "markdown" }, {} as never);
+    expect(markdown).toContain("# Opportunity Research Report");
+    expect(markdown).toContain("Manual earning channels");
+  });
+
 });
