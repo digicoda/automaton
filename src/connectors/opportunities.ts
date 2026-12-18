@@ -154,6 +154,7 @@ export function createOpportunitySearchTool(
         purpose: "Multi-source earning-opportunity and portfolio research",
         keyword,
         resultCount: opportunities.length,
+        archive: null as ReturnType<typeof saveResearchReport> | null,
         sourcesEnabled: enabledSources.map((source) => source.id),
         opportunities,
         manualChannels: [
@@ -207,7 +208,7 @@ export function createOpportunitySearchTool(
       if (archiveAction === "save") {
         try {
           const archived = saveResearchReport(db!, keyword, JSON.stringify(report, null, 2), opportunities.length);
-          (report as typeof report & { archive?: unknown }).archive = archived;
+          report.archive = archived;
         } catch (error) {
           return error instanceof Error ? error.message : "Could not archive research report.";
         }
