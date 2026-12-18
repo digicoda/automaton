@@ -52,7 +52,7 @@ export function saveResearchSearch(
   if (!input.keyword.trim() || input.keyword.length > 140) throw new Error("Search keyword must contain 2–140 characters.");
   if (!Number.isInteger(input.count) || input.count < 1 || input.count > 25) throw new Error("Search count must be between 1 and 25.");
   const cronExpression = input.cronExpression.trim();
-  const nextRunAt = cronParser.parseExpression(cronExpression, { currentDate: now }).next().toDate().toISOString();
+  const nextRunAt = cronParser.parseExpression(cronExpression, { currentDate: now, tz: "UTC" }).next().toDate().toISOString();
   const timestamp = now.toISOString();
   const entry: SavedResearchSearch = {
     ...input,
@@ -105,7 +105,7 @@ export function markResearchSearchRun(db: ResearchKVStore, id: string, now = new
   try {
     const item = JSON.parse(raw) as SavedResearchSearch;
     if (!isSavedSearch(item)) return;
-    const nextRunAt = cronParser.parseExpression(item.cronExpression, { currentDate: now }).next().toDate().toISOString();
+    const nextRunAt = cronParser.parseExpression(item.cronExpression, { currentDate: now, tz: "UTC" }).next().toDate().toISOString();
     db.setKV(SEARCH_KEY(id), JSON.stringify({
       ...item,
       lastRunAt: now.toISOString(),
@@ -164,7 +164,7 @@ export function readResearchReport(db: ResearchKVStore, id: string): { summary: 
   if (!raw) return null;
   try {
     const item = JSON.parse(raw) as ResearchReportSummary & { report: string };
-    if (typeof item.report !== "string" || typeof item.keyword !== "string" ||
+    if (item.id !== id || typeof item.report !== "string" || typeof item.keyword !== "string" ||
         typeof item.createdAt !== "string" || !Number.isInteger(item.recordCount)) return null;
     return {
       summary: { id: item.id, keyword: item.keyword, createdAt: item.createdAt, recordCount: item.recordCount },
