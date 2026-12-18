@@ -17,7 +17,7 @@ describe("task connector policy and registry", () => {
 
   it("registers the free, read-only Jobicy tool after explicit opt-in", () => {
     expect(createTaskConnectorTools({ AUTOMATON_ENABLE_JOBICY: "1" }).map((tool) => tool.name))
-      .toEqual(["job_search"]);
+      .toEqual(["opportunity_search", "job_search"]);
   });
 
   it("blocks free-tier, metered, and paid services until quota and approval controls exist", () => {
