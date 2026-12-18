@@ -55,6 +55,8 @@ const EXTERNAL_SOURCE_TOOLS = new Set([
   "exec",
   "web_fetch",
   "check_social_inbox",
+  "job_search",
+  "opportunity_search",
 ]);
 
 // ─── Self-Preservation Guard ───────────────────────────────────
