@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 contract and the P3.1 deterministic research core, Jobicy mapping, brief validation, bounded aggregation, source-coverage reporting and transparent evidence-based opportunity ranking are implemented on `phase-1/core-audit`. Current-head CI validation is pending. The aggregator is a local orchestration library; it is not yet wired into a user-facing agent command or dashboard. No additional live data connectors are enabled.
+**Status:** P3.0 contract and the P3.1 deterministic research core, Jobicy mapping, brief validation, bounded aggregation, source-coverage reporting and transparent evidence-based opportunity ranking are implemented on `phase-1/core-audit`. Current-head CI validation is pending. The aggregator remains a deterministic library. A user-facing `opportunity_search` agent tool now exposes opt-in Jobicy searches for remote earning opportunities (including AI/software/automation keywords); the full multi-source research workflow and dashboard remain pending. No additional live data connectors are enabled.
 
 ## Goal
 
@@ -75,6 +75,19 @@ Before adding a source, record and review:
 
 A source is not approved merely because an endpoint responds without an API key.
 
+## Earning-opportunity discovery (new)
+
+The owner-facing `opportunity_search` tool can search Jobicy for terms such as `AI agent`, `AI automation`, `n8n`, `Python AI`, `chatbot`, `WordPress`, `WooCommerce`, `PrestaShop`, and `technical SEO`. It classifies returned listings into broad service categories and preserves the original Jobicy URL and attribution. It does not claim a job will pay, that the user is eligible, or that selection is likely. The agent must not apply, message, create accounts, or accept terms.
+
+Other potential opportunity channels are deliberately discovery-only until their own integration is approved:
+
+- Upwork publishes AI/software/automation work and has official developer APIs, but API access requires credentials/approval and its terms must be reviewed before an automated connector is enabled.
+- WantBuilt publicly lists software requests/build projects and currently says browsing, posting and applications are free; confirm current live-post status, eligibility and terms manually before pursuing a request.
+- AWS Builder Center and Devpost hackathons can provide build challenges and prize opportunities, but prizes are competitive and not predictable income; verify current rules, dates, country eligibility and entry costs for each event.
+- AI evaluation/data-labeling opportunities are a separate earning track; eligibility, assessment, payout methods and country availability must be checked per provider before adding a source.
+
+These are not live integrations and no scraper is added. Sources will be admitted only through official APIs/feeds or permitted public listings after pricing, terms, quotas and privacy review.
+
 ## Current baseline and gaps
 
 ### Existing
@@ -108,10 +121,14 @@ A source is not approved merely because an endpoint responds without an API key.
 - [x] Add bounded sequential result orchestration, cancellation, source timeouts, failure isolation, source-host validation, global result limits, strict geography/industry filters, and explicit per-source coverage reporting.
 - [x] Add an opt-in Jobicy research source factory that enforces the existing `AUTOMATON_ENABLE_JOBICY=1` policy before requests.
 - [x] Add transparent evidence-based opportunity triage; it ranks review priority only and does not infer budget, buying intent or conversion probability.
-- [ ] Wire the research engine to the agent workflow with owner-opt-in connector selection.
+- [x] Add an owner-facing `opportunity_search` tool for opt-in Jobicy remote earning-opportunity discovery, with AI/software/automation classification and explicit income/coverage limitations.
+- [ ] Wire the full multi-source research engine to the agent workflow with owner-opt-in connector selection.
 - [ ] Pass GitHub CI on the current head.
 
 ### P3.2 — Job research improvements
+- [x] Expose Jobicy as an owner-invoked earning-opportunity search tool; classify AI agents, LLM/chatbot, workflow automation, web/e-commerce, SEO and software/integration listings.
+- [x] Keep source attribution, original listing URLs, no-apply/no-contact behavior, and clear non-guarantee/coverage limitations.
+- [ ] Add more sources only after API access, commercial-use terms, geography, rate limits and pricing are verified.
 - Adapt Jobicy to the common record format.
 - Add country/region and industry filters only where supported by the source.
 - Preserve Jobicy URL and attribution; do not claim local coverage the source does not provide.
