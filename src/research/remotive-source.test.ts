@@ -36,4 +36,14 @@ describe("Remotive research source", () => {
     expect(result.records).toHaveLength(0);
     expect(result.invalidRecords).toBe(1);
   });
+
+  it("caches repeated identical searches so they do not consume more provider requests", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ jobs: [job] }), { status: 200 }));
+    const source = createRemotiveResearchSource(fetcher as unknown as typeof fetch, { enabled: true, env: { AUTOMATON_ENABLE_REMOTIVE: "1" } });
+    const brief = validateResearchBrief({ topic: "AI automation", keywords: ["AI automation"] });
+    if (!brief.ok) throw new Error("invalid fixture");
+    await runResearch(brief.brief, [source]);
+    await runResearch(brief.brief, [source]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });
