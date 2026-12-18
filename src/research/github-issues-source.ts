@@ -20,7 +20,7 @@ export function createGitHubStarterIssueSource(
     supportedRecordTypes: ["resource"],
     supportedCountries: null,
     allowedSourceHosts: ["github.com"],
-    coverageNote: "Finds public open issues labelled good first issue or help wanted. These are skill-building/portfolio opportunities, not paid jobs unless an issue separately documents a verified reward.",
+    coverageNote: "Finds public open issues labelled good first issue, help wanted, or possible bounty signals. Portfolio issues are unpaid unless a reward is separately verified.",
     maxResults: 20,
     timeoutMs: options.timeoutMs ?? 15_000,
     search: async ({ brief, limit, signal }) => {
@@ -65,7 +65,8 @@ function mapGitHubIssue(item: unknown, retrievedAt: string): ResearchRecord | nu
   if (!sourceUrl || !title) return null;
   const repository = typeof item.repository_url === "string" ? item.repository_url.split("/").slice(-2).join("/") : "";
   const labels = Array.isArray(item.labels) ? item.labels.flatMap((label) => isRecord(label) && typeof label.name === "string" ? [label.name] : []).slice(0, 12) : [];
-  const body = text(item.body, 1_500);\n  const possibleBounty = /(?:bounty|reward|prize)[\\s\\S]{0,120}(?:\\$|\\bUSD\\s?\\d)|(?:\\$|\\bUSD\\s?\\d)[\\s\\S]{0,120}(?:bounty|reward|prize)/i.test(title + " " + body);
+  const body = text(item.body, 1_500);
+  const possibleBounty = /(?:bounty|reward|prize)[\s\S]{0,120}(?:\$|\bUSD\s?\d)|(?:\$|\bUSD\s?\d)[\s\S]{0,120}(?:bounty|reward|prize)/i.test(title + " " + body);
   const createdAt = text(item.created_at, 50);
   const updatedAt = text(item.updated_at, 50);
   return {
