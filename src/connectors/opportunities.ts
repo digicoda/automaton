@@ -11,6 +11,7 @@ import { createRemotiveResearchSource } from "../research/remotive-source.js";
 import { createGitHubStarterIssueSource } from "../research/github-issues-source.js";
 import { runResearch } from "../research/engine.js";
 import { validateResearchBrief } from "../research/brief.js";
+import { toOpportunityCsv, toOpportunityMarkdown } from "../research/export.js";
 
 /** Multi-source, read-only opportunity discovery exposed directly to the local agent. */
 export function createOpportunitySearchTool(
@@ -44,7 +45,8 @@ export function createOpportunitySearchTool(
         publishedAfter: { type: "string", description: "Optional ISO date lower bound." },
         publishedBefore: { type: "string", description: "Optional ISO date upper bound." },
         count: { type: "integer", minimum: 1, maximum: 100, description: "Maximum total records (default 25)." },
-        includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." }
+        includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." },
+        format: { type: "string", enum: ["json", "markdown", "csv"], description: "Output format for the research results (default json)." }
       },
       required: ["keyword"],
       additionalProperties: false
@@ -53,6 +55,7 @@ export function createOpportunitySearchTool(
       const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
       if (keyword.length < 2 || keyword.length > 140) return "keyword must contain 2–140 characters.";
       const count = typeof args.count === "number" ? args.count : 25;
+      const format = typeof args.format === "string" ? args.format : "json";
       const briefResult = validateResearchBrief({
         topic: keyword,
         keywords: [keyword],
@@ -92,7 +95,7 @@ export function createOpportunitySearchTool(
         limitations: record.limitations,
         reviewGuidance: "Open the original source. Verify that the listing is still active, accepts applicants in your country, matches your skills, and states clear payment, deadline and contract terms before spending time or applying."
       }));
-      return JSON.stringify({
+      const report = {
         purpose: "Multi-source earning-opportunity and portfolio research",
         keyword,
         resultCount: opportunities.length,
@@ -144,7 +147,23 @@ export function createOpportunitySearchTool(
           "Remotive listings may be delayed by up to 24 hours and must retain source attribution and original links; do not republish them to third-party job boards.",
           "No source proves that you will be selected or earn money."
         ]
-      }, null, 2);
+      };
+      if (format === "csv") return toOpportunityCsv(report.opportunities);
+      if (format === "markdown") {
+        return toOpportunityMarkdown({
+          keyword,
+          generatedAt: new Date().toISOString(),
+          rows: report.opportunities,
+          channels: report.manualChannels,
+          coverage: report.sourceCoverage.map((item) => ({
+            sourceName: item.sourceName,
+            status: item.status,
+            accepted: item.acceptedCount,
+            note: item.note,
+          })),
+        });
+      }
+      return JSON.stringify(report, null, 2);
     }
   };
 }
