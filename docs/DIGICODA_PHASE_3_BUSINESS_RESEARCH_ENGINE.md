@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 contract and the P3.1 deterministic research core, Jobicy mapping, brief validation, bounded aggregation, source-coverage reporting and transparent evidence-based opportunity ranking are implemented on `phase-1/core-audit`. Current-head CI validation is pending. The aggregator remains a deterministic library. A user-facing `opportunity_search` agent tool now exposes opt-in Jobicy searches for remote earning opportunities (including AI/software/automation keywords); the full multi-source research workflow and dashboard remain pending. No additional live data connectors are enabled.
+**Status:** P3.0 contract, P3.1 research core, and the first multi-source P3.2/P3.3 implementation are on `phase-1/core-audit`. The local Agent exposes one `opportunity_search` tool that orchestrates the shared research engine across independently opted-in Jobicy, Remotive, and GitHub public issue sources. Current-head CI is pending; do not treat this commit as validated until all jobs pass. Company discovery, approved social listening, export/report UI, scheduling and dashboard remain pending.
 
 ## Goal
 
@@ -92,18 +92,19 @@ These are not live integrations and no scraper is added. Sources will be admitte
 
 ### Existing
 
-- Jobicy is the only registered task connector. It is public, read-only, free, owner-opt-in, attributed, bounded and tested.
-- Jobicy focuses on remote listings and is not a comprehensive local vacancy source. In particular, it must not be presented as complete Pakistan/local job coverage.
-- The connector registry and manifest policy already separate task-data connectors from inference providers and block free-tier, metered and paid connectors until provider-specific controls exist.
+- Jobicy is a public, read-only, free, owner-opt-in job source with source attribution. Its public REST API/MCP is designed for remote-job discovery; public listings are published after a short delay and cover a rolling recent window. It is not complete Pakistan/local vacancy coverage.
+- Remotive is an independently opted-in public remote-job API source. Its public listings may be delayed by up to 24 hours; source attribution and original links are mandatory, and listings must not be republished to third-party job boards.
+- GitHub public search is an independently opted-in source for open `good first issue` / `help wanted` issues. These are explicitly classified as unpaid portfolio/skill-building opportunities, not jobs or assumed bounties.
+- All three sources are read-only, no-key, bounded, source-host validated and independently disabled by default. Jobicy and Remotive results retain source links and attribution; GitHub issues retain repository/issue links.
+- The connector registry keeps data-source permissions separate from inference providers and blocks free-tier, metered and paid sources until provider-specific quota and approval controls exist.
 
 ### Not yet implemented
 
-- A reusable research brief and normalized cross-source record store.
-- Multi-source search orchestration, deduplication and provenance/evidence tracking.
-- Country/industry coverage matrix and approved local/regional sources.
-- Company/business discovery connectors.
-- Research analysis pipeline and exportable deliverable generator.
+- Company/business discovery connectors and official public social-listening integrations.
+- Pakistan-local vacancy and task sources with current country eligibility and payout verification.
+- Research analysis pipeline, evidence-linked report and CSV/Markdown export.
 - Dashboard views, saved searches, scheduled refresh and user-facing approval UI.
+- Live owner acceptance tests for real provider access; synthetic CI tests do not replace live API/account verification.
 
 ## Delivery milestones
 
@@ -122,21 +123,25 @@ These are not live integrations and no scraper is added. Sources will be admitte
 - [x] Add an opt-in Jobicy research source factory that enforces the existing `AUTOMATON_ENABLE_JOBICY=1` policy before requests.
 - [x] Add transparent evidence-based opportunity triage; it ranks review priority only and does not infer budget, buying intent or conversion probability.
 - [x] Add an owner-facing `opportunity_search` tool for opt-in Jobicy remote earning-opportunity discovery, with AI/software/automation classification and explicit income/coverage limitations.
-- [ ] Wire the full multi-source research engine to the agent workflow with owner-opt-in connector selection.
+- [x] Wire the full multi-source research engine to the local Agent tool-calling loop with independent owner opt-ins.
 - [ ] Pass GitHub CI on the current head.
 
 ### P3.2 — Job research improvements
 - [x] Expose Jobicy as an owner-invoked earning-opportunity search tool; classify AI agents, LLM/chatbot, workflow automation, web/e-commerce, SEO and software/integration listings.
 - [x] Keep source attribution, original listing URLs, no-apply/no-contact behavior, and clear non-guarantee/coverage limitations.
-- [ ] Add more sources only after API access, commercial-use terms, geography, rate limits and pricing are verified.
+- [x] Add Remotive public API with source attribution, 24-hour freshness caveat, original-link requirement, strict URL allowlisting, bounded response and opt-in.
+- [x] Add GitHub public `good first issue` / `help wanted` discovery as a separate unpaid portfolio category; apply API search rate spacing and a short cache.
+- [ ] Add more paid-work sources only after API access, commercial-use terms, geography, rate limits and pricing are verified.
 - Adapt Jobicy to the common record format.
 - Add country/region and industry filters only where supported by the source.
 - Preserve Jobicy URL and attribution; do not claim local coverage the source does not provide.
 
 ### P3.3 — Approved public research sources
-- Evaluate public datasets, official RSS feeds and documented search APIs one at a time.
-- Integrate only after current official terms, commercial-use rights, quota and privacy are documented.
-- Keep unapproved sources disabled; no generic web scraper.
+- [x] Evaluate and integrate Remotive public API with required attribution and no third-party job-board redistribution.
+- [x] Integrate GitHub public issue search for low-barrier portfolio/experience leads; never represent these as paid work.
+- [x] Keep each source disabled by default and independently controlled by an environment opt-in.
+- [ ] Add official public RSS/ATS sources after terms, commercial use, quota and privacy review.
+- [ ] Add public social signals only through official APIs or licensed feeds; no generic scraper.
 - Social listening is limited to public posts/signals through approved official APIs, feeds, or licensed providers. No login-wall scraping, private groups, CAPTCHA bypass, or platform-rate-limit evasion.
 
 ### P3.4 — Company and client discovery
@@ -160,4 +165,34 @@ These are not live integrations and no scraper is added. Sources will be admitte
 
 ## Current status
 
-P3.0 architecture/contract and the P3.1 deterministic research core are implemented. The core includes common record types, normalization, Jobicy mapping and opt-in source factory, validated research briefs, bounded aggregation, source coverage, and evidence-based opportunity ranking. The agent now exposes `opportunity_search` and `job_search` in local-only mode when the owner enables `AUTOMATON_ENABLE_JOBICY=1`. The opportunity tool searches Jobicy remote listings by owner-supplied keyword and classifies AI/agent, automation, web/e-commerce, SEO, and software/integration opportunities. It preserves source attribution and URLs and performs no applications or outreach. The full multi-source research library is not yet orchestrated by the agent, and no company/social source or dashboard exists. Current-head CI is pending. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
+P3.0/P3.1 and the initial multi-source agent integration are implemented on the current branch. `opportunity_search` builds a validated research brief and calls the shared bounded research engine. It can use three independent opt-ins: `AUTOMATON_ENABLE_JOBICY=1`, `AUTOMATON_ENABLE_REMOTIVE=1`, and `AUTOMATON_ENABLE_GITHUB_ISSUES=1`. The first two discover remote job listings; GitHub discovers beginner-friendly open-source issues strictly as unpaid portfolio opportunities. Results are normalized, deduplicated, source-host validated, date/geography filtered, attributed and returned with per-source coverage and explicit payment/eligibility caveats. No applications, outreach or publishing are performed. This is an Automaton Agent tool available to the local inference tool-call loop; it does not automatically connect the Automaton repository/runtime to the hosted ChatGPT product. Jobicy separately offers an official read-only MCP server at `https://jobicy.com/mcp` and advertises a ChatGPT plugin, subject to ChatGPT directory/workspace availability. Company discovery, social listening, Pakistan-local task APIs, export UI and dashboard remain pending. Current-head CI must pass before this increment is marked verified. Live Groq/Ollama acceptance remains owner-side pending.
+
+## Practical earning paths and Pakistan availability review
+
+This is a research shortlist, not a promise that accounts or tasks are currently open. Re-check eligibility and payout inside the provider before investing time.
+
+| Path | Fit and effort | Pakistan status / guardrail |
+|---|---|---|
+| Appen Experts | Expert review, software engineering, language/domain expertise; medium entry barrier and qualification process. | Current official site lists software engineering and multiple expert categories, says rates depend on location/skills, supports local-currency withdrawals including Payoneer/AirTM/bank transfer, and says it never charges a join fee. It does not publish a complete Pakistan eligibility list; verify during signup. |
+| Clickworker | Small microtasks, data categorization, writing/research; relatively low technical barrier, variable task supply. | Registration is country/workload dependent. Payment options vary by country; verify Payoneer or another supported payout in the account before working. Do not assume Pakistan onboarding is open. |
+| Upwork | Higher-value AI automation, WordPress, e-commerce and software contracts; requires portfolio and proposal effort. | Platform access is available in 180+ countries, but most proposals require Connects. The official API approval requirements are high, so keep API integration out of scope; use the platform directly. |
+| GitHub starter issues | Low-cost practice, portfolio proof, references and experience; not immediate income. | Integrated as an opt-in source. Never label a starter issue as paid unless the repository owner explicitly documents a reward and terms. |
+| Prolific | Paid research studies, low technical barrier. | Pakistan is not on the current supported participant-country list; do not recommend it as a currently available route. |
+| Mindrift | AI evaluation / expert annotation. | Current official eligibility page lists Pakistan among locations where new registrations are not supported; existing accounts may be treated differently. |
+| Outlier | AI model evaluation and expert tasks. | Its current official work-location list does not include Pakistan; do not present it as currently eligible from Pakistan. |
+| Remotive / Jobicy | Remote contract and employment listings. | Integrated as owner-opt-in read-only sources. A `remote` label is not proof that a Pakistan-based applicant is eligible; verify the exact location requirement and payout terms on the original listing. |
+
+### Other methods worth researching next
+
+- **Public employer ATS boards:** Greenhouse, Lever, Ashby and SmartRecruiters expose public job-posting endpoints for a known employer. This is useful for monitoring a curated target-company list, but it does not discover companies by itself. Add only after an owner-approved employer list and each ATS's current terms are reviewed.
+- **Small fixed-scope service offers:** use public service requests and RFPs to identify a narrow deliverable such as a WordPress speed audit, broken checkout repair, product-catalog cleanup, AI FAQ assistant, n8n lead-routing workflow, or technical SEO issue report. Prepare a proposal/draft locally; human approval remains mandatory before contact.
+- **AI evaluation / data operations:** language evaluation, answer ranking, transcription review, data labeling and software QA can be easier entry points than full software contracts, but availability is project- and country-specific. Never pay a registration fee; verify the official domain and payout terms.
+- **Hackathons and challenge prizes:** useful for portfolio and occasional prize opportunities, but competitive and not recurring income. Show them separately from jobs and contracts.
+- **Bounties:** only call a task a cash bounty when the original issue/repository clearly states the reward, sponsor, eligibility, acceptance criteria and payout conditions. GitHub labels such as `good first issue` or `help wanted` are not proof of payment.
+
+### Explicitly excluded from automated collection
+
+- Upwork API: current official access requirements are too restrictive for this project and the official support page says the API is for personal/internal use, not commercial use.
+- Arbeitnow API: free unauthenticated endpoint exists, but its current documentation says commercial use requires contacting the provider first. Do not enable until written permission/terms are obtained.
+- Social network scraping, private groups, login-gated sources, CAPTCHA bypass and any platform that prohibits automated extraction.
+- Microtask/AI-training sources whose Pakistan eligibility or payment support cannot be verified from current official provider material.
