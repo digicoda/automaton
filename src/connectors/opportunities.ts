@@ -8,6 +8,10 @@ import { createCompaniesHouseResearchSource } from "../research/companies-house-
 import { runResearch } from "../research/engine.js";
 import { validateResearchBrief } from "../research/brief.js";
 import { toOpportunityCsv, toOpportunityMarkdown } from "../research/export.js";
+import {
+  deleteResearchReport, deleteSavedResearchSearch, listResearchReports, listSavedResearchSearches,
+  readResearchReport, saveResearchReport, saveResearchSearch,
+} from "../research/persistence.js";
 
 /** Multi-source, read-only opportunity discovery exposed directly to the local agent. */
 export function createOpportunitySearchTool(
@@ -44,15 +48,60 @@ export function createOpportunitySearchTool(
         count: { type: "integer", minimum: 1, maximum: 25, description: "Maximum total records (default 15)." },
         includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." },
         includeCompanies: { type: "boolean", description: "Include UK Companies House legal-entity discovery. Requires owner opt-in and COMPANIES_HOUSE_API_KEY; registration is not evidence of buying intent." },
+        archiveAction: { type: "string", enum: ["none", "save", "list", "read", "delete"], description: "Persist a report locally, list saved reports, read an archived report, or delete one." },
+        archiveId: { type: "string", description: "Report ID for archive read/delete." },
+        savedSearchAction: { type: "string", enum: ["none", "save", "list", "delete"], description: "Save a recurring search, list saved searches, or delete one." },
+        savedSearchId: { type: "string", description: "Saved search ID for delete." },
+        savedSearchName: { type: "string", description: "Human-readable name when saving a scheduled search." },
+        schedule: { type: "string", description: "Five-field cron expression in UTC, e.g. 0 9 * * 1-5. Runs only while Automaton heartbeat is active." },
         format: { type: "string", enum: ["json", "markdown", "csv"], description: "Output format for the research results (default json)." }
       },
       required: ["keyword"],
       additionalProperties: false
     },
     execute: async (args, context) => {
+      const db = context?.db;
+      const archiveAction = typeof args.archiveAction === "string" ? args.archiveAction : "none";
+      const savedSearchAction = typeof args.savedSearchAction === "string" ? args.savedSearchAction : "none";
+      if ((archiveAction !== "none" || savedSearchAction !== "none") && (!db || typeof db.getKV !== "function")) {
+        return "Local database is unavailable; research persistence cannot be used.";
+      }
+      if (archiveAction === "list") return JSON.stringify({ reports: listResearchReports(db!) }, null, 2);
+      if (archiveAction === "read") {
+        const item = typeof args.archiveId === "string" ? readResearchReport(db!, args.archiveId) : null;
+        return item ? item.report : "Archived report not found.";
+      }
+      if (archiveAction === "delete") {
+        return deleteResearchReport(db!, String(args.archiveId ?? "")) ? "Archived report deleted." : "Archived report not found.";
+      }
+      if (savedSearchAction === "list") return JSON.stringify({ savedSearches: listSavedResearchSearches(db!) }, null, 2);
+      if (savedSearchAction === "delete") {
+        return deleteSavedResearchSearch(db!, String(args.savedSearchId ?? "")) ? "Saved research search deleted." : "Saved research search not found.";
+      }
       const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
       if (keyword.length < 2 || keyword.length > 140) return "keyword must contain 2–140 characters.";
       const count = typeof args.count === "number" ? args.count : 15;
+      if (savedSearchAction === "save") {
+        if (typeof args.savedSearchName !== "string" || typeof args.schedule !== "string") {
+          return "Saving a scheduled search requires savedSearchName and a five-field UTC cron schedule.";
+        }
+        try {
+          const saved = saveResearchSearch(db!, {
+            name: args.savedSearchName,
+            keyword,
+            countries: Array.isArray(args.countries) ? args.countries as string[] : [],
+            regions: Array.isArray(args.regions) ? args.regions as string[] : [],
+            industries: Array.isArray(args.industries) ? args.industries as string[] : [],
+            count,
+            includePortfolioIssues: args.includePortfolioIssues !== false,
+            includeCompanies: args.includeCompanies === true,
+            cronExpression: args.schedule,
+          });
+          return JSON.stringify({ saved: true, search: saved, note: "The search will run on its next UTC cron occurrence while the Automaton heartbeat is running." }, null, 2);
+        } catch (error) {
+          return error instanceof Error ? error.message : "Could not save research search.";
+        }
+      }
       const format = typeof args.format === "string" ? args.format : "json";
       const briefResult = validateResearchBrief({
         topic: keyword,
@@ -67,7 +116,6 @@ export function createOpportunitySearchTool(
       });
       if (!briefResult.ok) return `Invalid research brief: ${briefResult.errors.join(" ")}`;
 
-      const db = context?.db;
       const quotaStore = db && typeof db.getKV === "function" && typeof db.setKV === "function"
         ? { get: (key: string) => db.getKV(key), set: (key: string, value: string) => db.setKV(key, value) }
         : undefined;
@@ -156,6 +204,14 @@ export function createOpportunitySearchTool(
           "No source proves that you will be selected or earn money."
         ]
       };
+      if (archiveAction === "save") {
+        try {
+          const archived = saveResearchReport(db!, keyword, JSON.stringify(report, null, 2), opportunities.length);
+          (report as typeof report & { archive?: unknown }).archive = archived;
+        } catch (error) {
+          return error instanceof Error ? error.message : "Could not archive research report.";
+        }
+      }
       if (format === "csv") return toOpportunityCsv(report.opportunities);
       if (format === "markdown") {
         return toOpportunityMarkdown({
@@ -163,6 +219,7 @@ export function createOpportunitySearchTool(
           generatedAt: new Date().toISOString(),
           rows: report.opportunities,
           channels: report.manualChannels,
+          archive: report.archive ?? null,
           coverage: report.sourceCoverage.map((item) => ({
             sourceName: item.sourceName,
             status: item.status,
