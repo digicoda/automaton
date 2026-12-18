@@ -99,9 +99,9 @@ function safeRemotiveUrl(value: unknown): string {
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
-  return value.replace(/<\\s*(script|style)[^>]*>[\\s\\S]*?<\\/\\s*\\1\\s*>/gi, " ")
+  return value.replace(/<\s*(script|style)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, " ")
     .replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&")
-    .replace(/\\s+/g, " ").trim().slice(0, max);
+    .replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
