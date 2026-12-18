@@ -16,6 +16,7 @@ describe("task connector policy and registry", () => {
     expect(manifests.every((item) => item.pricing === "free" && item.authentication === "none")).toBe(true);
     expect(manifests.every((item) => item.readOnly && item.noPaidFallback && item.sensitiveDataAllowed === false)).toBe(true);
     expect(manifests.every((item) => item.attributionRequired)).toBe(true);
+    expect(manifests.find((item) => item.id === "remotive")?.quota.recommendedScheduledSyncsPerDay).toBe(4);
   });
 
   it("registers the combined opportunity tool and Jobicy search only when Jobicy is enabled", () => {
