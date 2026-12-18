@@ -22,7 +22,7 @@ export interface TaskConnectorManifest {
   sensitiveDataAllowed: false;
   workload: "jobs" | "research" | "business_data" | "developer";
   pricing: TaskConnectorPricing;
-  authentication: TaskConnectorAuthentication;
+  authentication: TaskConnectorAuthentication;\n  apiKeyEnv?: string;
   enabledByDefault: false;
   optInEnv: string;
   readOnly: boolean;
@@ -97,7 +97,7 @@ export const COMPANIES_HOUSE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   readOnly: true,
   noPaidFallback: true,
   attributionRequired: true,
-  commercialUseAllowed: false,
+  commercialUseAllowed: true,
 };
 
 export const JOBICY_CONNECTOR_MANIFEST: TaskConnectorManifest = {
