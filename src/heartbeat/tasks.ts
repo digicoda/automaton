@@ -47,7 +47,7 @@ export const COLONY_TASK_INTERVALS_MS = {
 
 export const BUILTIN_TASKS: Record<string, HeartbeatTaskFn> = {
   research_saved_search_refresh: async (_ctx: TickContext, taskCtx: HeartbeatLegacyContext) => {
-    const due = getDueResearchSearches(taskCtx.db).slice(0, 3);
+    const due = getDueResearchSearches(taskCtx.db).slice(0, 1);
     if (due.length === 0) return { shouldWake: false };
     const env = process.env;
     const hasEnabledSource = env.AUTOMATON_ENABLE_JOBICY === "1" ||
