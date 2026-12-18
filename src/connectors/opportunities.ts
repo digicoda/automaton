@@ -81,9 +81,9 @@ export function createOpportunitySearchTool(
         country: record.country,
         category: record.industry ?? record.roleOrCategory,
         publishedAt: record.publishedAt,
-        opportunityType: classifyOpportunity(record.title, record.summary ?? "", record.recordType),
+        opportunityType: classifyOpportunity(record.title, record.summary ?? "", record.recordType, record.roleOrCategory ?? ""),
         paymentStatus: record.recordType === "resource"
-          ? "unpaid_portfolio_contribution_unless_a_separate_reward_is_verified"
+          ? (record.roleOrCategory?.includes("possible bounty") ? "possible_bounty_reward_unverified" : "unpaid_portfolio_contribution_unless_a_separate_reward_is_verified")
           : "job_listing_payment_terms_and_country_eligibility_must_be_verified",
         source: record.sourceName,
         sourceUrl: record.sourceUrl,
@@ -119,8 +119,8 @@ export function createOpportunitySearchTool(
   };
 }
 
-function classifyOpportunity(title: string, summary: string, recordType: string): string {
-  if (recordType === "resource") return "beginner_friendly_open_source_portfolio";
+function classifyOpportunity(title: string, summary: string, recordType: string, category: string): string {
+  if (recordType === "resource") return category.includes("possible bounty") ? "possible_bounty_review_required" : "beginner_friendly_open_source_portfolio";
   const text = `${title} ${summary}`.toLowerCase();
   if (/agentic|ai agent|llm|rag|chatbot|generative ai|artificial intelligence/.test(text)) return "ai_product_or_agent";
   if (/n8n|workflow|automation|zapier|make\.com/.test(text)) return "business_process_automation";
