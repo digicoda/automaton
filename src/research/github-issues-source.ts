@@ -93,7 +93,7 @@ function safeGitHubUrl(value: unknown): string {
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
-  return value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+  return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
