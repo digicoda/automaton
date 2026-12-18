@@ -36,7 +36,7 @@ export function createRemotiveResearchSource(
       if (cached && cached.expiresAt > Date.now()) return cached.items;
       const persistedKey = "research:remotive:cache:" + createHash("sha256").update(cacheKey).digest("hex");
       const persisted = options.quotaStore?.get(persistedKey);
-      if (persisted) {
+      if (persisted && Buffer.byteLength(persisted, "utf8") <= 200_000) {
         try {
           const entry = JSON.parse(persisted) as { expiresAt?: number; items?: unknown[] };
           if (typeof entry.expiresAt === "number" && entry.expiresAt > Date.now() && Array.isArray(entry.items)) {
