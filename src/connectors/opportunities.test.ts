@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { createOpportunitySearchTool } from "./opportunities.js";
 
+function memoryDb() {
+  const values = new Map<string, string>();
+  return { getKV: (key: string) => values.get(key), setKV: (key: string, value: string) => { values.set(key, value); }, deleteKV: (key: string) => { values.delete(key); } };
+}
+
 const jobicyPayload = { success: true, jobs: [{
   id: 7, jobTitle: "AI Agent Developer", companyName: "Example",
   jobGeo: "Worldwide", jobLevel: "Mid", jobType: ["Contract"],
@@ -69,6 +74,35 @@ describe("multi-source earning opportunity search", () => {
     expect(result.opportunities[2].opportunityType).toBe("beginner_friendly_open_source_portfolio");
     expect(result.sourceCoverage).toHaveLength(3);
     expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it("discovers UK legal entities only when explicitly requested and credentialed", async () => {
+    const company = { title: "Example Software Ltd", company_number: "12345678", company_status: "active", company_type: "ltd", date_of_creation: "2024-03-02", address: { locality: "London" } };
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ items: [company] }), { status: 200 }));
+    const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_COMPANIES_HOUSE: "1", COMPANIES_HOUSE_API_KEY: "test-api-key" });
+    const result = JSON.parse(await tool.execute({ keyword: "software", includeCompanies: true }, {} as never));
+    expect(result.resultCount).toBe(1);
+    expect(result.opportunities[0].recordType).toBe("company");
+    expect(result.opportunities[0].opportunityType).toBe("company_discovery_lead_manual_review");
+    expect(result.opportunities[0].paymentStatus).toContain("not_an_earning_opportunity");
+    expect(result.opportunities[0].sourceUrl).toContain("find-and-update.company-information.service.gov.uk");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("archives reports and supports saved-search management in the local database", async () => {
+    const db = memoryDb();
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
+    const saved = JSON.parse(await tool.execute({ keyword: "AI agent", format: "json", archiveAction: "save" }, { db } as never));
+    expect(saved.archive.id).toMatch(/^[0-9A-Z]{26}$/);
+    const list = JSON.parse(await tool.execute({ archiveAction: "list" }, { db } as never));
+    expect(list.reports).toHaveLength(1);
+    const archived = await tool.execute({ archiveAction: "read", archiveId: saved.archive.id }, { db } as never);
+    expect(JSON.parse(archived).keyword).toBe("AI agent");
+    const savedSearch = JSON.parse(await tool.execute({ keyword: "AI agent", savedSearchAction: "save", savedSearchName: "Daily AI", schedule: "0 9 * * *" }, { db } as never));
+    expect(savedSearch.saved).toBe(true);
+    const searches = JSON.parse(await tool.execute({ savedSearchAction: "list" }, { db } as never));
+    expect(searches.savedSearches).toHaveLength(1);
   });
 
   it("enforces strict country filters instead of guessing unknown remote eligibility", async () => {
