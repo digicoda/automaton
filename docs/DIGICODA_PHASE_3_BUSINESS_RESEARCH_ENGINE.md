@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 contract and the P3.1 deterministic research core, Jobicy mapping, brief validation, bounded aggregation and source-coverage reporting are implemented on `phase-1/core-audit`. Current-head CI validation is pending. The aggregator is a local orchestration library; it is not yet wired into a user-facing agent command or dashboard. No additional live data connectors are enabled.
+**Status:** P3.0 contract and the P3.1 deterministic research core, Jobicy mapping, brief validation, bounded aggregation, source-coverage reporting and transparent evidence-based opportunity ranking are implemented on `phase-1/core-audit`. Current-head CI validation is pending. The aggregator is a local orchestration library; it is not yet wired into a user-facing agent command or dashboard. No additional live data connectors are enabled.
 
 ## Goal
 
@@ -90,7 +90,9 @@ A source is not approved merely because an endpoint responds without an API key.
 - [x] Add synthetic unit tests for malformed inputs, hostile markup, unknown facts, timestamps and duplicates.
 - [x] Map the existing Jobicy connector output into the common record while retaining attribution and field evidence.
 - [x] Add validated research-brief types with explicit country/region filters, date-window validation, supported record types, and a bounded result limit.
-- [x] Add bounded sequential result orchestration, cancellation, source timeouts, failure isolation, source-host validation, global result limits, and explicit per-source coverage reporting.
+- [x] Add bounded sequential result orchestration, cancellation, source timeouts, failure isolation, source-host validation, global result limits, strict geography/industry filters, and explicit per-source coverage reporting.
+- [x] Add an opt-in Jobicy research source factory that enforces the existing `AUTOMATON_ENABLE_JOBICY=1` policy before requests.
+- [x] Add transparent evidence-based opportunity triage; it ranks review priority only and does not infer budget, buying intent or conversion probability.
 - [ ] Wire the research engine to the agent workflow with owner-opt-in connector selection.
 - [ ] Pass GitHub CI on the current head.
 
@@ -126,4 +128,4 @@ A source is not approved merely because an endpoint responds without an API key.
 
 ## Current status
 
-P3.0 architecture/contract is documented. The P3.1 implementation now includes `src/research/types.ts`, `src/research/normalize.ts`, `src/research/normalize.test.ts`, `src/research/jobicy-adapter.ts`, `src/research/jobicy-adapter.test.ts`, `src/research/brief.ts`, `src/research/brief.test.ts`, `src/research/engine.ts`, and `src/research/engine.test.ts`. The engine runs only explicitly supplied enabled sources, sequentially, with per-source timeouts, cancellation, failure isolation, host allowlisting, conservative deduplication, a global result cap and per-source coverage notes. It is not yet connected to an agent command or UI, and has not yet passed current-head CI. The next code slice should add evidence-based opportunity ranking and wire this library to the existing Jobicy connector behind owner opt-in. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
+P3.0 architecture/contract is documented. The P3.1 implementation includes common record types, normalization, the Jobicy mapper and opt-in source factory, validated research briefs, bounded aggregation, source coverage, and evidence-based opportunity ranking. The engine runs explicitly enabled sources sequentially, with per-source timeouts, cancellation, failure isolation, host allowlisting, conservative deduplication, strict requested geography/industry filters, a global result cap and per-source coverage notes. It is not yet connected to a user-facing agent command or dashboard, and has not yet passed current-head CI. Next: connect the research library to a user-approved workflow and add approved public company/website research sources one at a time. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
