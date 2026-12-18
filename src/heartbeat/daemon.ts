@@ -98,6 +98,27 @@ export function createHeartbeatDaemon(
     });
   }
 
+  // Saved research refresh is read-only and checks its own per-search UTC cron schedule.
+  // The heartbeat only wakes it once per minute; it makes no requests when no saved search is due.
+  upsertHeartbeatSchedule(rawDb, {
+    taskName: "research_saved_search_refresh",
+    cronExpression: "* * * * *",
+    intervalMs: null,
+    enabled: 1,
+    priority: 1,
+    timeoutMs: 120_000,
+    maxRetries: 0,
+    tierMinimum: "dead",
+    lastRunAt: null,
+    nextRunAt: null,
+    lastResult: null,
+    lastError: null,
+    runCount: 0,
+    failCount: 0,
+    leaseOwner: null,
+    leaseExpiresAt: null,
+  });
+
   const scheduler = new DurableScheduler(
     rawDb,
     heartbeatConfig,
