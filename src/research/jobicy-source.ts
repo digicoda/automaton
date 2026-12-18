@@ -1,3 +1,4 @@
+import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "../connectors/policy.js";
 import type { ResearchSource } from "./engine.js";
 import { mapJobicyJobToResearchRecord } from "./jobicy-adapter.js";
 
@@ -13,12 +14,12 @@ export interface JobicyResearchRequest {
  */
 export function createJobicyResearchSource(
   searchJobs: (request: JobicyResearchRequest) => Promise<readonly unknown[]>,
-  options: { enabled?: boolean; timeoutMs?: number } = {},
+  options: { enabled?: boolean; timeoutMs?: number; env?: Readonly<Record<string, string | undefined>> } = {},
 ): ResearchSource {
   return {
     id: "jobicy",
     name: "Jobicy",
-    enabled: options.enabled === true,
+    enabled: options.enabled === true && isTaskConnectorAllowed(JOBICY_CONNECTOR_MANIFEST, options.env),
     supportedRecordTypes: ["job"],
     supportedCountries: null,
     allowedSourceHosts: ["jobicy.com", "www.jobicy.com"],
