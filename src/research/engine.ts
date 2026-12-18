@@ -31,7 +31,7 @@ export interface ResearchSourceCoverage {
   status: ResearchSourceStatus;
   requestedTypes: ResearchRecordType[];
   supportedCountries: string[] | null;
-  countryCoverage: "matched" | "unknown" | "not_requested" | "not_covered";
+  countryCoverage: "matched" | "partial" | "unknown" | "not_requested" | "not_covered";
   retrievedCount: number;
   acceptedCount: number;
   invalidCount: number;
@@ -162,18 +162,18 @@ export async function runResearch(
         sourceInvalid += 1;
         continue;
       }
-      if (brief.countries.length > 0 && normalized.country &&
-          !brief.countries.some((country) => country.toLowerCase() === normalized.country!.toLowerCase())) {
+      if (brief.countries.length > 0 && (!normalized.country ||
+          !brief.countries.some((country) => country.toLowerCase() === normalized.country!.toLowerCase()))) {
         sourceInvalid += 1;
         continue;
       }
-      if (brief.regions.length > 0 && normalized.region &&
-          !brief.regions.some((region) => region.toLowerCase() === normalized.region!.toLowerCase())) {
+      if (brief.regions.length > 0 && (!normalized.region ||
+          !brief.regions.some((region) => region.toLowerCase() === normalized.region!.toLowerCase()))) {
         sourceInvalid += 1;
         continue;
       }
-      if (brief.industries.length > 0 && normalized.industry &&
-          !brief.industries.some((industry) => industry.toLowerCase() === normalized.industry!.toLowerCase())) {
+      if (brief.industries.length > 0 && (!normalized.industry ||
+          !brief.industries.some((industry) => industry.toLowerCase() === normalized.industry!.toLowerCase()))) {
         sourceInvalid += 1;
         continue;
       }
@@ -228,9 +228,9 @@ function getCountryCoverage(
 ): ResearchSourceCoverage["countryCoverage"] {
   if (requested.length === 0) return "not_requested";
   if (supported === null) return "unknown";
-  return requested.some((country) => supported.some((item) => item.toLowerCase() === country.toLowerCase()))
-    ? "matched"
-    : "not_covered";
+  const matched = requested.filter((country) => supported.some((item) => item.toLowerCase() === country.toLowerCase())).length;
+  if (matched === 0) return "not_covered";
+  return matched === requested.length ? "matched" : "partial";
 }
 
 async function searchWithBounds(
