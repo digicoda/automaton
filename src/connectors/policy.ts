@@ -23,7 +23,7 @@ export interface TaskConnectorManifest {
   workload: "jobs" | "research" | "business_data" | "developer";
   pricing: TaskConnectorPricing;
   authentication: TaskConnectorAuthentication;
-  apiKeyEnv?: string;\n  apiKeyEnv?: string;
+  apiKeyEnv?: string;
   enabledByDefault: false;
   optInEnv: string;
   readOnly: boolean;
@@ -40,7 +40,7 @@ export const REMOTIVE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   quota: {
     recommendedScheduledSyncsPerDay: 4,
     maxResultsPerRequest: 25,
-    notes: "Provider advises max 4 requests/day and blocks more than 2/minute. Automaton hard-caps at 4 requests per UTC day and persists both the daily count and last-request timestamp in SQLite; uncached calls are spaced by at least 30 seconds across restarts, cached for 6 hours, capped at 1 MB and timed out at 15 seconds. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
+    notes: "Provider advises max 4 requests/day and blocks more than 2/minute. Automaton hard-caps at 4 requests per UTC day and persists both the daily count and last-request timestamp in SQLite; uncached calls are spaced by at least 30 seconds across restarts, cached for 6 hours, capped at 1 MB and timed out at 45 seconds. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
   },
   dataRetention: "retain_with_attribution",
   sensitiveDataAllowed: false,
@@ -130,8 +130,7 @@ export function isTaskConnectorAllowed(
   manifest: TaskConnectorManifest,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  // Free-tier APIs with quotas need a provider-specific quota ledger before
-  // they can be enabled. Paid/metered task services remain blocked by policy.
+  // Paid/metered task services remain blocked by policy.
   if (manifest.pricing !== "free") return false;
   if (!manifest.readOnly || !manifest.noPaidFallback) return false;
   if (manifest.enabledByDefault) return false;
