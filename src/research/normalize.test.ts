@@ -31,7 +31,7 @@ describe("research normalization", () => {
   it("normalizes valid records, strips markup, and retains provenance", () => {
     const result = normalizeResearchRecord(valid, options);
     expect(result).not.toBeNull();
-    expect(result?.summary).toBe("Build websites. alert(1)");
+    expect(result?.summary).toBe("Build websites.");
     expect(result?.sourceName).toBe("Jobicy");
     expect(result?.sourceUrl).toContain("jobicy.com/jobs/wordpress-role");
     expect(result?.evidence).toHaveLength(1);
