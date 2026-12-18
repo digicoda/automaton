@@ -2,7 +2,7 @@ import type { ResearchSource } from "./engine.js";
 import type { ResearchRecord } from "./types.js";
 
 const ENDPOINT = "https://remotive.com/api/remote-jobs";
-const MAX_RESPONSE_BYTES = 1_000_000;
+const MAX_RESPONSE_BYTES = 1_000_000;\nconst CACHE_TTL_MS = 5 * 60 * 1000;
 
 export function createRemotiveResearchSource(
   fetcher: typeof fetch = fetch,
@@ -35,7 +35,7 @@ export function createRemotiveResearchSource(
       if (!response.ok) throw new Error(`Remotive returned HTTP ${response.status}.`);
       const payload: unknown = JSON.parse(body);
       if (!isRecord(payload) || !Array.isArray(payload.jobs)) throw new Error("Remotive response did not contain a jobs array.");
-      return payload.jobs.slice(0, Math.min(limit, 25));
+      const items = payload.jobs.slice(0, Math.min(limit, 25));\n      cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });\n      return items;
     },
     normalize: (item, retrievedAt) => mapRemotiveJob(item, retrievedAt),
   };
