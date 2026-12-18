@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** Architecture and delivery contract started on `phase-1/core-audit`. This document does not claim that the research engine or additional live data connectors are implemented.
+**Status:** P3.0 architecture contract documented; first P3.1 deterministic normalization/deduplication code slice added on `phase-1/core-audit`. CI validation is pending. No additional live data connectors or full research engine are claimed as implemented.
 
 ## Goal
 
@@ -84,10 +84,12 @@ A source is not approved merely because an endpoint responds without an API key.
 - Review the data model and ensure the current Jobicy adapter can map into it without losing source attribution.
 
 ### P3.1 — Research core (local and deterministic)
-- Add validated research-brief types and normalized record types.
-- Add deterministic normalization, deduplication and evidence/provenance helpers.
-- Add unit tests with synthetic fixtures; no external network is required by CI.
-- Add bounded result counts, cancellation and explicit coverage reporting.
+- [x] Add normalized research record and evidence types.
+- [x] Add source-host allowlisted normalization, bounded text fields, date validation, and provenance retention.
+- [x] Add conservative URL-based deduplication that removes common tracking parameters and never merges by title alone.
+- [x] Add synthetic unit tests for malformed inputs, hostile markup, unknown facts, timestamps and duplicates.
+- [ ] Add validated research-brief types, bounded result orchestration, cancellation and explicit coverage reporting.
+- [ ] Pass GitHub CI on the current head.
 
 ### P3.2 — Job research improvements
 - Adapt Jobicy to the common record format.
@@ -120,4 +122,4 @@ A source is not approved merely because an endpoint responds without an API key.
 
 ## Current status
 
-P3.0 architecture/contract is documented. P3.1 implementation has not yet been merged or claimed complete. The next code slice should be the local deterministic schema/normalization/deduplication layer, followed by Jobicy mapping. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
+P3.0 architecture/contract is documented. The first P3.1 code slice now exists in `src/research/types.ts`, `src/research/normalize.ts`, and `src/research/normalize.test.ts`; it is not yet CI-verified. The next code slice should add a validated research brief and explicit coverage/result bounds, then map Jobicy into the common record. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
