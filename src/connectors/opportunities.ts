@@ -222,7 +222,7 @@ export function createOpportunitySearchTool(
       }
       if (format === "csv") return toOpportunityCsv(report.opportunities);
       if (format === "markdown") {
-        return toOpportunityMarkdown({
+        const markdown = toOpportunityMarkdown({
           keyword,
           generatedAt: new Date().toISOString(),
           rows: report.opportunities,
