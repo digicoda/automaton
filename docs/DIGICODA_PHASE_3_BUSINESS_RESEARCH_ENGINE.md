@@ -1,6 +1,6 @@
 # DigiCoda Phase 3 — Business Research Engine
 
-**Status:** P3.0 contract, P3.1 research core, multi-source P3.2/P3.3, first company discovery, local report archive and scheduled saved-search execution are implemented on `phase-1/core-audit`. The local Agent exposes `opportunity_search` with independently opted-in Jobicy, Remotive, GitHub issues and UK Companies House. Current branch CI is pending for the latest commits; no current-head CI pass is claimed until all jobs finish.
+**Status:** P3.0 contract, P3.1 research core, multi-source P3.2/P3.3, first company discovery, local report archive and scheduled saved-search execution are implemented on `phase-1/core-audit`. The local Agent exposes `opportunity_search` with independently opted-in Jobicy, Remotive, GitHub issues and UK Companies House. Current branch CI is being rerun after the latest cache and Pakistan-channel additions; no current-head CI pass is claimed until all jobs finish.
 
 ## Goal
 
@@ -93,7 +93,7 @@ These are not live integrations and no scraper is added. Sources will be admitte
 ### Existing
 
 - Jobicy is a public, read-only, free, owner-opt-in job source with source attribution. Its public REST API/MCP is designed for remote-job discovery; public listings are published after a short delay and cover a rolling recent window. It is not complete Pakistan/local vacancy coverage.
-- Remotive is an independently opted-in public remote-job API source. Its public listings may be delayed by up to 24 hours; the provider advises no more than four API requests per day and blocks excessive request frequency. Automaton hard-caps at four requests per UTC day using a persistent SQLite quota reservation, spaces uncached calls by at least 30 seconds, allows a 45-second source timeout for that spacing plus network time, caches for six hours, limits each agent result set to 25 records, preserves source attribution/original links, and never republishes to third-party job boards.
+- Remotive is an independently opted-in public remote-job API source. Its public listings may be delayed by up to 24 hours; the provider advises no more than four API requests per day and blocks excessive request frequency. Automaton hard-caps at four requests per UTC day using a persistent SQLite quota reservation, spaces uncached calls by at least 30 seconds, allows a 45-second source timeout for that spacing plus network time, persists a bounded six-hour cache in SQLite (up to 200 KB per cached query), limits each agent result set to 25 records, preserves source attribution/original links, and never republishes to third-party job boards.
 - GitHub public search is an independently opted-in source for open `good first issue` / `help wanted` issues. These are explicitly classified as unpaid portfolio/skill-building opportunities, not jobs or assumed bounties.
 - All three sources are read-only, no-key, bounded, source-host validated and independently disabled by default. Jobicy and Remotive results retain source links and attribution; GitHub issues retain repository/issue links.
 - The connector registry keeps data-source permissions separate from inference providers and blocks free-tier, metered and paid sources until provider-specific quota and approval controls exist.
