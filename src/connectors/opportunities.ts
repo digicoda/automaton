@@ -1,11 +1,18 @@
 import type { AutomatonTool } from "../types.js";
 import { createJobicySearchTool } from "./jobicy.js";
-import { isTaskConnectorAllowed, JOBICY_CONNECTOR_MANIFEST } from "./policy.js";
+import {
+  GITHUB_ISSUES_CONNECTOR_MANIFEST,
+  isTaskConnectorAllowed,
+  JOBICY_CONNECTOR_MANIFEST,
+  REMOTIVE_CONNECTOR_MANIFEST,
+} from "./policy.js";
+import { createJobicyResearchSource } from "../research/jobicy-source.js";
+import { createRemotiveResearchSource } from "../research/remotive-source.js";
+import { createGitHubStarterIssueSource } from "../research/github-issues-source.js";
+import { runResearch } from "../research/engine.js";
+import { validateResearchBrief } from "../research/brief.js";
 
-/**
- * Owner-facing opportunity finder. It deliberately uses only the already
- * approved, opt-in Jobicy connector; other marketplaces are not scraped.
- */
+/** Multi-source, read-only opportunity discovery exposed directly to the local agent. */
 export function createOpportunitySearchTool(
   fetcher: typeof fetch = fetch,
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -13,59 +20,115 @@ export function createOpportunitySearchTool(
   const jobSearch = createJobicySearchTool(fetcher, () => isTaskConnectorAllowed(JOBICY_CONNECTOR_MANIFEST, env));
   return {
     name: "opportunity_search",
-    description: "Find public remote earning opportunities relevant to AI-assisted software work: AI app/chatbot development, AI agents, workflow automation, n8n, Python, web development, WordPress, e-commerce and technical SEO. This first release searches Jobicy only. Use keyword, optional geo/industry, and count. Results are leads to review, not guaranteed paid work. Never apply or contact anyone automatically.",
+    description: "Search approved, owner-enabled public sources for remote jobs and practical earning leads: AI agents, chatbots, LLM/RAG, n8n/workflow automation, Python/API integrations, web/e-commerce, SEO, AI evaluation, QA and research work. Also optionally find beginner-friendly open-source issues for portfolio building (these are not paid jobs). Sources: Jobicy, Remotive and GitHub public issues. Use keyword and optional country/region/industry/date filters. Read-only; never apply, message or contact anyone.",
     category: "research",
     riskLevel: "safe",
     parameters: {
       type: "object",
       properties: {
-        keyword: { type: "string", description: "Specific skill/service search, e.g. AI automation, n8n, WordPress, Python AI, chatbot." },
-        geo: { type: "string", description: "Optional Jobicy location slug such as worldwide, europe, usa, apac. Omit for source default." },
-        industry: { type: "string", description: "Optional Jobicy industry slug." },
-        count: { type: "integer", minimum: 1, maximum: 25, description: "Maximum number of listings (default 10)." }
+        keyword: { type: "string", description: "Skill or service phrase, e.g. AI automation, n8n, WordPress, Python AI, chatbot, data annotation, QA testing." },
+        countries: { type: "array", items: { type: "string" }, maxItems: 20, description: "Optional strict country filters. Unknown-country listings are excluded rather than guessed." },
+        regions: { type: "array", items: { type: "string" }, maxItems: 30, description: "Optional strict region/location filters." },
+        industries: { type: "array", items: { type: "string" }, maxItems: 30, description: "Optional strict industry filters." },
+        publishedAfter: { type: "string", description: "Optional ISO date lower bound." },
+        publishedBefore: { type: "string", description: "Optional ISO date upper bound." },
+        count: { type: "integer", minimum: 1, maximum: 100, description: "Maximum total records (default 25)." },
+        includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." }
       },
       required: ["keyword"],
       additionalProperties: false
     },
-    execute: async (args, context) => {
+    execute: async (args) => {
       const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
       if (keyword.length < 2 || keyword.length > 140) return "keyword must contain 2–140 characters.";
-      const searchArgs: Record<string, unknown> = { keyword, count: args.count ?? 10, order: "newest" };
-      if (typeof args.geo === "string") searchArgs.geo = args.geo;
-      if (typeof args.industry === "string") searchArgs.industry = args.industry;
-      const result = await jobSearch.execute(searchArgs, context);
-      let parsed: unknown;
-      try { parsed = JSON.parse(result); } catch { return result; }
-      if (!isRecord(parsed) || !Array.isArray(parsed.jobs)) return result;
-      const jobs = parsed.jobs.filter(isRecord).map((job) => ({
-        ...job,
-        opportunityType: classifyOpportunity(job),
-        reviewGuidance: "Check eligibility, required skills, client legitimacy, deadline and payment terms on the original listing before deciding whether to apply."
+      const count = typeof args.count === "number" ? args.count : 25;
+      const briefResult = validateResearchBrief({
+        topic: keyword,
+        keywords: [keyword],
+        countries: args.countries,
+        regions: args.regions,
+        industries: args.industries,
+        publishedAfter: args.publishedAfter,
+        publishedBefore: args.publishedBefore,
+        recordTypes: args.includePortfolioIssues === false ? ["job"] : ["job", "resource"],
+        maxResults: count,
+      });
+      if (!briefResult.ok) return `Invalid research brief: ${briefResult.errors.join(" ")}`;
+
+      const sources = [
+        createJobicyResearchSource(async ({ keyword: term, count: limit }) => {
+          const raw = await jobSearch.execute({ keyword: term, count: limit, order: "newest" }, {} as never);
+          let parsed: unknown;
+          try { parsed = JSON.parse(raw); } catch { throw new Error("Jobicy returned an invalid result."); }
+          if (!isRecord(parsed) || !Array.isArray(parsed.jobs)) throw new Error("Jobicy search failed or returned no valid jobs array.");
+          return parsed.jobs;
+        }, { enabled: true, env }),
+        createRemotiveResearchSource(fetcher, { enabled: true, env }),
+        createGitHubStarterIssueSource(fetcher, { enabled: args.includePortfolioIssues !== false, env }),
+      ];
+      const enabledSources = sources.filter((source) => source.enabled);
+      if (enabledSources.length === 0) {
+        return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, then restart Automaton. No network request was made.";
+      }
+
+      const result = await runResearch(briefResult.brief, sources);
+      const opportunities = result.records.map((record) => ({
+        recordType: record.recordType,
+        title: record.title,
+        organization: record.organization,
+        summary: record.summary,
+        location: record.region,
+        country: record.country,
+        category: record.industry ?? record.roleOrCategory,
+        publishedAt: record.publishedAt,
+        opportunityType: classifyOpportunity(record.title, record.summary ?? "", record.recordType),
+        paymentStatus: record.recordType === "resource"
+          ? "unpaid_portfolio_contribution_unless_a_separate_reward_is_verified"
+          : "job_listing_payment_terms_and_country_eligibility_must_be_verified",
+        source: record.sourceName,
+        sourceUrl: record.sourceUrl,
+        attribution: record.attribution,
+        confidence: record.confidence,
+        limitations: record.limitations,
+        reviewGuidance: "Open the original source. Verify that the listing is still active, accepts applicants in your country, matches your skills, and states clear payment, deadline and contract terms before spending time or applying."
       }));
       return JSON.stringify({
-        ...parsed,
-        purpose: "Earning-opportunity discovery",
+        purpose: "Multi-source earning-opportunity and portfolio research",
         keyword,
-        resultCount: jobs.length,
-        jobs,
+        resultCount: opportunities.length,
+        sourcesEnabled: enabledSources.map((source) => source.id),
+        opportunities,
+        sourceCoverage: result.coverage,
+        researchQuality: {
+          duplicatesRemoved: result.duplicatesRemoved,
+          invalidRecords: result.invalidRecords,
+          sourcesAttempted: result.sourcesAttempted,
+          sourcesSkipped: result.sourcesSkipped,
+          cancelled: result.cancelled,
+        },
         limitations: [
-          "This connector searches Jobicy only; it is not a complete view of global or Pakistan-local vacancies.",
-          "A listing is not proof of selection, payment, client legitimacy or guaranteed income.",
-          "No application, message, account login, proposal or external action was performed."
+          "Search coverage is limited to the owner-enabled sources listed above; this is not a complete global job-market scan.",
+          "Remote does not automatically mean worldwide. Confirm country eligibility, work authorization and payout method on the original listing.",
+          "GitHub starter issues are unpaid portfolio/experience opportunities, not jobs or guaranteed bounties.",
+          "No application, proposal, message, account login, purchase or other external action was performed.",
+          "Remotive listings may be delayed by up to 24 hours and must retain source attribution and original links; do not republish them to third-party job boards.",
+          "No source proves that you will be selected or earn money."
         ]
       }, null, 2);
     }
   };
 }
 
-function classifyOpportunity(job: Record<string, unknown>): string {
-  const text = [job.title, job.description, job.excerpt, job.industry].flatMap((value) =>
-    Array.isArray(value) ? value : [value]
-  ).filter((value): value is string => typeof value === "string").join(" ").toLowerCase();
+function classifyOpportunity(title: string, summary: string, recordType: string): string {
+  if (recordType === "resource") return "beginner_friendly_open_source_portfolio";
+  const text = `${title} ${summary}`.toLowerCase();
   if (/agentic|ai agent|llm|rag|chatbot|generative ai|artificial intelligence/.test(text)) return "ai_product_or_agent";
-  if (/n8n|workflow|automation|zapier|make\.com/.test(text)) return "business_process_automation";
+  if (/n8n|workflow|automation|zapier|make\\.com/.test(text)) return "business_process_automation";
   if (/wordpress|woocommerce|prestashop|magento|shopify|e-commerce/.test(text)) return "web_and_ecommerce";
   if (/seo|search engine optimization|technical seo/.test(text)) return "seo_and_growth";
+  if (/data annotat|ai evaluat|model evaluat|labeling|labeling|prompt evaluat/.test(text)) return "ai_evaluation_and_data_work";
+  if (/qa engineer|quality assurance|software test|test automation|bug triage/.test(text)) return "qa_and_testing";
+  if (/research assistant|web research|content writer|technical writer|data entry/.test(text)) return "content_and_research";
   if (/python|api integration|backend|software developer/.test(text)) return "software_and_integrations";
   return "general_remote_work";
 }
