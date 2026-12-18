@@ -37,9 +37,9 @@ export const REMOTIVE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   apiBaseUrl: "https://remotive.com/api/remote-jobs",
   termsUrl: "https://remotive.com/remote-jobs/api",
   quota: {
-    recommendedScheduledSyncsPerDay: 24,
+    recommendedScheduledSyncsPerDay: 4,
     maxResultsPerRequest: 25,
-    notes: "No numeric public API quota was located. Automaton uses one request per search, a five-minute response cache, a 1 MB response cap and a 15-second timeout. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
+    notes: "Provider advises max 4 requests/day and blocks more than 2/minute. Automaton hard-caps at 4 requests per UTC day, spaces uncached calls by at least 30 seconds, caches for 6 hours, caps response at 1 MB and times out at 15 seconds. Attribution and original Remotive links are mandatory; never republish to third-party job boards.",
   },
   dataRetention: "retain_with_attribution",
   sensitiveDataAllowed: false,
