@@ -22,7 +22,8 @@ export interface TaskConnectorManifest {
   sensitiveDataAllowed: false;
   workload: "jobs" | "research" | "business_data" | "developer";
   pricing: TaskConnectorPricing;
-  authentication: TaskConnectorAuthentication;\n  apiKeyEnv?: string;
+  authentication: TaskConnectorAuthentication;
+  apiKeyEnv?: string;\n  apiKeyEnv?: string;
   enabledByDefault: false;
   optInEnv: string;
   readOnly: boolean;
@@ -92,6 +93,7 @@ export const COMPANIES_HOUSE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   workload: "business_data",
   pricing: "free",
   authentication: "required",
+  apiKeyEnv: "COMPANIES_HOUSE_API_KEY",
   enabledByDefault: false,
   optInEnv: "AUTOMATON_ENABLE_COMPANIES_HOUSE",
   readOnly: true,
@@ -133,5 +135,6 @@ export function isTaskConnectorAllowed(
   if (manifest.pricing !== "free") return false;
   if (!manifest.readOnly || !manifest.noPaidFallback) return false;
   if (manifest.enabledByDefault) return false;
+  if (manifest.authentication === "required" && (!manifest.apiKeyEnv || !env[manifest.apiKeyEnv]?.trim())) return false;
   return env[manifest.optInEnv] === "1";
 }
