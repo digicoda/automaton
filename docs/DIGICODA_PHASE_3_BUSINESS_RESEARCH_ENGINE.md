@@ -102,8 +102,8 @@ These are not live integrations and no scraper is added. Sources will be admitte
 
 - Company/business discovery connectors and official public social-listening integrations.
 - Pakistan-local vacancy and task sources with current country eligibility and payout verification.
-- Research analysis pipeline, evidence-linked report and CSV/Markdown export.
-- Dashboard views, saved searches, scheduled refresh and user-facing approval UI.
+- Saved searches, scheduled refresh and dashboard/approval UI.
+- Persistent report archive and direct file export integration remain pending; the current tool can return JSON, Markdown and formula-safe CSV text.
 - Live owner acceptance tests for real provider access; synthetic CI tests do not replace live API/account verification.
 
 ## Delivery milestones
@@ -150,9 +150,11 @@ These are not live integrations and no scraper is added. Sources will be admitte
 - Produce a shortlist and research notes only. No outreach or messaging.
 
 ### P3.5 — Analysis and deliverables
-- Generate evidence-linked market/job/company reports and CSV/Markdown exports.
-- Label source facts, model interpretation, unknowns and stale data separately.
-- Keep all exports local until the owner explicitly chooses to share them.
+- [x] Expose JSON, Markdown and CSV output formats from opportunity_search.
+- [x] Preserve source links, attribution, coverage notes, uncertainty, payment and eligibility caveats in Markdown reports.
+- [x] Escape CSV fields and neutralize spreadsheet formula-leading cells to reduce CSV injection risk.
+- [ ] Add persistent local report files, report history, and company/market research reports.
+- [x] Keep current tool output read-only; no automatic sharing or distribution.
 
 ## Acceptance criteria
 
@@ -165,7 +167,7 @@ These are not live integrations and no scraper is added. Sources will be admitte
 
 ## Current status
 
-P3.0/P3.1 and the initial multi-source agent integration are implemented on the current branch. `opportunity_search` builds a validated research brief and calls the shared bounded research engine. It can use three independent opt-ins: `AUTOMATON_ENABLE_JOBICY=1`, `AUTOMATON_ENABLE_REMOTIVE=1`, and `AUTOMATON_ENABLE_GITHUB_ISSUES=1`. The first two discover remote job listings; GitHub discovers beginner-friendly open-source issues strictly as unpaid portfolio opportunities. Results are normalized, deduplicated, source-host validated, date/geography filtered, attributed and returned with per-source coverage and explicit payment/eligibility caveats. No applications, outreach or publishing are performed. This is an Automaton Agent tool available to the local inference tool-call loop; it does not automatically connect the Automaton repository/runtime to the hosted ChatGPT product. Jobicy separately offers an official read-only MCP server at `https://jobicy.com/mcp` and advertises a ChatGPT plugin, subject to ChatGPT directory/workspace availability. Company discovery, social listening, Pakistan-local task APIs, export UI and dashboard remain pending. Current-head CI must pass before this increment is marked verified. Live Groq/Ollama acceptance remains owner-side pending.
+P3.0/P3.1 and the initial multi-source agent integration are implemented on the current branch. `opportunity_search` builds a validated research brief and calls the shared bounded research engine. It can use three independent opt-ins: `AUTOMATON_ENABLE_JOBICY=1`, `AUTOMATON_ENABLE_REMOTIVE=1`, and `AUTOMATON_ENABLE_GITHUB_ISSUES=1`. The first two discover remote job listings; GitHub discovers beginner-friendly open-source issues strictly as unpaid portfolio opportunities. Results are normalized, deduplicated, source-host validated, date/geography filtered, attributed and returned with per-source coverage and explicit payment/eligibility caveats. No applications, outreach or publishing are performed. This is an Automaton Agent tool available to the local inference tool-call loop; it does not automatically connect the Automaton repository/runtime to the hosted ChatGPT product. Jobicy separately offers an official read-only MCP server at `https://jobicy.com/mcp` and advertises a ChatGPT plugin, subject to ChatGPT directory/workspace availability. Company discovery, social listening, Pakistan-local task APIs, persistent local report files and dashboard remain pending. The agent tool now supports JSON, Markdown and CSV text output. Current-head CI must pass before this increment is marked verified. Live Groq/Ollama acceptance remains owner-side pending.
 
 ## Practical earning paths and Pakistan availability review
 
