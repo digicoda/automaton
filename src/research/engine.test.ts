@@ -97,6 +97,20 @@ describe("research aggregation and coverage", () => {
     expect(result.invalidRecords).toBe(1);
   });
 
+  it("reports unsupported requested record types per source", async () => {
+    const jobsOnly = source();
+    const result = await runResearch(brief({ recordTypes: ["job", "company"] }), [jobsOnly], { retrievedAt });
+    expect(result.coverage[0]?.supportedRecordTypes).toEqual(["job"]);
+    expect(result.coverage[0]?.unsupportedRecordTypes).toEqual(["company"]);
+  });
+
+  it("does not broaden explicit date windows when a source omits publication dates", async () => {
+    const noDate = source({ search: vi.fn(async () => [item("unknown-date")]) });
+    const result = await runResearch(brief({ publishedAfter: "2026-01-01" }), [noDate], { retrievedAt });
+    expect(result.records).toHaveLength(0);
+    expect(result.invalidRecords).toBe(1);
+  });
+
   it("deduplicates exact canonical URLs across sources", async () => {
     const a = source({ id: "a", search: vi.fn(async () => [item("a", "https://jobs.example/same?utm_source=a")]) });
     const b = source({ id: "b", search: vi.fn(async () => [item("b", "https://jobs.example/same?utm_source=b")]) });
