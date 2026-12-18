@@ -57,6 +57,10 @@ describe("research normalization", () => {
     expect(result?.evidence).toEqual([]);
   });
 
+  it("rejects records without a verifiable retrieval timestamp", () => {
+    expect(normalizeResearchRecord(valid, { allowedSourceHosts: ["jobicy.com"] })).toBeNull();
+  });
+
   it("normalizes batches while skipping malformed external records", () => {
     expect(normalizeResearchRecords([valid, null, { ...valid, recordType: "unknown" }], options)).toHaveLength(1);
   });
