@@ -67,8 +67,7 @@ export function createCompaniesHouseResearchSource(
       }
       const declaredLength = Number(response.headers.get("content-length") ?? 0);
       if (declaredLength > MAX_RESPONSE_BYTES) throw new Error("Companies House response exceeded the size limit.");
-      const body = await response.text();
-      if (Buffer.byteLength(body, "utf8") > MAX_RESPONSE_BYTES) throw new Error("Companies House response exceeded the size limit.");
+      const body = await readBoundedBody(response, MAX_RESPONSE_BYTES);
       let parsed: unknown;
       try { parsed = JSON.parse(body); } catch { throw new Error("Companies House returned invalid JSON."); }
       if (!isRecord(parsed) || !Array.isArray(parsed.items)) throw new Error("Companies House returned an unexpected response.");
@@ -131,6 +130,35 @@ function mapCompany(item: unknown, retrievedAt: string): unknown {
       "Use this as a research lead for manual organization-level review, not an outreach instruction.",
     ],
   };
+}
+
+async function readBoundedBody(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) {
+    const body = await response.text();
+    if (Buffer.byteLength(body, "utf8") > maxBytes) throw new Error("Companies House response exceeded the size limit.");
+    return body;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error("Companies House response exceeded the size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(merged);
 }
 
 function clean(value: unknown, max: number): string {
