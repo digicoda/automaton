@@ -58,6 +58,30 @@ describe("research aggregation and coverage", () => {
     expect(result.coverage[0]?.status).toBe("unsupported");
   });
 
+  it("reports partial country coverage when only some requested countries are supported", async () => {
+    const partial = source({ supportedCountries: ["Pakistan"] });
+    const result = await runResearch(brief({ countries: ["Pakistan", "Canada"] }), [partial], { retrievedAt });
+    expect(result.coverage[0]?.countryCoverage).toBe("partial");
+  });
+
+  it("does not broaden explicit country, region, or industry filters when fields are unknown", async () => {
+    const scoped = source({
+      search: vi.fn(async () => [
+        { ...item("country-unknown"), country: null },
+        { ...item("region-unknown"), country: "Pakistan", region: null },
+        { ...item("industry-unknown"), country: "Pakistan", region: "Punjab", industry: null },
+        { ...item("match"), country: "Pakistan", region: "Punjab", industry: "Web development" },
+      ]),
+    });
+    const result = await runResearch(brief({
+      countries: ["Pakistan"],
+      regions: ["Punjab"],
+      industries: ["Web development"],
+    }), [scoped], { retrievedAt });
+    expect(result.records.map((record) => record.recordId)).toEqual(["match"]);
+    expect(result.invalidRecords).toBe(3);
+  });
+
   it("marks unknown country coverage instead of claiming worldwide coverage", async () => {
     const unknown = source({ supportedCountries: null });
     const result = await runResearch(brief({ countries: ["Pakistan"] }), [unknown], { retrievedAt });
