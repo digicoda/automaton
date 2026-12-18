@@ -47,6 +47,24 @@ describe("Remotive research source", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it("reuses the bounded SQLite cache across source instances", async () => {
+    const values = new Map<string, string>();
+    const quotaStore = { get: (key: string) => values.get(key), set: (key: string, value: string) => values.set(key, value) };
+    const firstFetch = vi.fn(async () => new Response(JSON.stringify({ jobs: [job] }), { status: 200 }));
+    const first = createRemotiveResearchSource(firstFetch as unknown as typeof fetch, {
+      enabled: true, env: { AUTOMATON_ENABLE_REMOTIVE: "1" }, quotaStore,
+    });
+    const brief = validateResearchBrief({ topic: "AI automation", keywords: ["AI automation"] });
+    if (!brief.ok) throw new Error("invalid fixture");
+    await runResearch(brief.brief, [first]);
+    const secondFetch = vi.fn();
+    const second = createRemotiveResearchSource(secondFetch as unknown as typeof fetch, {
+      enabled: true, env: { AUTOMATON_ENABLE_REMOTIVE: "1" }, quotaStore,
+    });
+    await runResearch(brief.brief, [second]);
+    expect(secondFetch).not.toHaveBeenCalled();
+  });
+
   it("reserves the daily request count in the persistent quota store", async () => {
     const values = new Map<string, string>();
     const quotaStore = { get: (key: string) => values.get(key), set: (key: string, value: string) => values.set(key, value) };
