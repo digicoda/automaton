@@ -51,6 +51,7 @@ export function createCompaniesHouseResearchSource(
       const url = new URL("/search/companies", API_BASE);
       url.searchParams.set("q", query);
       url.searchParams.set("items_per_page", String(Math.min(MAX_ITEMS, limit)));
+      lastRequestAt = (options.now ?? Date.now)();
       const response = await fetcher(url, {
         method: "GET",
         headers: {
@@ -60,7 +61,6 @@ export function createCompaniesHouseResearchSource(
         },
         signal,
       });
-      lastRequestAt = (options.now ?? Date.now)();
       if (!response.ok) {
         if (response.status === 429) throw new Error("Companies House rate limit reached; retry later.");
         throw new Error(`Companies House request failed with HTTP ${response.status}.`);
@@ -150,10 +150,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(new Error("Companies House request cancelled."));
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
+    const onAbort = () => {
       clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
       reject(new Error("Companies House request cancelled."));
-    }, { once: true });
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }
