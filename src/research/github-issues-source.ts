@@ -2,13 +2,17 @@ import type { ResearchSource } from "./engine.js";
 import type { ResearchRecord } from "./types.js";
 
 const ENDPOINT = "https://api.github.com/search/issues";
-const MAX_RESPONSE_BYTES = 1_000_000;\nconst CACHE_TTL_MS = 60 * 1000;\nconst MIN_REQUEST_INTERVAL_MS = 6_000;
+const MAX_RESPONSE_BYTES = 1_000_000;
+const CACHE_TTL_MS = 60 * 1000;
+const MIN_REQUEST_INTERVAL_MS = 6_000;
 
 export function createGitHubStarterIssueSource(
   fetcher: typeof fetch = fetch,
   options: { enabled?: boolean; env?: Readonly<Record<string, string | undefined>>; timeoutMs?: number } = {},
 ): ResearchSource {
   const env = options.env ?? process.env;
+  const cache = new Map<string, { expiresAt: number; items: readonly unknown[] }>();
+  let lastRequestAt = 0;
   return {
     id: "github-starter-issues",
     name: "GitHub Open Source Issues",
@@ -20,12 +24,19 @@ export function createGitHubStarterIssueSource(
     maxResults: 20,
     timeoutMs: options.timeoutMs ?? 15_000,
     search: async ({ brief, limit, signal }) => {
-      const url = new URL(ENDPOINT);
       const keyword = brief.keywords[0] ?? brief.topic;
-      url.searchParams.set("q", `is:issue is:open (label:"good first issue" OR label:"help wanted") ${keyword}`);
+      const boundedLimit = Math.min(limit, 20);
+      const cacheKey = keyword.toLowerCase() + ":" + boundedLimit;
+      const cached = cache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) return cached.items;
+      const waitMs = Math.max(0, MIN_REQUEST_INTERVAL_MS - (Date.now() - lastRequestAt));
+      if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+      const url = new URL(ENDPOINT);
+      url.searchParams.set("q", 'is:issue is:open (label:"good first issue" OR label:"help wanted") ' + keyword);
       url.searchParams.set("sort", "updated");
       url.searchParams.set("order", "desc");
-      url.searchParams.set("per_page", String(Math.min(limit, 20)));
+      url.searchParams.set("per_page", String(boundedLimit));
+      lastRequestAt = Date.now();
       const response = await fetcher(url, {
         method: "GET",
         headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "DigiCoda-Automaton" },
@@ -36,10 +47,12 @@ export function createGitHubStarterIssueSource(
       const body = await response.text();
       if (body.length > MAX_RESPONSE_BYTES) throw new Error("GitHub search response exceeded the 1 MB safety limit.");
       if (response.status === 403 || response.status === 429) throw new Error("GitHub search rate limit reached; wait before retrying.");
-      if (!response.ok) throw new Error(`GitHub search returned HTTP ${response.status}.`);
+      if (!response.ok) throw new Error("GitHub search returned HTTP " + response.status + ".");
       const payload: unknown = JSON.parse(body);
       if (!isRecord(payload) || !Array.isArray(payload.items)) throw new Error("GitHub search response did not contain an items array.");
-      return payload.items.slice(0, Math.min(limit, 20)).filter((item) => isRecord(item) && !("pull_request" in item));
+      const items = payload.items.slice(0, boundedLimit).filter((item) => isRecord(item) && !("pull_request" in item));
+      cache.set(cacheKey, { expiresAt: Date.now() + CACHE_TTL_MS, items });
+      return items;
     },
     normalize: (item, retrievedAt) => mapGitHubIssue(item, retrievedAt),
   };
