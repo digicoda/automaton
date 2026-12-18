@@ -89,7 +89,8 @@ A source is not approved merely because an endpoint responds without an API key.
 - [x] Add conservative URL-based deduplication that removes common tracking parameters and never merges by title alone.
 - [x] Add synthetic unit tests for malformed inputs, hostile markup, unknown facts, timestamps and duplicates.
 - [x] Map the existing Jobicy connector output into the common record while retaining attribution and field evidence.
-- [ ] Add validated research-brief types, bounded result orchestration, cancellation and explicit coverage reporting.
+- [x] Add validated research-brief types with explicit country/region filters, date-window validation, supported record types, and a bounded result limit.
+- [ ] Add bounded result orchestration, cancellation and explicit source-coverage reporting.
 - [ ] Pass GitHub CI on the current head.
 
 ### P3.2 — Job research improvements
@@ -123,4 +124,4 @@ A source is not approved merely because an endpoint responds without an API key.
 
 ## Current status
 
-P3.0 architecture/contract is documented. The first P3.1 code slice now exists in `src/research/types.ts`, `src/research/normalize.ts`, `src/research/normalize.test.ts`, `src/research/jobicy-adapter.ts`, and `src/research/jobicy-adapter.test.ts`; it is not yet CI-verified. The next code slice should add a validated research brief, explicit coverage/result bounds, and a deterministic aggregation interface. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
+P3.0 architecture/contract is documented. The first P3.1 code slice now exists in `src/research/types.ts`, `src/research/normalize.ts`, `src/research/normalize.test.ts`, `src/research/jobicy-adapter.ts`, `src/research/jobicy-adapter.test.ts`, `src/research/brief.ts`, and `src/research/brief.test.ts`; it is not yet CI-verified. The next code slice should add bounded result orchestration, explicit source-coverage reporting, and a deterministic aggregation interface. Live Groq and Ollama acceptance tests remain owner-side pending and do not block this GitHub-only work.
