@@ -58,6 +58,7 @@ describe("Remotive research source", () => {
     if (!brief.ok) throw new Error("invalid fixture");
     await runResearch(brief.brief, [source]);
     expect(values.get("research:remotive:requests:" + new Date().toISOString().slice(0, 10))).toBe("1");
+    expect(Number(values.get("research:remotive:last-request-at"))).toBeGreaterThan(0);
   });
 
 });
