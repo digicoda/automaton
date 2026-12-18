@@ -77,6 +77,29 @@ export const GITHUB_ISSUES_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   commercialUseAllowed: true,
 };
 
+export const COMPANIES_HOUSE_CONNECTOR_MANIFEST: TaskConnectorManifest = {
+  id: "companies-house",
+  name: "UK Companies House Public Register",
+  apiBaseUrl: "https://api.company-information.service.gov.uk/search/companies",
+  termsUrl: "https://developer.company-information.service.gov.uk/",
+  quota: {
+    recommendedScheduledSyncsPerDay: 4,
+    maxResultsPerRequest: 25,
+    notes: "Requires a registered API key. Official rate limit is 600 requests per five minutes; Automaton uses one request per keyword per six hours, a 1 request/second local spacing guard, a 25-result cap and a 1 MB response cap. UK-only legal entity data; organization facts only.",
+  },
+  dataRetention: "retain_with_attribution",
+  sensitiveDataAllowed: false,
+  workload: "business_data",
+  pricing: "free",
+  authentication: "required",
+  enabledByDefault: false,
+  optInEnv: "AUTOMATON_ENABLE_COMPANIES_HOUSE",
+  readOnly: true,
+  noPaidFallback: true,
+  attributionRequired: true,
+  commercialUseAllowed: false,
+};
+
 export const JOBICY_CONNECTOR_MANIFEST: TaskConnectorManifest = {
   id: "jobicy",
   name: "Jobicy Public Jobs API",
