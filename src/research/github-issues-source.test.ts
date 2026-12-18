@@ -34,4 +34,16 @@ describe("GitHub starter issue source", () => {
     const result = await runResearch(brief.brief, [source]);
     expect(result.records).toHaveLength(0);
   });
+
+  it("marks a reward phrase as an unverified signal rather than guaranteed pay", async () => {
+    const bountyIssue = { ...issue, id: 101, title: "Fix parser", body: "A $500 bounty reward is available after sponsor acceptance." };
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ items: [bountyIssue] }), { status: 200 }));
+    const source = createGitHubStarterIssueSource(fetcher as unknown as typeof fetch, { enabled: true, env: { AUTOMATON_ENABLE_GITHUB_ISSUES: "1" } });
+    const brief = validateResearchBrief({ topic: "parser", recordTypes: ["resource"] });
+    if (!brief.ok) throw new Error("invalid fixture");
+    const result = await runResearch(brief.brief, [source]);
+    expect(result.records[0]?.roleOrCategory).toContain("possible bounty");
+    expect(result.records[0]?.limitations[0]).toContain("unverified");
+  });
+
 });
