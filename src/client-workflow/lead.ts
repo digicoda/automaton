@@ -27,6 +27,11 @@ export interface LeadQualificationInput {
   recentPublicActivity?: boolean;
   relevantHiringOrRfp?: boolean;
   evidenceReviewedAt?: string;
+  /** Exact ResearchEvidence.field values supporting each optional signal. */
+  signalEvidenceFields?: Partial<Record<
+    "explicitServiceRequest" | "observedTechnicalIssue" | "recentPublicActivity" | "relevantHiringOrRfp",
+    readonly string[]
+  >>;
 }
 
 export interface QualifiedLead {
@@ -64,14 +69,18 @@ export function qualifyLead(input: LeadQualificationInput): QualifiedLead {
     record.recordType === "company" && record.evidence.some((item) => item.field === "organization");
   const verifiedWebsite = input.verifiedWebsite === true &&
     record.evidence.some((item) => item.field === "website" || item.field === "sourceUrl");
+  const hasSignalEvidence = (signal: "explicitServiceRequest" | "observedTechnicalIssue" | "recentPublicActivity" | "relevantHiringOrRfp") =>
+    (input.signalEvidenceFields?.[signal] ?? []).some((field) =>
+      record.evidence.some((item) => item.field === field),
+    );
   const assessment = assessOpportunity({
-    explicitServiceRequest: input.explicitServiceRequest === true,
-    observedTechnicalIssue: input.observedTechnicalIssue === true,
+    explicitServiceRequest: input.explicitServiceRequest === true && hasSignalEvidence("explicitServiceRequest"),
+    observedTechnicalIssue: input.observedTechnicalIssue === true && hasSignalEvidence("observedTechnicalIssue"),
     configuredServiceFit: matchedServices.length > 0,
     verifiedOrganization,
     verifiedWebsite,
-    recentPublicActivity: input.recentPublicActivity === true,
-    relevantHiringOrRfp: input.relevantHiringOrRfp === true,
+    recentPublicActivity: input.recentPublicActivity === true && hasSignalEvidence("recentPublicActivity"),
+    relevantHiringOrRfp: input.relevantHiringOrRfp === true && hasSignalEvidence("relevantHiringOrRfp"),
   });
 
   const evidenceCount = record.evidence.length;
