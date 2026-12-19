@@ -37,6 +37,7 @@ describe("managed client projects", () => {
     expect(() => createProjectFromProposal(proposal, db, request.id)).toThrow(/approved.*one-time owner approval/);
     decideApproval(db, request.id, "approve", payload);
     const project = createProjectFromProposal(proposal, db, request.id);
+    expect(() => createProjectFromProposal(proposal, db, request.id)).toThrow(/one-time owner approval/);
     saveProject(db, project);
     expect(getProject(db, project.id)?.tasks).toHaveLength(3);
     expect(listProjects(db)).toHaveLength(1);
