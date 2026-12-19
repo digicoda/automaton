@@ -97,7 +97,7 @@ describe("multi-source earning opportunity search", () => {
       level: "basic", enabled: true, tags: ["ai", "automation", "agent"],
     }));
     const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
-    const inference = { chat: vi.fn(async () => ({
+    const inference = { chat: vi.fn(async (_messages: unknown, _options: unknown) => ({
       message: { content: JSON.stringify({
         requiredSkills: ["AI automation", "API integration"],
         matchedOwnerSkills: ["AI Automation"],
