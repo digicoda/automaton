@@ -30,7 +30,7 @@ describe("multi-source earning opportunity search", () => {
     const result = JSON.parse(await tool.execute({ keyword: "AI agent", count: 5 }, {} as never));
     expect(result.resultCount).toBe(1);
     expect(result.opportunities[0].opportunityType).toBe("ai_product_or_agent");
-    expect(result.opportunities[0].paymentStatus).toContain("payment terms");
+    expect(result.opportunities[0].paymentStatus).toContain("payment_terms");
     expect(result.opportunities[0].source).toBe("Jobicy");
     expect(result.limitations.join(" ")).toContain("No source proves");
     expect(result.manualChannels.map((item: { name: string }) => item.name)).toEqual(["WantBuilt", "Appen Experts", "Clickworker", "WorkChest", "ROZEE.PK", "Upwork"]);
@@ -54,7 +54,7 @@ describe("multi-source earning opportunity search", () => {
     };
     const fetcher = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url.startsWith("https://jobicy.com/")) return new Response(JSON.stringify(jobicyPayload), { status: 200 });
+      if (url.startsWith("https://jobicy.com/")) return new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } });
       if (url.startsWith("https://remotive.com/")) return new Response(JSON.stringify({ jobs: [remotiveJob] }), { status: 200 });
       if (url.startsWith("https://api.github.com/")) return new Response(JSON.stringify({ items: [githubIssue] }), { status: 200 });
       return new Response("unexpected host", { status: 500 });
@@ -96,7 +96,7 @@ describe("multi-source earning opportunity search", () => {
       name: "AI Automation", category: "automation", description: "Build AI agent workflows.",
       level: "basic", enabled: true, tags: ["ai", "automation", "agent"],
     }));
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } }));
     const inference = { chat: vi.fn(async (_messages: unknown, _options: unknown) => ({
       message: { content: JSON.stringify({
         requiredSkills: ["AI automation", "API integration"],
