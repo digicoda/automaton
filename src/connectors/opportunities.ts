@@ -136,16 +136,20 @@ export function createOpportunitySearchTool(
         return "No earning-opportunity sources are enabled. Set one or more owner opt-ins: AUTOMATON_ENABLE_JOBICY=1, AUTOMATON_ENABLE_REMOTIVE=1, AUTOMATON_ENABLE_GITHUB_ISSUES=1, AUTOMATON_ENABLE_COMPANIES_HOUSE=1 plus COMPANIES_HOUSE_API_KEY, then restart Automaton. No network request was made.";
       }
 
-      const result = await runResearch(briefResult.brief, requestSources);
       const configuredSkills = db && typeof db.getKV === "function" ? listSkills(db) : [];
+      if (args.includeAiSkillAssessment === true && !context?.inference) {
+        return "Local inference is unavailable; AI skill assessment was not run. No search request was made.";
+      }
+      if (args.includeAiSkillAssessment === true && configuredSkills.length === 0) {
+        return "Add DigiCoda skills first with manage_digicoda_skills, then run the search again with includeAiSkillAssessment=true. No search request was made.";
+      }
+      const result = await runResearch(briefResult.brief, requestSources);
       const skillFitById = new Map<string, unknown>();
       for (const record of result.records) {
         if (record.recordType !== "job") continue;
         skillFitById.set(record.recordId, matchJobToSkills(record, configuredSkills));
       }
       if (args.includeAiSkillAssessment === true) {
-        if (!context?.inference) return "Local inference is unavailable; AI skill assessment was not run.";
-        if (configuredSkills.length === 0) return "Add DigiCoda skills first with manage_digicoda_skills, then run the search again with includeAiSkillAssessment=true.";
         const jobRecords = result.records.filter((record) => record.recordType === "job").slice(0, 5);
         for (const record of jobRecords) {
           try {
