@@ -21,12 +21,12 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 | 4.4 | WordPress, WooCommerce, PrestaShop, Magento, web and SEO service matching | Initial configurable keyword matching; human review required |
 | 4.4a | Owner-managed DigiCoda skill inventory | Local CRUD API and agent tool implemented |
 | 4.4b | AI assessment of learning depth and AI-assistable tasks | Local-only inference and schema validation implemented |
-| 4.4c | Job-to-skill matching and AI gap suggestions | Keyword shortlist plus optional local AI analysis for up to five jobs/search |
+| 4.4c | Job-to-skill matching and AI gap suggestions | Evidence-backed structured extraction for 24 skill families, explicit-vs-mentioned classification, keyword shortlist plus optional local AI analysis for up to five jobs/search |
 | 4.5 | Proposal and quotation drafts | Initial draft builder; price owner-entered only |
 | 4.6 | Email/WhatsApp/platform communication drafts | Draft-only templates implemented; no sending |
 | 4.7 | Project milestones and task planning | Sequential task planner and persisted project lifecycle implemented; owner approval required before project creation |
 | 4.8 | Safe development workspace and restricted execution | Reuse Phase 1 local workspace; deeper sandbox remains pending |
-| 4.9 | QA/test and delivery checklist integration | Service checklists and evidence-backed QA outcome/release gate implemented; real runners pending |
+| 4.9 | QA/test and delivery checklist integration | Service checklists, evidence-backed release gate and bounded non-executing static runners for secret-pattern, SEO metadata/indexability and basic markup keyboard checks; commerce/live behavior remains manual |
 | 4.10 | Exact-payload, expiring, one-time approval ledger | Initial library API; not yet wired to external action executors |
 | 4.11 | Local persistence, exports and audit history | Bounded lead/proposal persistence and audit event storage implemented |
 | 4.12 | Provider/source integration and reliability | No new external provider enabled |
@@ -53,16 +53,18 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 - `src/client-workflow/communication.ts`: email, WhatsApp and platform application drafts with no recipient resolution or send capability.
 - `src/client-workflow/repository.ts`: bounded local lead/proposal persistence and capped workflow audit events using the existing KV interface.
 - `src/client-workflow/qa.ts`: service-aware delivery QA checklists plus evidence-backed QA outcomes and a release-readiness gate; checklist generation does not claim tests were executed.
+- `src/client-workflow/qa-runner.ts`: bounded static checks over owner-supplied snapshots only; no file access, network, shell, browser automation or production mutation. Unsupported commerce/live checks remain blocked for manual verification.
+- `src/client-workflow/job-requirements.ts`: deterministic structured extraction of 24 web/AI/e-commerce/SEO/testing skill families with field-level evidence and explicit-versus-mentioned distinction; missing text is not treated as a gap.
 - `src/client-workflow/project.ts`: bounded persisted project/task lifecycle with dependency enforcement, blocker tracking, explicit owner approval before project creation, and a final-QA completion gate tied to QA release readiness.
 - `src/client-workflow/skills.ts`: custom skill registry, local AI skill assessments, job-skill gap analysis and conservative keyword matching.
 - `src/agent/tools.ts`: `manage_digicoda_skills` agent tool exposes skill add/list/update/remove/assessment and job-fit actions.
 - `src/connectors/opportunities.ts`: job research includes a skill keyword shortlist; optional AI gap analysis is capped at five jobs and uses local inference only.
 - `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger plus an approval-aware executor wrapper; payloads must be JSON-safe, approvals are consumed before side effects, and failed actions require a fresh approval.
-- Corresponding unit tests cover evidence boundaries, unknown facts, no invented price, milestone validation, task dependencies, message draft-only behavior, bounded persistence, payload tampering, expiry, replay prevention, and unsafe payload rejection.
+- Corresponding unit tests cover evidence boundaries, unknown facts, no invented price, milestone validation, task dependencies, message draft-only behavior, bounded persistence, payload tampering, expiry, replay prevention, unsafe payload rejection, structured job extraction, and static QA snapshot boundaries.
 
 ## Not yet complete / release boundaries
 
-The first implementation slice is not the whole Phase 4. Source-backed briefs, communication drafts, bounded lead/proposal/project persistence, and a capped audit event stream are implemented. Service-specific QA runners, wiring real external action providers into the approval-aware executor, dashboard screens, and richer structured job-requirement extraction remain open. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
+The first implementation slice is not the whole Phase 4. Source-backed briefs, communication drafts, bounded lead/proposal/project persistence, and a capped audit event stream are implemented. Additional real environment/service-specific QA runners (particularly commerce checkout and live browser journeys), wiring real external action providers into the approval-aware executor, and dashboard screens remain open. Static QA checks are limited to supplied snapshots and must not be described as full site audits. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
 
 ## Acceptance criteria
 
