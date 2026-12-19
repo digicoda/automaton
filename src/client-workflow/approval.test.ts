@@ -45,6 +45,9 @@ describe("external action approval ledger", () => {
     expect(await executeApprovedAction(db, request.id, "message_send", payload, () => { calls++; return "sent"; }))
       .toEqual({ status: "not_approved" });
     expect(calls).toBe(0);
+    expect(await executeApprovedAction(db, request.id, "email_send", payload, () => { calls++; return "sent"; }))
+      .toEqual({ status: "not_approved" });
+    expect(calls).toBe(0);
     decideApproval(db, request.id, "approve", payload);
     const result = await executeApprovedAction(db, request.id, "message_send", payload, () => { calls++; return "sent"; });
     expect(result).toEqual({ status: "executed", result: "sent" });
