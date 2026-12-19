@@ -17,8 +17,8 @@ const lead = {
 describe("buildClientResearchBrief", () => {
   it("keeps only dated HTTPS evidence and explicitly lists unknowns", () => {
     const brief = buildClientResearchBrief(lead);
-    expect(brief.verifiedFacts).toHaveLength(1);
-    expect(brief.verifiedFacts[0].value).toBe("Example Ltd");
+    expect(brief.evidenceFacts).toHaveLength(1);
+    expect(brief.evidenceFacts[0].value).toBe("Example Ltd");
     expect(brief.unknowns).toContain("budget");
     expect(brief.reviewWarnings.some((warning) => warning.includes("consent"))).toBe(true);
   });
