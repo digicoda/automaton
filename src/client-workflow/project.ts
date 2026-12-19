@@ -32,6 +32,11 @@ const INDEX = "phase4:projects:index:v1";
 const MAX_PROJECTS = 200;
 const MAX_PROJECT_BYTES = 100_000;
 
+/** Approval binds the full immutable proposal snapshot, not only mutable IDs. */
+export function projectStartApprovalPayload(proposal: ProposalDraft): { proposal: ProposalDraft } {
+  return { proposal: JSON.parse(JSON.stringify(proposal)) as ProposalDraft };
+}
+
 export function createProjectFromProposal(
   proposal: ProposalDraft,
   approvalDb: ApprovalKVStore,
@@ -46,10 +51,7 @@ export function createProjectFromProposal(
   }
   const timestamp = now.toISOString();
   const tasks = buildTasks(proposal, timestamp);
-  const approval = consumeApproval(approvalDb, approvalRequestId, {
-    proposalId: proposal.id,
-    leadId: proposal.leadId,
-  }, now);
+  const approval = consumeApproval(approvalDb, approvalRequestId, projectStartApprovalPayload(proposal), now);
   if (!approval) throw new Error("Project start requires an approved, unexpired, exact-payload one-time owner approval.");
   return {
     id: ulid(), proposalId: proposal.id, leadId: proposal.leadId,
