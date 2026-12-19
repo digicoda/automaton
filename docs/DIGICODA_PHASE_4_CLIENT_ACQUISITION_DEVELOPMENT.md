@@ -16,28 +16,28 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 | ID | Workstream | Status |
 |---|---|---|
 | 4.1 | Lead intake and Phase 3 record reuse | Initial library API implemented |
-| 4.2 | Evidence-based lead qualification and service matching | Initial implementation |
+| 4.2 | Evidence-based lead qualification and service matching | Evidence-gated triage plus review queue, blockers and next actions implemented; owner review remains required |
 | 4.3 | Client research brief from retained public evidence | Evidence-only brief builder implemented; source/date review required |
 | 4.4 | WordPress, WooCommerce, PrestaShop, Magento, web and SEO service matching | Initial configurable keyword matching; human review required |
 | 4.4a | Owner-managed DigiCoda skill inventory | Local CRUD API and agent tool implemented |
 | 4.4b | AI assessment of learning depth and AI-assistable tasks | Local-only inference and schema validation implemented |
 | 4.4c | Job-to-skill matching and AI gap suggestions | Evidence-backed structured extraction for 24 skill families, explicit-vs-mentioned classification, keyword shortlist plus optional local AI analysis for up to five jobs/search |
-| 4.5 | Proposal and quotation drafts | Initial draft builder; price owner-entered only |
+| 4.5 | Proposal and quotation drafts | Validated draft builder plus source-backed Pakistan/US/UK market guidance; final price, terms and delivery dates remain owner-entered |
 | 4.6 | Email/WhatsApp/platform communication drafts | Draft-only templates implemented; no sending |
 | 4.7 | Project milestones and task planning | Sequential task planner and persisted project lifecycle implemented; owner approval required before project creation |
 | 4.8 | Safe development workspace and restricted execution | Reuse Phase 1 local workspace; deeper sandbox remains pending |
-| 4.9 | QA/test and delivery checklist integration | Service checklists, evidence-backed release gate and bounded non-executing static runners for secret-pattern, SEO metadata/indexability and basic markup keyboard checks; commerce/live behavior remains manual |
+| 4.9 | QA/test and delivery checklist integration | Service checklists, evidence-backed release gate and bounded static snapshot checks implemented; browser/commerce end-to-end tests on a real test store remain pending |
 | 4.10 | Exact-payload, expiring, one-time approval ledger | Initial library API; not yet wired to external action executors |
 | 4.11 | Local persistence, exports and audit history | Bounded lead/proposal persistence and audit event storage implemented |
 | 4.12 | Provider/source integration and reliability | No new external provider enabled |
-| 4.13 | Documentation, security and commercial readiness | This scope and boundary document |
+| 4.13 | Documentation, security and commercial readiness | Scope, security boundaries and maturity addendum documented |\n| 4.14 | Client-market pricing and profit-floor guidance | Pakistan PKR benchmarks plus US USD / UK GBP reference bands; configurable offshore positioning and owner-entered cost-plus margin floor; source-limited categories return no estimate |
 
 ## Safety invariants
 
 1. Lead scores are review-priority indicators only, not predictions of conversion or willingness to pay. Optional positive signals are counted only when the caller supplies matching retained evidence-field names.
 2. Do not infer budgets, revenue, personal contacts, decision-makers, or purchase intent.
 3. Service matching is a deterministic keyword hint, not an autonomous diagnosis.
-4. Proposal prices are absent unless explicitly supplied by the owner. No market pricing is invented.
+4. Proposal prices are absent unless explicitly supplied by the owner. Source-backed market ranges may be shown as advisory comparisons, but are never copied into the actual quote; unsupported markets/services return no estimate.
 5. Every proposal remains a draft and requires owner review of scope, assumptions, exclusions, taxes, IP, payment terms, and acceptance criteria.
 6. External actions require an approval request bound to a stable digest of the exact payload. Approval expires after 15 minutes and can be consumed once.
 7. The approval ledger does not itself send, publish, apply, purchase, or execute anything. A future executor must consume the approval immediately before the side effect and must re-check the exact payload.
@@ -47,7 +47,7 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 
 ## Implemented modules
 
-- `src/client-workflow/lead.ts`: deterministic configured-service matching and evidence-aware lead qualification.
+- `src/client-workflow/lead.ts`: deterministic configured-service matching and evidence-aware lead qualification.\n- `src/client-workflow/lead-review.ts`: evidence-gated review queue status, coverage, blockers and next-step recommendations.\n- `src/client-workflow/pricing.ts` and `proposal-pricing.ts`: client-country market benchmarks, offshore positioning range, owner-entered cost-plus margin floor, and proposal integration that leaves the final quote untouched.\n- `src/client-workflow/job-listing.ts`: optional bounded full-listing text parser with truncation reporting and explicit-vs-mentioned skill evidence.
 - `src/client-workflow/proposal.ts`: validated proposal draft and sequential milestone/QA task plan.
 - `src/client-workflow/client-brief.ts`: source-backed client brief that retains only dated HTTPS evidence and lists unknowns explicitly.
 - `src/client-workflow/communication.ts`: email, WhatsApp and platform application drafts with no recipient resolution or send capability.
