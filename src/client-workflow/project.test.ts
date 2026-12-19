@@ -37,7 +37,8 @@ describe("managed client projects", () => {
     expect(() => updateProjectTask(project, "task-2", "completed")).toThrow(/dependencies/);
     const first = updateProjectTask(project, "task-1", "completed");
     const second = updateProjectTask(first, "task-2", "completed");
-    const finished = updateProjectTask(second, "task-final-qa", "completed");
+    expect(() => updateProjectTask(second, "task-final-qa", "completed")).toThrow(/QA release gate/);
+    const finished = updateProjectTask(second, "task-final-qa", "completed", null, new Date(), true);
     expect(finished.status).toBe("completed");
     expect(finished.tasks.every((task) => task.status === "completed")).toBe(true);
   });
