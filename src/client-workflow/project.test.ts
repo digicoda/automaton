@@ -23,7 +23,8 @@ const proposal = createProposalDraft({
 describe("managed client projects", () => {
   it("creates and persists a project from a validated proposal", () => {
     const db = new MemoryStore();
-    const project = createProjectFromProposal(proposal);
+    expect(() => createProjectFromProposal(proposal, false)).toThrow(/explicit owner approval/);
+    const project = createProjectFromProposal(proposal, true);
     saveProject(db, project);
     expect(getProject(db, project.id)?.tasks).toHaveLength(3);
     expect(listProjects(db)).toHaveLength(1);
@@ -32,7 +33,7 @@ describe("managed client projects", () => {
   });
 
   it("enforces task dependencies before completion", () => {
-    const project = createProjectFromProposal(proposal);
+    const project = createProjectFromProposal(proposal, true);
     expect(() => updateProjectTask(project, "task-2", "completed")).toThrow(/dependencies/);
     const first = updateProjectTask(project, "task-1", "completed");
     const second = updateProjectTask(first, "task-2", "completed");
@@ -42,7 +43,7 @@ describe("managed client projects", () => {
   });
 
   it("requires a blocker reason and makes completed tasks terminal", () => {
-    const project = createProjectFromProposal(proposal);
+    const project = createProjectFromProposal(proposal, true);
     expect(() => updateProjectTask(project, "task-1", "blocked")).toThrow(/explanation/);
     const blocked = updateProjectTask(project, "task-1", "blocked", "Waiting for approved staging access");
     expect(blocked.status).toBe("on_hold");
