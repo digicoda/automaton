@@ -12,17 +12,18 @@ const record: ResearchRecord = {
     { field: "organization", sourceUrl: "https://example.com/company", excerpt: "Example Ltd", observedAt: "2026-12-02T00:00:00.000Z" },
     { field: "website", sourceUrl: "https://example.com/company", excerpt: "https://example.com", observedAt: "2026-12-02T00:00:00.000Z" },
     { field: "technical_issue", sourceUrl: "https://example.com/company", excerpt: "Slow WordPress website", observedAt: "2026-12-02T00:00:00.000Z" },
+    { field: "request", sourceUrl: "https://example.com/company", excerpt: "Explicit request for WordPress speed help", observedAt: "2026-12-02T00:00:00.000Z" },
   ], confidence: "high", limitations: [],
 };
 describe("lead review", () => {
   it("promotes only verified, evidence-backed, service-matched leads to proposal-draft readiness", () => {
     const lead = qualifyLead({ record, configuredServices: ["wordpress"], verifiedOrganization: true,
-      verifiedWebsite: true, observedTechnicalIssue: true, evidenceReviewedAt: "2026-12-03T00:00:00.000Z",
-      signalEvidenceFields: { observedTechnicalIssue: ["technical_issue"] } });
+      verifiedWebsite: true, observedTechnicalIssue: true, explicitServiceRequest: true, evidenceReviewedAt: "2026-12-03T00:00:00.000Z",
+      signalEvidenceFields: { observedTechnicalIssue: ["technical_issue"], explicitServiceRequest: ["request"] } });
     const review = buildLeadReview(lead);
     expect(review.status).toBe("qualified_for_proposal_draft");
     expect(review.contactPermission).toBe("not_established");
-    expect(review.evidenceCoverage.datedHttps).toBe(3);
+    expect(review.evidenceCoverage.datedHttps).toBe(4);
   });
   it("keeps unverified leads in research rather than promoting them", () => {
     const lead = qualifyLead({ record: { ...record, evidence: [] }, configuredServices: ["wordpress"] });
