@@ -1,5 +1,6 @@
 import type { InferenceClient } from "../types.js";
 import type { ResearchRecord } from "../research/types.js";
+import { extractJobRequirements } from "./job-requirements.js";
 
 export const SKILL_CATEGORIES = [
   "web_development", "wordpress", "ecommerce", "seo", "automation", "ai_tools",
@@ -44,6 +45,8 @@ export interface SkillJobFit {
   matchedSkills: string[];
   /** Empty until job requirements are extracted; absence from text is not proof of a gap. */
   missingSkills: string[];
+  extractedSkills: Array<{ skill: string; strength: "explicit" | "mentioned"; evidence: string }>;
+  requirementConfidence: "low" | "medium" | "high";
   unmatchedOwnerSkills: string[];
   aiAssistableGaps: string[];
   humanLearningGaps: string[];
@@ -210,19 +213,36 @@ export function parseSkillAssessment(
 
 /** Conservative text-based shortlist. AI assessments refine it; they never auto-approve job applications. */
 export function matchJobToSkills(job: ResearchRecord, skills: readonly DigiCodaSkill[]): SkillJobFit {
-  const text = [job.title, job.summary ?? "", job.roleOrCategory ?? "", job.industry ?? ""].join(" ").toLowerCase();
+  const extraction = extractJobRequirements(job);
   const enabled = skills.filter((skill) => skill.enabled);
-  const matched = enabled.filter((skill) => skill.tags.some((tag) => containsTerm(text, tag)) || containsTerm(text, skill.name.toLowerCase()));
-  const matchedNames = matched.map((skill) => skill.name);
-  const unmatchedNames = enabled.filter((skill) => !matched.includes(skill)).map((skill) => skill.name);
-  const fitBand = matched.length === 0 ? "unknown" : "partial";
+  const matchesRequirement = (requirement: string, skill: DigiCodaSkill) =>
+    [skill.name, ...skill.tags].some((term) => containsTerm(requirement, term) || containsTerm(term, requirement));
+  const matchingSkills = (requirement: string) => enabled.filter((skill) =>
+    matchesRequirement(requirement, skill));
+  const matchedRequirements = extraction.requirements.filter((requirement) =>
+    matchingSkills(requirement.skill).length > 0 ||
+    requirement.matchedTerms.some((term) => matchingSkills(term).length > 0));
+  const matchedNames = [...new Set(matchedRequirements.flatMap((requirement) =>
+    [...matchingSkills(requirement.skill), ...requirement.matchedTerms.flatMap(matchingSkills)].map((skill) => skill.name)))];
+  const explicitRequirements = extraction.requirements.filter((requirement) => requirement.strength === "explicit");
+  const missingSkills = explicitRequirements.filter((requirement) =>
+    matchingSkills(requirement.skill).length === 0 &&
+    !requirement.matchedTerms.some((term) => matchingSkills(term).length > 0)).map((requirement) => requirement.skill);
+  const unmatchedNames = enabled.filter((skill) => !matchedNames.includes(skill.name)).map((skill) => skill.name);
+  const fitBand = explicitRequirements.length === 0 ? "unknown"
+    : missingSkills.length === 0 ? "strong"
+    : matchedRequirements.length > 0 ? "partial" : "weak";
   return {
-    jobId: job.recordId, jobTitle: job.title, matchedSkills: matchedNames, missingSkills: [],
+    jobId: job.recordId, jobTitle: job.title, matchedSkills: matchedNames, missingSkills,
+    extractedSkills: extraction.requirements.map(({ skill, strength, evidence }) => ({ skill, strength, evidence })),
+    requirementConfidence: extraction.confidence,
     unmatchedOwnerSkills: unmatchedNames, aiAssistableGaps: [], humanLearningGaps: [], fitBand,
-    reasons: matched.length ? ["Some owner-configured skill tags match the job text; requirements not represented in the job fields remain unknown."] : ["No configured skill tags matched the job text; this does not prove a skill gap."],
+    reasons: explicitRequirements.length
+      ? [`Extracted ${explicitRequirements.length} explicitly worded skill requirement(s); ${missingSkills.length} did not match the saved skill registry.`]
+      : ["No explicit skill requirement was extracted from the available listing fields; fit remains unknown."],
     limitations: [
-      "Keyword matching is a shortlist only; job requirements may be missing or phrased differently.",
-      "AI-assistable gap classification is not inferred from keywords; run a skill assessment and review it.",
+      ...extraction.limitations,
+      "AI-assistable gap classification is not inferred from keywords; run a local AI assessment and review it.",
       "No application, contact, or claim of qualification is made.",
     ],
   };
