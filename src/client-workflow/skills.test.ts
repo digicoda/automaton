@@ -87,14 +87,20 @@ describe("AI skill intelligence", () => {
 
   it("forces local-only workload for AI assessment", async () => {
     let captured: unknown;
+    let calls = 0;
     const inference = {
       chat: async (_messages: unknown, options: unknown) => {
         captured = options;
-        return { message: { content: JSON.stringify({
+        calls++;
+        return { message: { content: JSON.stringify(calls === 1 ? {
           aiAssistability: "medium", learningDepth: "working_knowledge", rationale: "AI helps with drafts.",
           aiAssistableTasks: ["Draft"], humanCriticalTasks: ["Review"], prerequisites: ["Basics"],
           suggestedPractice: ["Practice"], suitableJobSignals: ["Content work"], limitations: ["Human QA"],
           confidence: "medium", requiresHumanReview: true,
+        } : {
+          requiredSkills: ["WordPress"], matchedOwnerSkills: ["WordPress"], learningGaps: [],
+          aiAssistableGaps: [], humanCriticalGaps: ["Security review"], recommendedNextSteps: ["Practice"],
+          fitBand: "partial", confidence: "medium", limitations: ["Human QA"], requiresHumanReview: true,
         }) } };
       },
     } as unknown as InferenceClient;
@@ -104,6 +110,7 @@ describe("AI skill intelligence", () => {
     const jobAssessment = await assessJobSkillFitWithAI(inference, job, [skill()]);
     expect(jobAssessment.jobId).toBe("job-1");
     expect(captured).toMatchObject({ workload: "coding" });
+    expect(calls).toBe(2);
   });
 });
 
