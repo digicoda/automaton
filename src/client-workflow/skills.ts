@@ -336,8 +336,9 @@ function normalizeTags(value: unknown): string[] {
   return [...new Set(value.map((tag) => boundedText(tag, "tag", 50).toLowerCase()))];
 }
 function containsTerm(text: string, term: string): boolean {
-  const escaped = term.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(text);
+  const normalizedText = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  const normalizedTerm = ` ${term.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  return normalizedTerm.length > 2 && normalizedText.includes(normalizedTerm);
 }
 function slugify(value: string): string {");
   return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(text);
