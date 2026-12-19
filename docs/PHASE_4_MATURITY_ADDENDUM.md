@@ -65,3 +65,25 @@ No external provider, paid API, automatic outreach, or production execution is e
 ## Full job-listing text extraction
 
 New module: `src/client-workflow/job-listing.ts`. When the source connector or owner provides the original public listing text, the parser now analyzes up to 12,000 characters in addition to the structured record fields. It preserves the existing explicit-versus-mentioned distinction, reports whether the text was truncated, and never applies or claims qualification automatically. The original listing URL and contents still require human review.
+
+## Cross-border client-market pricing maturity
+
+The pricing engine now separates the client's market from the delivery location. Delivery remains Pakistan; the client market is resolved independently from the supplied client location (or an explicit market selection). It currently supports Pakistan, the United States and the United Kingdom for services with reviewed benchmark evidence.
+
+- US WordPress freelancer reference: USD 40–150/hour (Goodtal, 2026).
+- US WooCommerce specialist reference: USD 65–175/hour; custom-code reference: USD 88–218/hour (Project Cost Estimator, 2026).
+- UK WordPress freelancer reference: GBP 30–80/hour (Synmek, 2026).
+- UK WooCommerce specialist reference: GBP 50–120/hour (Synmek/WE-DEV provider-specific data; low confidence).
+- UK custom web development reference: GBP 45–110/hour (PoundKit software developer benchmark; mixed experience tiers).
+
+The default offshore competitive positioning is 50–75% of the client's local reference rate. This is a configurable pricing policy, not a claim that every client expects a fixed discount. If the owner supplies delivery cost and overhead in the same currency as the intended quote, plus a target gross margin, the engine computes a cost-plus floor. If that floor exceeds the market ceiling, it flags the conflict instead of recommending a loss-making price. No foreign-exchange conversion is performed. UK ranges remain GBP; US ranges remain USD.
+
+For fixed-price project guidance, the owner must provide estimated delivery hours; otherwise the engine returns hourly guidance only. SEO, automation and other service categories without comparable US/UK evidence return no invented estimate. The actual proposal price, payment terms and delivery dates remain owner-entered.
+
+Additional sources:
+- https://www.goodtal.com/web-developer/blog/wordpress-developer-cost-usa
+- https://projectcostestimator.com/freelance-website-cost
+- https://synmek.com/wordpress-developer-rates-uk
+- https://bradmcallister.com/blog/freelance-web-developer-cost-uk
+- https://we-dev.uk/ecommerce-website-cost-uk/
+- https://poundkit.co.uk/data/uk-freelance-rates/
