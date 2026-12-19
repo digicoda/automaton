@@ -165,7 +165,9 @@ export async function executeApprovedAction<TPayload, TResult>(
 ): Promise<ApprovedActionExecutionResult<TResult>> {
   const request = getApprovalRequest(db, requestId);
   if (!request || request.action !== action) return { status: "not_approved" };
-  const consumed = consumeApproval(db, requestId, payload, now);
+  let consumed: ApprovalRequest | null;
+  try { consumed = consumeApproval(db, requestId, payload, now); }
+  catch { return { status: "not_approved" }; }
   if (!consumed) return { status: "not_approved" };
   try {
     return { status: "executed", result: await executor(payload) };
