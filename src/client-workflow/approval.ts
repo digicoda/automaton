@@ -145,6 +145,35 @@ function stableStringify(value: unknown, ancestors: Set<object>): string {
   ancestors.delete(value);
   return result;
 }
+
+export type ApprovedActionExecutionResult<T> =
+  | { status: "executed"; result: T }
+  | { status: "not_approved" }
+  | { status: "failed" };
+
+/**
+ * Consume the exact-payload approval before invoking an external side effect.
+ * A failed executor still consumes the approval; retry requires a fresh owner approval.
+ */
+export async function executeApprovedAction<TPayload, TResult>(
+  db: ApprovalKVStore,
+  requestId: string,
+  action: ExternalActionKind,
+  payload: TPayload,
+  executor: (approvedPayload: TPayload) => Promise<TResult> | TResult,
+  now = new Date(),
+): Promise<ApprovedActionExecutionResult<TResult>> {
+  const request = getApprovalRequest(db, requestId);
+  if (!request || request.action !== action) return { status: "not_approved" };
+  const consumed = consumeApproval(db, requestId, payload, now);
+  if (!consumed) return { status: "not_approved" };
+  try {
+    return { status: "executed", result: await executor(payload) };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
 function isAction(value: unknown): value is ExternalActionKind {
   return ["email_send", "message_send", "proposal_share", "platform_apply", "publish", "purchase", "project_start"].includes(String(value));
 }
