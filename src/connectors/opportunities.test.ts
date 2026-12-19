@@ -66,7 +66,6 @@ describe("multi-source earning opportunity search", () => {
     };
     const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, env);
     const result = JSON.parse(await tool.execute({ keyword: "AI automation", count: 10 }, {} as never));
-    console.log("Phase 4 multi-source result sources:", result.opportunities.map((item: { source: string; title: string }) => ({ source: item.source, title: item.title })));
     expect(result.resultCount).toBe(3);
     expect(result.sourcesEnabled).toEqual(["jobicy", "remotive", "github-starter-issues"]);
     expect(result.opportunities.map((item: { source: string }) => item.source)).toEqual([
@@ -74,7 +73,8 @@ describe("multi-source earning opportunity search", () => {
     ]);
     expect(result.opportunities[2].paymentStatus).toContain("unpaid_portfolio");
     expect(result.opportunities[2].opportunityType).toBe("beginner_friendly_open_source_portfolio");
-    expect(result.sourceCoverage).toHaveLength(3);
+    expect(result.sourceCoverage).toHaveLength(4);
+    expect(result.sourceCoverage.find((item: { sourceId: string }) => item.sourceId === "companies-house")?.status).toBe("disabled");
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
