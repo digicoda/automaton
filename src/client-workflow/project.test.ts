@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { createProjectFromProposal, deleteProject, getProject, listProjects, saveProject, updateProjectTask } from "./project.js";
+import { createProposalDraft } from "./proposal.js";
+import type { QualifiedLead } from "./lead.js";
+
+class MemoryStore {
+  private values = new Map<string, string>();
+  getKV(key: string) { return this.values.get(key); }
+  setKV(key: string, value: string) { this.values.set(key, value); }
+  deleteKV(key: string) { this.values.delete(key); }
+}
+const lead = { id: "lead-1", organization: "Example Ltd", sourceUrl: "https://example.com" } as QualifiedLead;
+const proposal = createProposalDraft({
+  lead, service: "WordPress", objective: "Deliver agreed improvements.",
+  scope: ["Fix agreed defects"], deliverables: ["Updated site", "QA report"],
+  milestones: [
+    { name: "Audit", acceptanceCriteria: ["Audit completed"] },
+    { name: "Implementation", acceptanceCriteria: ["Changes reviewed"] },
+  ],
+  exclusions: ["Hosting"], assumptions: ["Authorized access supplied"],
+});
+
+describe("managed client projects", () => {
+  it("creates and persists a project from a validated proposal", () => {
+    const db = new MemoryStore();
+    const project = createProjectFromProposal(proposal);
+    saveProject(db, project);
+    expect(getProject(db, project.id)?.tasks).toHaveLength(3);
+    expect(listProjects(db)).toHaveLength(1);
+    expect(deleteProject(db, project.id)).toBe(true);
+    expect(getProject(db, project.id)).toBeNull();
+  });
+
+  it("enforces task dependencies before completion", () => {
+    const project = createProjectFromProposal(proposal);
+    expect(() => updateProjectTask(project, "task-2", "completed")).toThrow(/dependencies/);
+    const first = updateProjectTask(project, "task-1", "completed");
+    const second = updateProjectTask(first, "task-2", "completed");
+    const finished = updateProjectTask(second, "task-final-qa", "completed");
+    expect(finished.status).toBe("completed");
+    expect(finished.tasks.every((task) => task.status === "completed")).toBe(true);
+  });
+
+  it("requires a blocker reason and makes completed tasks terminal", () => {
+    const project = createProjectFromProposal(proposal);
+    expect(() => updateProjectTask(project, "task-1", "blocked")).toThrow(/explanation/);
+    const blocked = updateProjectTask(project, "task-1", "blocked", "Waiting for approved staging access");
+    expect(blocked.status).toBe("on_hold");
+    expect(() => updateProjectTask(blocked, "task-1", "completed")).toThrow(/dependencies/);
+    const completed = updateProjectTask(updateProjectTask(project, "task-1", "completed"), "task-2", "completed");
+    expect(() => updateProjectTask(completed, "task-1", "in_progress")).toThrow(/terminal/);
+  });
+});
