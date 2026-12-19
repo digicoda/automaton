@@ -84,7 +84,7 @@ export function recordQaOutcome(
   return { checkId: check.id, status, evidenceRef, notes: notes.trim(), recordedAt: now.toISOString() };
 }
 
-export function summarizeQaReadiness(checks: readonly QaCheck[], outcomes: readonly QaOutcome[]): {
+export interface QaReadinessSummary {
   required: number;
   passed: number;
   failed: number;
@@ -92,7 +92,9 @@ export function summarizeQaReadiness(checks: readonly QaCheck[], outcomes: reado
   notRun: number;
   releaseReady: boolean;
   blockers: string[];
-} {
+}
+
+export function summarizeQaReadiness(checks: readonly QaCheck[], outcomes: readonly QaOutcome[]): QaReadinessSummary {
   const byId = new Map(outcomes.map((outcome) => [outcome.checkId, outcome]));
   const requiredChecks = checks.filter((check) => check.required);
   const blockers: string[] = [];
