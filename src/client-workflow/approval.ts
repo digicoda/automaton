@@ -7,7 +7,7 @@ export interface ApprovalKVStore {
   deleteKV(key: string): void;
 }
 
-export type ExternalActionKind = "email_send" | "message_send" | "proposal_share" | "platform_apply" | "publish" | "purchase";
+export type ExternalActionKind = "email_send" | "message_send" | "proposal_share" | "platform_apply" | "publish" | "purchase" | "project_start";
 
 export interface ApprovalRequest {
   id: string;
@@ -146,5 +146,5 @@ function stableStringify(value: unknown, ancestors: Set<object>): string {
   return result;
 }
 function isAction(value: unknown): value is ExternalActionKind {
-  return ["email_send", "message_send", "proposal_share", "platform_apply", "publish", "purchase"].includes(String(value));
+  return ["email_send", "message_send", "proposal_share", "platform_apply", "publish", "purchase", "project_start"].includes(String(value));
 }
