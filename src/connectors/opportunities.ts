@@ -181,6 +181,7 @@ export function createOpportunitySearchTool(
         sourceUrl: record.sourceUrl,
         attribution: record.attribution,
         skillFit: record.recordType === "job" ? skillFitById.get(record.recordId) ?? null : null,
+        skillFitSummary: record.recordType === "job" ? summarizeSkillFit(skillFitById.get(record.recordId)) : null,
         confidence: record.confidence,
         limitations: record.limitations,
         reviewGuidance: record.recordType === "company"
@@ -303,4 +304,20 @@ function classifyOpportunity(title: string, summary: string, recordType: string,
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function summarizeSkillFit(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  const item = value as {
+    matchedSkills?: unknown;
+    fitBand?: unknown;
+    aiAssessment?: { fitBand?: unknown; aiAssistableGaps?: unknown; learningGaps?: unknown };
+  };
+  const matched = Array.isArray(item.matchedSkills) ? item.matchedSkills.filter((name): name is string => typeof name === "string") : [];
+  const ai = item.aiAssessment;
+  if (ai) {
+    const gaps = Array.isArray(ai.aiAssistableGaps) ? ai.aiAssistableGaps.filter((name): name is string => typeof name === "string") : [];
+    return `AI review: ${String(ai.fitBand ?? "unknown")}; matched: ${matched.join(", ") || "none"}; AI-assistable gaps: ${gaps.join(", ") || "none identified"}; human review required.`;
+  }
+  return `Keyword shortlist: ${matched.join(", ") || "no matches"}; not a qualification verdict.`;
 }
