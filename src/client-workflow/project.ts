@@ -43,13 +43,13 @@ export function createProjectFromProposal(
   if (proposal.milestones.length === 0 || proposal.deliverables.length === 0) {
     throw new Error("Project requires milestones and deliverables.");
   }
+  const timestamp = now.toISOString();
+  const tasks = buildTasks(proposal, timestamp);
   const approval = consumeApproval(approvalDb, approvalRequestId, {
     proposalId: proposal.id,
     leadId: proposal.leadId,
   }, now);
   if (!approval) throw new Error("Project start requires an approved, unexpired, exact-payload one-time owner approval.");
-  const timestamp = now.toISOString();
-  const tasks = buildTasks(proposal, timestamp);
   return {
     id: ulid(), proposalId: proposal.id, leadId: proposal.leadId,
     name: proposal.service.slice(0, 100), status: "active", tasks,
