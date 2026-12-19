@@ -38,4 +38,4 @@ Initial matching is conservative keyword/tag triage over Phase 3 job title, summ
 
 ## Current implementation
 
-`src/client-workflow/skills.ts` provides the editable local registry, validated local-only AI skill assessment, and job-skill shortlist. `skills.test.ts` covers CRUD, invalid inputs, local inference routing, schema validation and conservative matching.
+`src/client-workflow/skills.ts` provides the editable local registry, validated local-only AI skill assessment, AI job-skill gap analysis, and a conservative keyword shortlist. `manage_digicoda_skills` exposes add/list/update/remove/assess_skill/assess_job to the Automaton agent. `skills.test.ts` and `src/agent/skills-tool.test.ts` cover CRUD, invalid inputs, local inference routing, schema validation, job-gap boundaries, and agent-tool integration.
