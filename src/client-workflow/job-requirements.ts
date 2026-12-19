@@ -89,11 +89,13 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
 }
 
 function isExplicitRequirement(text: string, term: string): boolean {
-  const sentence = text.split(/[.!?;\\n]+/).find((part) =>
-    part.toLowerCase().includes(term.toLowerCase())) ?? "";
-  const normalized = sentence.toLowerCase();
-  return ["required", "must have", "must-have", "essential", "minimum", "need to", "experience with", "proven experience", "proficiency in"]
-    .some((marker) => normalized.includes(marker));
+  const index = text.toLowerCase().indexOf(term.toLowerCase());
+  if (index < 0) return false;
+  const before = text.slice(Math.max(0, index - 50), index).toLowerCase();
+  const after = text.slice(index + term.length, index + term.length + 70).toLowerCase();
+  const beforeMarkers = ["required", "must have", "must-have", "essential", "minimum", "need to", "experience with", "proven experience", "proficiency in"];
+  const afterMarkers = ["required", "must have", "must-have", "essential", "minimum", "need to"];
+  return beforeMarkers.some((marker) => before.includes(marker)) || afterMarkers.some((marker) => after.includes(marker));
 }
 
 function containsTerm(text: string, term: string): boolean {
