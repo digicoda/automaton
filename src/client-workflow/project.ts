@@ -1,6 +1,7 @@
 import { ulid } from "ulid";
 import type { ProposalDraft, ProjectTask } from "./proposal.js";
 import { consumeApproval, type ApprovalKVStore } from "./approval.js";
+import type { QaReadinessSummary } from "./qa.js";
 
 export type ProjectTaskStatus = "planned" | "in_progress" | "blocked" | "completed" | "cancelled";
 export type ProjectStatus = "active" | "on_hold" | "completed" | "cancelled";
@@ -96,7 +97,7 @@ export function updateProjectTask(
   status: ProjectTaskStatus,
   blocker: string | null = null,
   now = new Date(),
-  qaReleaseReady = false,
+  qaReadiness: QaReadinessSummary | null = null,
 ): ManagedProject {
   const index = project.tasks.findIndex((task) => task.id === taskId);
   if (index < 0) throw new Error("Project task not found.");
@@ -107,7 +108,7 @@ export function updateProjectTask(
   if (status === "completed" && current.dependsOn.some((id) => project.tasks.find((task) => task.id === id)?.status !== "completed")) {
     throw new Error("Task dependencies must be completed before this task can be completed.");
   }
-  if (taskId === "task-final-qa" && status === "completed" && qaReleaseReady !== true) {
+  if (taskId === "task-final-qa" && status === "completed" && qaReadiness?.releaseReady !== true) {
     throw new Error("Final QA cannot be completed until the QA release gate reports ready.");
   }
   if (status === "blocked" && (!blocker || blocker.trim().length < 5 || blocker.length > 300)) {
