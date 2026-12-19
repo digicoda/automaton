@@ -57,7 +57,8 @@ describe("managed client projects", () => {
   });
 
   it("requires a blocker reason and makes completed tasks terminal", () => {
-    const project = createProjectFromProposal(proposal, true);
+    const approved = approvedDb();
+    const project = createProjectFromProposal(proposal, approved.db, approved.requestId);
     expect(() => updateProjectTask(project, "task-1", "blocked")).toThrow(/explanation/);
     const blocked = updateProjectTask(project, "task-1", "blocked", "Waiting for approved staging access");
     expect(blocked.status).toBe("on_hold");
