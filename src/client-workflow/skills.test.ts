@@ -118,8 +118,17 @@ describe("job-to-skill shortlist", () => {
   it("matches configured skill tags without claiming qualification", () => {
     const fit = matchJobToSkills(job, [skill()]);
     expect(fit.matchedSkills).toContain("WordPress");
-    expect(fit.fitBand).toBe("partial");
-    expect(fit.limitations.some((item) => item.includes("shortlist"))).toBe(true);
+    expect(fit.fitBand).toBe("unknown");
+    expect(fit.extractedSkills.some((item) => item.skill === "WordPress" && item.strength === "mentioned")).toBe(true);
+    expect(fit.limitations.some((item) => item.includes("phrase extraction"))).toBe(true);
+  });
+
+  it("extracts explicit requirements and distinguishes them from mentions", () => {
+    const detailed = { ...job, summary: "Experience with WordPress is required. Python is mentioned as a plus." } as ResearchRecord;
+    const fit = matchJobToSkills(detailed, [skill()]);
+    expect(fit.extractedSkills.find((item) => item.skill === "WordPress")?.strength).toBe("explicit");
+    expect(fit.extractedSkills.find((item) => item.skill === "Python")?.strength).toBe("mentioned");
+    expect(fit.missingSkills).toEqual([]); // mentions are not treated as mandatory gaps
   });
 
   it("does not match short skill tags inside unrelated words", () => {
