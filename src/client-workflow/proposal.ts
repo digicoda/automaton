@@ -39,6 +39,9 @@ export function createProposalDraft(input: ProposalDraftInput, now = new Date())
   const objective = requiredText(input.objective, "objective", 1_000);
   const scope = boundedList(input.scope, "scope", 20, 500);
   const deliverables = boundedList(input.deliverables, "deliverables", 20, 500);
+  if (scope.length === 0 || deliverables.length === 0) {
+    throw new Error("Proposal must include at least one scope item and one deliverable.");
+  }
   const exclusions = boundedList(input.exclusions, "exclusions", 30, 500);
   const assumptions = boundedList(input.assumptions, "assumptions", 30, 500);
   if (!Array.isArray(input.milestones) || input.milestones.length < 1 || input.milestones.length > 20) {
@@ -56,7 +59,7 @@ export function createProposalDraft(input: ProposalDraftInput, now = new Date())
   }
   if (input.price && (!Number.isFinite(input.price.amount) || input.price.amount < 0 ||
       typeof input.price.currency !== "string" || !/^[A-Z]{3}$/.test(input.price.currency) ||
-      typeof input.price.paymentTerms !== "string" || !input.price.paymentTerms.trim())) {
+      typeof input.price.paymentTerms !== "string" || !input.price.paymentTerms.trim() || input.price.paymentTerms.length > 500)) {
     throw new Error("Owner-entered price must have a non-negative amount, ISO currency code, and payment terms.");
   }
   const validUntil = input.validUntil ? new Date(input.validUntil) : null;
