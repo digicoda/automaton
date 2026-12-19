@@ -122,8 +122,8 @@ function digest(value: unknown): string {
   return createHash("sha256").update(stableStringify(value, new Set())).digest("hex");
 }
 function stableStringify(value: unknown, ancestors: Set<object>): string {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
-  if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value);
+  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value) ?? "null";
+  if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value) ?? "null";
   if (typeof value !== "object") throw new Error("Approval payload must contain JSON-safe values only.");
   if (ancestors.has(value)) throw new Error("Approval payload must not contain circular references.");
   ancestors.add(value);
