@@ -29,6 +29,14 @@ describe("external action approval ledger", () => {
     expect(consumeApproval(db, request.id, { id: 1 })).toBeNull();
   });
 
+  it("rejects non-JSON and circular payloads", () => {
+    const db = new MemoryStore();
+    const circular: Record<string, unknown> = {};
+    circular.self = circular;
+    expect(() => createApprovalRequest(db, "publish", "Publish owner-approved content draft", circular)).toThrow();
+    expect(() => createApprovalRequest(db, "publish", "Publish owner-approved content draft", { value: undefined })).toThrow();
+  });
+
   it("does not execute an external action itself", () => {
     const db = new MemoryStore();
     const request = createApprovalRequest(db, "publish", "Publish owner-approved content draft", { content: "x" });
