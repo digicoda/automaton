@@ -62,11 +62,11 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 
 ## Not yet complete / release boundaries
 
-The first implementation slice is not the whole Phase 4. A source-backed client research brief, communication draft templates, persistent lead/project repositories, audit event stream, service-specific QA runners, and UI/executor integration remain to be implemented. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
+The first implementation slice is not the whole Phase 4. Source-backed briefs, communication drafts, bounded lead/proposal/project persistence, and a capped audit event stream are implemented. Service-specific QA runners, approval-aware external executor integration, dashboard screens, and richer structured job-requirement extraction remain open. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
 
 ## Acceptance criteria
 
 - TypeScript typecheck, ESLint, build, and full Vitest suite pass on the exact PR head.
-- Tests prove the score is deterministic, missing facts stay unknown, prices are never invented, invalid proposal fields are rejected, and approval cannot be replayed or applied to a changed payload.
+- Tests cover deterministic evidence boundaries, unknown facts, no invented price, invalid proposal fields, one-time approval payload binding, skill CRUD and local AI assessment, job-skill matching, project dependency/owner-approval gates, and evidence-backed QA release readiness.
 - Existing Phase 1–3 tests remain green.
 - No paid service, new data connector, automatic outreach, or repository merge is introduced.
