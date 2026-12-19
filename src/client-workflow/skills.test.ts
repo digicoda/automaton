@@ -3,7 +3,8 @@ import {
   assessJobSkillFitWithAI, assessSkillWithAI, createSkill, deleteSkill, getSkill, listSkills, matchJobToSkills, parseAiJobSkillAssessment,
   parseSkillAssessment, saveSkill, updateSkill,
 } from "./skills.js";
-import type { InferenceClient, ResearchRecord } from "../types.js";
+import type { InferenceClient } from "../types.js";
+import type { ResearchRecord } from "../research/types.js";
 
 class MemoryStore {
   private values = new Map<string, string>();
