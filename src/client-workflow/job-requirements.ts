@@ -91,11 +91,14 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
 function isExplicitRequirement(text: string, term: string): boolean {
   const index = text.toLowerCase().indexOf(term.toLowerCase());
   if (index < 0) return false;
-  const before = text.slice(Math.max(0, index - 50), index).toLowerCase();
-  const after = text.slice(index + term.length, index + term.length + 70).toLowerCase();
-  const beforeMarkers = ["required", "must have", "must-have", "essential", "minimum", "need to", "experience with", "proven experience", "proficiency in"];
-  const afterMarkers = ["required", "must have", "must-have", "essential", "minimum", "need to"];
-  return beforeMarkers.some((marker) => before.includes(marker)) || afterMarkers.some((marker) => after.includes(marker));
+  const beforeWindow = text.slice(Math.max(0, index - 100), index);
+  const sentenceStart = Math.max(beforeWindow.lastIndexOf("."), beforeWindow.lastIndexOf("!"), beforeWindow.lastIndexOf("?"), beforeWindow.lastIndexOf(";"), beforeWindow.lastIndexOf("\\n")) + 1;
+  const before = beforeWindow.slice(sentenceStart).toLowerCase();
+  const afterWindow = text.slice(index + term.length, index + term.length + 100);
+  const sentenceEndCandidates = [afterWindow.indexOf("."), afterWindow.indexOf("!"), afterWindow.indexOf("?"), afterWindow.indexOf(";"), afterWindow.indexOf("\\n")].filter((value) => value >= 0);
+  const after = (sentenceEndCandidates.length ? afterWindow.slice(0, Math.min(...sentenceEndCandidates)) : afterWindow).toLowerCase();
+  const markers = ["required", "must have", "must-have", "essential", "minimum", "need to", "experience with", "proven experience", "proficiency in"];
+  return markers.some((marker) => before.includes(marker) || after.includes(marker));
 }
 
 function containsTerm(text: string, term: string): boolean {
