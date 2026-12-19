@@ -1,12 +1,19 @@
 import type { ProposalDraft } from "./proposal.js";
-import { suggestMarketPricing, type PricingService, type PricingSuggestion } from "./pricing.js";
+import { suggestMarketPricing, type PricingService, type PricingSuggestion, type PricingSuggestionInput } from "./pricing.js";
 export interface ProposalWithMarketGuidance extends ProposalDraft {
-  /** Advisory benchmark only; never copied into the owner-entered price field. */
+  /** Market comparison and cost-floor guidance; never copied into the owner-entered price field. */
   marketPricingSuggestion: PricingSuggestion;
 }
-/** Adds a sourced price band and indicative duration; actual quote remains owner-entered. */
+/** Adds client-market guidance; actual price and timeline remain owner-entered. */
 export function attachMarketPricingGuidance(
-  proposal: ProposalDraft, service: PricingService, marketLocation: string, scopeSummary?: string,
+  proposal: ProposalDraft,
+  service: PricingService,
+  marketLocation: string,
+  scopeSummary?: string,
+  pricingOptions: Omit<PricingSuggestionInput, "service" | "location" | "scopeSummary"> = {},
 ): ProposalWithMarketGuidance {
-  return { ...proposal, marketPricingSuggestion: suggestMarketPricing({ service, location: marketLocation, scopeSummary }) };
+  return {
+    ...proposal,
+    marketPricingSuggestion: suggestMarketPricing({ ...pricingOptions, service, location: marketLocation, scopeSummary }),
+  };
 }
