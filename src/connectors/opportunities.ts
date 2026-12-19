@@ -310,10 +310,11 @@ function summarizeSkillFit(value: unknown): string | null {
   if (!value || typeof value !== "object") return null;
   const item = value as {
     matchedSkills?: unknown;
-    fitBand?: unknown;
+    keywordShortlist?: { matchedSkills?: unknown };
     aiAssessment?: { fitBand?: unknown; aiAssistableGaps?: unknown; learningGaps?: unknown };
   };
-  const matched = Array.isArray(item.matchedSkills) ? item.matchedSkills.filter((name): name is string => typeof name === "string") : [];
+  const shortlist = item.keywordShortlist ?? item;
+  const matched = Array.isArray(shortlist.matchedSkills) ? shortlist.matchedSkills.filter((name): name is string => typeof name === "string") : [];
   const ai = item.aiAssessment;
   if (ai) {
     const gaps = Array.isArray(ai.aiAssistableGaps) ? ai.aiAssistableGaps.filter((name): name is string => typeof name === "string") : [];
