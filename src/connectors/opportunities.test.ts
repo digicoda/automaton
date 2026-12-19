@@ -115,6 +115,8 @@ describe("multi-source earning opportunity search", () => {
       keyword: "AI agent", count: 5, includeAiSkillAssessment: true,
     }, { db, inference } as never));
     expect(result.opportunities[0].skillFit.aiAssessment.fitBand).toBe("partial");
+    expect(result.opportunities[0].skillFitSummary).toContain("AI review");
+    expect(result.opportunities[0].skillFitSummary).toContain("AI Automation");
     expect(result.opportunities[0].skillFit.aiAssessment.aiAssistableGaps).toContain("API integration");
     expect(inference.chat).toHaveBeenCalledTimes(1);
     expect(inference.chat.mock.calls[0][1]).toMatchObject({ workload: "coding" });
