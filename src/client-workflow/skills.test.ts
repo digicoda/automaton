@@ -58,6 +58,14 @@ describe("AI skill intelligence", () => {
     }), "WordPress");
     expect(assessment.learningDepth).toBe("foundations");
     expect(assessment.requiresHumanReview).toBe(true);
+    const beginner = parseSkillAssessment(JSON.stringify({
+      aiAssistability: "high", learningDepth: "none", rationale: "AI does the work.",
+      aiAssistableTasks: ["Draft"], humanCriticalTasks: ["Review"], prerequisites: [],
+      suggestedPractice: ["Practice"], suitableJobSignals: ["Basic tasks"], limitations: [],
+      confidence: "medium", requiresHumanReview: true,
+    }), "WordPress", "basic");
+    expect(beginner.learningDepth).toBe("foundations");
+    expect(beginner.limitations.some((item) => item.includes("Safety guard"))).toBe(true);
     expect(() => parseSkillAssessment('{"aiAssistability":"high"}', "WordPress")).toThrow();
   });
 
