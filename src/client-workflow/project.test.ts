@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createProjectFromProposal, deleteProject, getProject, listProjects, saveProject, updateProjectTask } from "./project.js";
 import { createProposalDraft } from "./proposal.js";
 import { createApprovalRequest, decideApproval } from "./approval.js";
+import { buildDeliveryQaChecklist, recordQaOutcome, summarizeQaReadiness } from "./qa.js";
 import type { QualifiedLead } from "./lead.js";
 
 class MemoryStore {
@@ -52,7 +53,13 @@ describe("managed client projects", () => {
     const first = updateProjectTask(project, "task-1", "completed");
     const second = updateProjectTask(first, "task-2", "completed");
     expect(() => updateProjectTask(second, "task-final-qa", "completed")).toThrow(/QA release gate/);
-    const finished = updateProjectTask(second, "task-final-qa", "completed", null, new Date(), true);
+    const checks = buildDeliveryQaChecklist(proposal, []);
+    const outcomes = checks.map((check) => recordQaOutcome(
+      check, "passed", `local-artifact:reports/${check.id}.json`, "Reviewed and passed",
+    ));
+    const qaReadiness = summarizeQaReadiness(checks, outcomes);
+    expect(qaReadiness.releaseReady).toBe(true);
+    const finished = updateProjectTask(second, "task-final-qa", "completed", null, new Date(), qaReadiness);
     expect(finished.status).toBe("completed");
     expect(finished.tasks.every((task) => task.status === "completed")).toBe(true);
   });
