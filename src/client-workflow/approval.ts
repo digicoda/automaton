@@ -119,13 +119,27 @@ function readIds(db: ApprovalKVStore): string[] {
   } catch { return []; }
 }
 function digest(value: unknown): string {
-  return createHash("sha256").update(stableStringify(value)).digest("hex");
+  return createHash("sha256").update(stableStringify(value, new Set())).digest("hex");
 }
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "undefined";
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`).join(",")}}`;
+function stableStringify(value: unknown, ancestors: Set<object>): string {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (typeof value === "number" && Number.isFinite(value)) return JSON.stringify(value);
+  if (typeof value !== "object") throw new Error("Approval payload must contain JSON-safe values only.");
+  if (ancestors.has(value)) throw new Error("Approval payload must not contain circular references.");
+  ancestors.add(value);
+  let result: string;
+  if (Array.isArray(value)) {
+    result = `[${value.map((item) => stableStringify(item, ancestors)).join(",")}]`;
+  } else {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new Error("Approval payload must contain plain JSON objects only.");
+    }
+    const record = value as Record<string, unknown>;
+    result = `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(record[key], ancestors)}`).join(",")}}`;
+  }
+  ancestors.delete(value);
+  return result;
 }
 function isAction(value: unknown): value is ExternalActionKind {
   return ["email_send", "message_send", "proposal_share", "platform_apply", "publish", "purchase"].includes(String(value));
