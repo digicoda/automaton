@@ -64,7 +64,7 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
     }
     if (matched.length) {
       const evidence = evidenceParts.join(" | ").slice(0, 600);
-      const explicit = /\\b(required|must have|must-have|essential|minimum|need to|experience with|proven experience|proficiency in)\\b/i.test(evidence);
+      const explicit = /\b(required|must have|must-have|essential|minimum|need to|experience with|proven experience|proficiency in)\b/i.test(evidence);
       requirements.push({
         skill: item.skill, matchedTerms: [...new Set(matched)], fields: matchedFields,
         evidence, strength: explicit ? "explicit" : "mentioned",
@@ -88,11 +88,11 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
 }
 
 function containsTerm(text: string, term: string): boolean {
-  const escaped = term.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&");
+  const escaped = term.replaceAll(".", "\\.");
   return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i").test(text);
 }
 function excerpt(text: string, term: string): string {
   const index = text.toLowerCase().indexOf(term.toLowerCase());
   if (index < 0) return text.slice(0, 180).trim();
-  return text.slice(Math.max(0, index - 70), Math.min(text.length, index + term.length + 110)).replace(/\\s+/g, " ").trim();
+  return text.slice(Math.max(0, index - 70), Math.min(text.length, index + term.length + 110)).replace(/\s+/g, " ").trim();
 }
