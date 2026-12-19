@@ -51,3 +51,85 @@ export function buildDeliveryQaChecklist(
   if (proposal.deliverables.length === 0) throw new Error("Proposal must contain deliverables before QA planning.");
   return [...unique.values()].map((check) => ({ ...check }));
 }
+
+export type QaOutcomeStatus = "passed" | "failed" | "blocked" | "not_applicable";
+
+export interface QaOutcome {
+  checkId: string;
+  status: QaOutcomeStatus;
+  evidenceRef: string | null;
+  notes: string;
+  recordedAt: string;
+}
+
+/** Record a human/runner supplied outcome; this function never executes the check. */
+export function recordQaOutcome(
+  check: QaCheck,
+  status: QaOutcomeStatus,
+  evidenceRef: string | null,
+  notes: string,
+  now = new Date(),
+): QaOutcome {
+  if (!["passed", "failed", "blocked", "not_applicable"].includes(status)) {
+    throw new Error("Unsupported QA outcome.");
+  }
+  if (typeof notes !== "string" || notes.length > 500) throw new Error("QA notes must be at most 500 characters.");
+  if (status === "not_applicable" && notes.trim().length < 5) {
+    throw new Error("Not-applicable outcomes require a human explanation.");
+  }
+  if ((status === "passed" || status === "failed") && !isSafeEvidenceRef(evidenceRef)) {
+    throw new Error("Passed/failed QA outcomes require an HTTPS or local artifact evidence reference.");
+  }
+  if (status === "blocked" && notes.trim().length < 5) throw new Error("Blocked outcomes require an explanation.");
+  return { checkId: check.id, status, evidenceRef, notes: notes.trim(), recordedAt: now.toISOString() };
+}
+
+export function summarizeQaReadiness(checks: readonly QaCheck[], outcomes: readonly QaOutcome[]): {
+  required: number;
+  passed: number;
+  failed: number;
+  blocked: number;
+  notRun: number;
+  releaseReady: boolean;
+  blockers: string[];
+} {
+  const byId = new Map(outcomes.map((outcome) => [outcome.checkId, outcome]));
+  const requiredChecks = checks.filter((check) => check.required);
+  const blockers: string[] = [];
+  let passed = 0;
+  let failed = 0;
+  let blocked = 0;
+  let notRun = 0;
+  for (const check of requiredChecks) {
+    const outcome = byId.get(check.id);
+    if (!outcome) {
+      notRun++;
+      blockers.push(`${check.id}: no result recorded`);
+    } else if (outcome.status === "passed") {
+      passed++;
+    } else if (outcome.status === "failed") {
+      failed++;
+      blockers.push(`${check.id}: failed`);
+    } else if (outcome.status === "blocked") {
+      blocked++;
+      blockers.push(`${check.id}: blocked`);
+    } else {
+      notRun++;
+      blockers.push(`${check.id}: not applicable requires owner-approved scope change`);
+    }
+  }
+  return {
+    required: requiredChecks.length, passed, failed, blocked, notRun,
+    releaseReady: blockers.length === 0,
+    blockers,
+  };
+}
+
+function isSafeEvidenceRef(value: string | null): boolean {
+  if (typeof value !== "string" || !value.trim() || value.length > 300) return false;
+  if (/^local-artifact:[a-zA-Z0-9._/-]+$/.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch { return false; }
+}
