@@ -12,6 +12,9 @@ export interface ClientResearchBrief {
 
 /** Builds a fact-only brief from explicitly retained evidence; never fetches or invents facts. */
 export function buildClientResearchBrief(lead: QualifiedLead): ClientResearchBrief {
+  if (!isHttpsUrl(lead.sourceUrl) || !Number.isFinite(Date.parse(lead.retrievedAt))) {
+    throw new Error("Client brief requires an HTTPS source URL and valid retrieval timestamp.");
+  }
   const evidenceFacts = lead.evidence
     .filter((item) => item.field.trim() && item.excerpt.trim() && isHttpsUrl(item.sourceUrl) &&
       Number.isFinite(Date.parse(item.observedAt)))
