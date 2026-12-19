@@ -123,7 +123,7 @@ describe("multi-source earning opportunity search", () => {
   });
 
   it("does not consume job source quotas when AI assessment has no saved skill profile", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } }));
     const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
     const result = await tool.execute({ keyword: "AI agent", includeAiSkillAssessment: true }, { db: memoryDb(), inference: { chat: vi.fn() } } as never);
     expect(result).toContain("Add DigiCoda skills first");
@@ -136,7 +136,7 @@ describe("multi-source earning opportunity search", () => {
       name: "AI Automation", category: "automation", description: "Build AI agent workflows.",
       level: "basic", enabled: true, tags: ["ai", "automation", "agent"],
     }));
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } }));
     const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
     const result = JSON.parse(await tool.execute({ keyword: "AI agent", count: 5 }, { db } as never));
     expect(result.opportunities[0].skillFit).toBeDefined();
@@ -145,7 +145,7 @@ describe("multi-source earning opportunity search", () => {
 
   it("archives reports and supports saved-search management in the local database", async () => {
     const db = memoryDb();
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } }));
     const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
     const saved = JSON.parse(await tool.execute({ keyword: "AI agent", format: "json", archiveAction: "save" }, { db } as never));
     expect(saved.archive.id).toMatch(/^[0-9A-Z]{26}$/);
@@ -160,7 +160,7 @@ describe("multi-source earning opportunity search", () => {
   });
 
   it("enforces strict country filters instead of guessing unknown remote eligibility", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } }));
     const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
     const result = JSON.parse(await tool.execute({ keyword: "AI agent", countries: ["Pakistan"] }, {} as never));
     expect(result.resultCount).toBe(0);
@@ -175,7 +175,7 @@ describe("multi-source earning opportunity search", () => {
   });
 
   it("returns Markdown and CSV exports on explicit request", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200, headers: { "content-type": "application/json" } }));
     const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
     const csv = await tool.execute({ keyword: "AI agent", format: "csv" }, {} as never);
     expect(csv).toContain("record_type");
