@@ -20,7 +20,7 @@ export interface PricingBenchmark {
   minimum: number;
   maximum: number;
   unit: "project" | "month" | "one_time";
-  timeline: { minimum: number; maximum: number; unit: "weeks" | "business_days" };
+  timeline: { minimum: number; maximum: number; unit: "weeks" | "business_days" | "months" };
   observedAt: string;
   confidence: "medium" | "low";
   evidence: Array<{ url: string; publisher: string; note: string }>;
