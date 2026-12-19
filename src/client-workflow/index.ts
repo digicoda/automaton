@@ -5,3 +5,4 @@ export * from "./communication.js";
 export * from "./approval.js";
 export * from "./repository.js";
 export * from "./qa.js";
+export * from "./skills.js";
