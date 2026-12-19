@@ -341,9 +341,6 @@ function containsTerm(text: string, term: string): boolean {
   const normalizedTerm = ` ${term.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
   return normalizedTerm.length > 2 && normalizedText.includes(normalizedTerm);
 }
-function slugify(value: string): string {");
-  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(text);
-}
 function slugify(value: string): string {
   const slug = value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   if (!slug) throw new Error("Skill name must contain Latin letters or numbers.");
