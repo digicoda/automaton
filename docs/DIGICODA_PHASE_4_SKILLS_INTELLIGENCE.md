@@ -9,6 +9,7 @@ Maintain an owner-controlled, editable inventory of DigiCoda skills and assess h
 - Add, update, disable, list, and delete up to 250 skills.
 - Each skill has a stable ID, category, description, current proficiency, enabled state, and searchable tags.
 - The owner is the source of truth for proficiency. AI must not silently promote a skill level.
+- Beginner/basic/working profiles cannot receive a "no learning required" recommendation; a guard enforces at least foundations.
 - Future UI can expose CRUD without changing the registry contract.
 
 ## AI assessment dimensions
