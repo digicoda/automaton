@@ -1,5 +1,6 @@
 import { ulid } from "ulid";
 import type { ProposalDraft, ProjectTask } from "./proposal.js";
+import { consumeApproval, type ApprovalKVStore } from "./approval.js";
 
 export type ProjectTaskStatus = "planned" | "in_progress" | "blocked" | "completed" | "cancelled";
 export type ProjectStatus = "active" | "on_hold" | "completed" | "cancelled";
@@ -32,18 +33,21 @@ const MAX_PROJECT_BYTES = 100_000;
 
 export function createProjectFromProposal(
   proposal: ProposalDraft,
-  ownerApproved: boolean,
+  approvalDb: ApprovalKVStore,
+  approvalRequestId: string,
   now = new Date(),
 ): ManagedProject {
-  if (ownerApproved !== true) {
-    throw new Error("Project creation requires explicit owner approval of the proposal scope.");
-  }
   if (proposal.status !== "draft" || !proposal.ownerReviewRequired) {
     throw new Error("Project creation requires a valid proposal draft.");
   }
   if (proposal.milestones.length === 0 || proposal.deliverables.length === 0) {
     throw new Error("Project requires milestones and deliverables.");
   }
+  const approval = consumeApproval(approvalDb, approvalRequestId, {
+    proposalId: proposal.id,
+    leadId: proposal.leadId,
+  }, now);
+  if (!approval) throw new Error("Project start requires an approved, unexpired, exact-payload one-time owner approval.");
   const timestamp = now.toISOString();
   const tasks = buildTasks(proposal, timestamp);
   return {
