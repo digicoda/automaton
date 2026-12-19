@@ -131,6 +131,8 @@ describe("job-to-skill shortlist", () => {
     });
     const fit = matchJobToSkills(job, [unstarted]);
     expect(fit.aiAssistableGaps).toEqual([]);
-    expect(fit.humanLearningGaps).toContain("Magento");
+    expect(fit.missingSkills).toEqual([]);
+    expect(fit.unmatchedOwnerSkills).toContain("Magento");
+    expect(fit.humanLearningGaps).toEqual([]);
   });
 });
