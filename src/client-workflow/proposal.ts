@@ -44,15 +44,19 @@ export function createProposalDraft(input: ProposalDraftInput, now = new Date())
   if (!Array.isArray(input.milestones) || input.milestones.length < 1 || input.milestones.length > 20) {
     throw new Error("milestones must contain between 1 and 20 items.");
   }
-  const milestones = input.milestones.map((milestone) => ({
-    name: requiredText(milestone.name, "milestone name", 120),
-    acceptanceCriteria: boundedList(milestone.acceptanceCriteria, "acceptance criteria", 20, 500),
-  }));
+  const milestones = input.milestones.map((milestone) => {
+    if (!milestone || typeof milestone !== "object") throw new Error("Each milestone must be an object.");
+    return {
+      name: requiredText(milestone.name, "milestone name", 120),
+      acceptanceCriteria: boundedList(milestone.acceptanceCriteria, "acceptance criteria", 20, 500),
+    };
+  });
   if (milestones.some((item) => item.acceptanceCriteria.length === 0)) {
     throw new Error("Every milestone must have at least one acceptance criterion.");
   }
   if (input.price && (!Number.isFinite(input.price.amount) || input.price.amount < 0 ||
-      !/^[A-Z]{3}$/.test(input.price.currency) || !input.price.paymentTerms.trim())) {
+      typeof input.price.currency !== "string" || !/^[A-Z]{3}$/.test(input.price.currency) ||
+      typeof input.price.paymentTerms !== "string" || !input.price.paymentTerms.trim())) {
     throw new Error("Owner-entered price must have a non-negative amount, ISO currency code, and payment terms.");
   }
   const validUntil = input.validUntil ? new Date(input.validUntil) : null;
