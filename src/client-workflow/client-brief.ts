@@ -5,14 +5,14 @@ export interface ClientResearchBrief {
   organization: string | null;
   title: string;
   source: { id: string; name: string; url: string; retrievedAt: string };
-  verifiedFacts: Array<{ field: string; value: string; sourceUrl: string; observedAt: string }>;
+  evidenceFacts: Array<{ field: string; value: string; sourceUrl: string; observedAt: string }>;
   unknowns: string[];
   reviewWarnings: string[];
 }
 
 /** Builds a fact-only brief from explicitly retained evidence; never fetches or invents facts. */
 export function buildClientResearchBrief(lead: QualifiedLead): ClientResearchBrief {
-  const verifiedFacts = lead.evidence
+  const evidenceFacts = lead.evidence
     .filter((item) => item.field.trim() && item.excerpt.trim() && isHttpsUrl(item.sourceUrl) &&
       Number.isFinite(Date.parse(item.observedAt)))
     .map((item) => ({
@@ -21,7 +21,7 @@ export function buildClientResearchBrief(lead: QualifiedLead): ClientResearchBri
       sourceUrl: item.sourceUrl,
       observedAt: new Date(item.observedAt).toISOString(),
     }));
-  const known = new Set(verifiedFacts.map((item) => item.field.toLowerCase()));
+  const known = new Set(evidenceFacts.map((item) => item.field.toLowerCase()));
   const unknowns = ["website", "country eligibility", "decision maker", "budget", "buying intent"]
     .filter((field) => !known.has(field));
   return {
@@ -29,7 +29,7 @@ export function buildClientResearchBrief(lead: QualifiedLead): ClientResearchBri
     organization: lead.organization,
     title: lead.title,
     source: { id: lead.sourceId, name: lead.sourceName, url: lead.sourceUrl, retrievedAt: lead.retrievedAt },
-    verifiedFacts,
+    evidenceFacts,
     unknowns,
     reviewWarnings: [
       "Facts are copied from retained source evidence; verify the source and date before relying on them.",
