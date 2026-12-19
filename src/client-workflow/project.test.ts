@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createProjectFromProposal, deleteProject, getProject, listProjects, saveProject, updateProjectTask } from "./project.js";
 import { createProposalDraft } from "./proposal.js";
+import { createApprovalRequest, decideApproval } from "./approval.js";
 import type { QualifiedLead } from "./lead.js";
 
 class MemoryStore {
@@ -20,11 +21,22 @@ const proposal = createProposalDraft({
   exclusions: ["Hosting"], assumptions: ["Authorized access supplied"],
 });
 
+function approvedDb() {
+  const db = new MemoryStore();
+  const payload = { proposalId: proposal.id, leadId: proposal.leadId };
+  const request = createApprovalRequest(db, "project_start", "Start owner-approved client project", payload);
+  decideApproval(db, request.id, "approve", payload);
+  return { db, requestId: request.id };
+}
+
 describe("managed client projects", () => {
   it("creates and persists a project from a validated proposal", () => {
     const db = new MemoryStore();
-    expect(() => createProjectFromProposal(proposal, false)).toThrow(/explicit owner approval/);
-    const project = createProjectFromProposal(proposal, true);
+    const payload = { proposalId: proposal.id, leadId: proposal.leadId };
+    const request = createApprovalRequest(db, "project_start", "Start owner-approved client project", payload);
+    expect(() => createProjectFromProposal(proposal, db, request.id)).toThrow(/approved.*one-time owner approval/);
+    decideApproval(db, request.id, "approve", payload);
+    const project = createProjectFromProposal(proposal, db, request.id);
     saveProject(db, project);
     expect(getProject(db, project.id)?.tasks).toHaveLength(3);
     expect(listProjects(db)).toHaveLength(1);
@@ -33,7 +45,8 @@ describe("managed client projects", () => {
   });
 
   it("enforces task dependencies before completion", () => {
-    const project = createProjectFromProposal(proposal, true);
+    const approved = approvedDb();
+    const project = createProjectFromProposal(proposal, approved.db, approved.requestId);
     expect(() => updateProjectTask(project, "task-2", "completed")).toThrow(/dependencies/);
     const first = updateProjectTask(project, "task-1", "completed");
     const second = updateProjectTask(first, "task-2", "completed");
