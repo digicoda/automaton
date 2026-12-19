@@ -89,14 +89,8 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
 }
 
 function isExplicitRequirement(text: string, term: string): boolean {
-  const index = text.toLowerCase().indexOf(term.toLowerCase());
-  if (index < 0) return false;
-  const before = text.slice(0, index);
-  const after = text.slice(index + term.length);
-  const sentenceStart = Math.max(before.lastIndexOf("."), before.lastIndexOf("!"), before.lastIndexOf("?"), before.lastIndexOf(";"), before.lastIndexOf("\\n")) + 1;
-  const sentenceEndCandidates = [after.indexOf("."), after.indexOf("!"), after.indexOf("?"), after.indexOf(";"), after.indexOf("\\n")].filter((value) => value >= 0);
-  const sentenceEnd = sentenceEndCandidates.length ? index + term.length + Math.min(...sentenceEndCandidates) : text.length;
-  const sentence = text.slice(sentenceStart, sentenceEnd);
+  const sentence = text.split(/[.!?;\\n]+/).find((part) =>
+    part.toLowerCase().includes(term.toLowerCase())) ?? "";
   return /\\b(required|must have|must-have|essential|minimum|need to|experience with|proven experience|proficiency in)\\b/i.test(sentence);
 }
 
