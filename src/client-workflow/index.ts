@@ -12,3 +12,4 @@ export * from "./qa-runner.js";
 export * from "./pricing.js";
 export * from "./lead-review.js";
 export * from "./proposal-pricing.js";
+export * from "./job-listing.js";
