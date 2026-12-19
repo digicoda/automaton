@@ -122,6 +122,14 @@ describe("multi-source earning opportunity search", () => {
     expect(inference.chat.mock.calls[0][1]).toMatchObject({ workload: "coding" });
   });
 
+  it("does not consume job source quotas when AI assessment has no saved skill profile", async () => {
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
+    const result = await tool.execute({ keyword: "AI agent", includeAiSkillAssessment: true }, { db: memoryDb(), inference: { chat: vi.fn() } } as never);
+    expect(result).toContain("Add DigiCoda skills first");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("does not claim AI skill fit when AI assessment is not requested", async () => {
     const db = memoryDb();
     saveSkill(db, createSkill({
