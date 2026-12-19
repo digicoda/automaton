@@ -57,12 +57,12 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 - `src/client-workflow/skills.ts`: custom skill registry, local AI skill assessments, job-skill gap analysis and conservative keyword matching.
 - `src/agent/tools.ts`: `manage_digicoda_skills` agent tool exposes skill add/list/update/remove/assessment and job-fit actions.
 - `src/connectors/opportunities.ts`: job research includes a skill keyword shortlist; optional AI gap analysis is capped at five jobs and uses local inference only.
-- `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger using the existing local KV interface; payloads must be JSON-safe.
+- `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger plus an approval-aware executor wrapper; payloads must be JSON-safe, approvals are consumed before side effects, and failed actions require a fresh approval.
 - Corresponding unit tests cover evidence boundaries, unknown facts, no invented price, milestone validation, task dependencies, message draft-only behavior, bounded persistence, payload tampering, expiry, replay prevention, and unsafe payload rejection.
 
 ## Not yet complete / release boundaries
 
-The first implementation slice is not the whole Phase 4. Source-backed briefs, communication drafts, bounded lead/proposal/project persistence, and a capped audit event stream are implemented. Service-specific QA runners, approval-aware external executor integration, dashboard screens, and richer structured job-requirement extraction remain open. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
+The first implementation slice is not the whole Phase 4. Source-backed briefs, communication drafts, bounded lead/proposal/project persistence, and a capped audit event stream are implemented. Service-specific QA runners, wiring real external action providers into the approval-aware executor, dashboard screens, and richer structured job-requirement extraction remain open. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
 
 ## Acceptance criteria
 
