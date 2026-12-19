@@ -7,6 +7,7 @@ import { createGitHubStarterIssueSource } from "../research/github-issues-source
 import { createCompaniesHouseResearchSource } from "../research/companies-house-source.js";
 import { runResearch } from "../research/engine.js";
 import { validateResearchBrief } from "../research/brief.js";
+import { listSkills, matchJobToSkills, assessJobSkillFitWithAI } from "../client-workflow/skills.js";
 import { toOpportunityCsv, toOpportunityMarkdown } from "../research/export.js";
 import {
   deleteResearchReport, deleteSavedResearchSearch, listResearchReports, listSavedResearchSearches,
@@ -47,6 +48,7 @@ export function createOpportunitySearchTool(
         publishedBefore: { type: "string", description: "Optional ISO date upper bound." },
         count: { type: "integer", minimum: 1, maximum: 25, description: "Maximum total records (default 15)." },
         includePortfolioIssues: { type: "boolean", description: "Include GitHub good-first-issue/help-wanted leads. These are unpaid skill-building leads, not job offers." },
+        includeAiSkillAssessment: { type: "boolean", description: "Optionally compare up to five job listings against the saved DigiCoda skill profile using local Ollama AI only. Requires skills to be added first." },
         includeCompanies: { type: "boolean", description: "Include UK Companies House legal-entity discovery. Requires owner opt-in and COMPANIES_HOUSE_API_KEY; registration is not evidence of buying intent." },
         archiveAction: { type: "string", enum: ["none", "save", "list", "read", "delete"], description: "Persist a report locally, list saved reports, read an archived report, or delete one." },
         archiveId: { type: "string", description: "Report ID for archive read/delete." },
@@ -135,6 +137,31 @@ export function createOpportunitySearchTool(
       }
 
       const result = await runResearch(briefResult.brief, requestSources);
+      const configuredSkills = db && typeof db.getKV === "function" ? listSkills(db) : [];
+      const skillFitById = new Map<string, unknown>();
+      for (const record of result.records) {
+        if (record.recordType !== "job") continue;
+        skillFitById.set(record.recordId, matchJobToSkills(record, configuredSkills));
+      }
+      if (args.includeAiSkillAssessment === true) {
+        if (!context?.inference) return "Local inference is unavailable; AI skill assessment was not run.";
+        if (configuredSkills.length === 0) return "Add DigiCoda skills first with manage_digicoda_skills, then run the search again with includeAiSkillAssessment=true.";
+        const jobRecords = result.records.filter((record) => record.recordType === "job").slice(0, 5);
+        for (const record of jobRecords) {
+          try {
+            const assessment = await assessJobSkillFitWithAI(context.inference, record, configuredSkills);
+            const existing = skillFitById.get(record.recordId);
+            skillFitById.set(record.recordId, { keywordShortlist: existing, aiAssessment: assessment });
+          } catch {
+            const existing = skillFitById.get(record.recordId);
+            skillFitById.set(record.recordId, {
+              keywordShortlist: existing,
+              aiAssessment: null,
+              aiAssessmentStatus: "failed_or_invalid_output_no_ai_fit_claim_made",
+            });
+          }
+        }
+      }
       const opportunities = result.records.map((record) => ({
         recordType: record.recordType,
         title: record.title,
@@ -153,6 +180,7 @@ export function createOpportunitySearchTool(
         source: record.sourceName,
         sourceUrl: record.sourceUrl,
         attribution: record.attribution,
+        skillFit: record.recordType === "job" ? skillFitById.get(record.recordId) ?? null : null,
         confidence: record.confidence,
         limitations: record.limitations,
         reviewGuidance: record.recordType === "company"
@@ -224,6 +252,7 @@ export function createOpportunitySearchTool(
           "GitHub starter issues are unpaid portfolio/experience opportunities, not jobs or guaranteed bounties.",
           "Companies House records are UK legal-entity discovery only; incorporation does not establish active trading, website problems, service demand, budget or purchase intent.",
           "No application, proposal, message, account login, purchase or other external action was performed.",
+          "Keyword skill matching is a shortlist only. Optional AI skill assessments use local inference, cover at most five job records per search, and require owner review.",
           "Remotive listings may be delayed by up to 24 hours and must retain source attribution and original links; do not republish them to third-party job boards.",
           "No source proves that you will be selected or earn money."
         ]
