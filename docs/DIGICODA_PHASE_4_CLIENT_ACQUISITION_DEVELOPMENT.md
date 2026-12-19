@@ -31,7 +31,7 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 
 ## Safety invariants
 
-1. Lead scores are review-priority indicators only, not predictions of conversion or willingness to pay.
+1. Lead scores are review-priority indicators only, not predictions of conversion or willingness to pay. Optional positive signals are counted only when the caller supplies matching retained evidence-field names.
 2. Do not infer budgets, revenue, personal contacts, decision-makers, or purchase intent.
 3. Service matching is a deterministic keyword hint, not an autonomous diagnosis.
 4. Proposal prices are absent unless explicitly supplied by the owner. No market pricing is invented.
