@@ -41,7 +41,7 @@ export function runStaticArtifactQa(check: QaCheck, artifact: StaticQaArtifact, 
     },
     "seo-indexability": () => {
       const noindex = /<meta\b(?=[^>]*name\s*=\s*["']robots["'])(?=[^>]*content\s*=\s*["'][^"']*noindex)[^>]*>/i.test(content);
-      const canonical = /<link\b(?=[^>]*rel\s*=\s*["']canonical["'])(?=[^>]*href\s*=\s*["']https:\/\s*\/)[^>]*>/i.test(content);
+      const canonical = /<link\b(?=[^>]*rel\s*=\s*["']canonical["'])(?=[^>]*href\s*=\s*["']https:\/\/)[^>]*>/i.test(content);
       return { passed: !noindex && canonical, notes: noindex
         ? "A robots noindex directive was found."
         : canonical ? "No noindex directive found and an HTTPS canonical link is present in the supplied HTML."
