@@ -83,7 +83,7 @@ describe("job-to-skill shortlist", () => {
   it("matches configured skill tags without claiming qualification", () => {
     const fit = matchJobToSkills(job, [skill()]);
     expect(fit.matchedSkills).toContain("WordPress");
-    expect(fit.fitBand).toBe("strong");
+    expect(fit.fitBand).toBe("partial");
     expect(fit.limitations.some((item) => item.includes("shortlist"))).toBe(true);
   });
 
