@@ -8,7 +8,7 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 
 - **Phase 2 inference policy:** general/unclassified, coding, and development workloads remain local. Hosted free providers are not used for confidential client information, code, credentials, or private project files. No paid fallback is introduced.
 - **Phase 3 research:** consume normalized `ResearchRecord` data and retained evidence/source attribution. Do not duplicate opportunity discovery or infer missing country, budget, buying intent, or payment eligibility.
-- **Phase 4 workflow:** deterministic lead qualification, proposal drafting, project task planning, and an exact-payload approval ledger.
+- **Phase 4 workflow:** deterministic lead qualification, proposal drafting, project task planning, an exact-payload approval ledger, and an owner-controlled skills registry with local AI skill/job gap analysis.
 - **Phase 6 readiness:** workflow types are UI-independent so a future desktop/web dashboard can present leads, proposals, tasks, and pending approvals.
 
 ## Workstreams
@@ -19,6 +19,9 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 | 4.2 | Evidence-based lead qualification and service matching | Initial implementation |
 | 4.3 | Client research brief from verified public facts | Planned; avoid claims unsupported by evidence |
 | 4.4 | WordPress, WooCommerce, PrestaShop, Magento, web and SEO service matching | Initial configurable keyword matching; human review required |
+| 4.4a | Owner-managed DigiCoda skill inventory | Local CRUD API and agent tool implemented |
+| 4.4b | AI assessment of learning depth and AI-assistable tasks | Local-only inference and schema validation implemented |
+| 4.4c | Job-to-skill matching and AI gap suggestions | Keyword shortlist plus optional local AI analysis for up to five jobs/search |
 | 4.5 | Proposal and quotation drafts | Initial draft builder; price owner-entered only |
 | 4.6 | Email/WhatsApp/platform communication drafts | Planned; no sending |
 | 4.7 | Project milestones and task planning | Initial sequential task planner |
@@ -50,6 +53,9 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 - `src/client-workflow/communication.ts`: email, WhatsApp and platform application drafts with no recipient resolution or send capability.
 - `src/client-workflow/repository.ts`: bounded local lead/proposal persistence and capped workflow audit events using the existing KV interface.
 - `src/client-workflow/qa.ts`: service-aware delivery QA checklists for WordPress, WooCommerce, PrestaShop, Magento and technical SEO; checklist generation does not claim tests were executed.
+- `src/client-workflow/skills.ts`: custom skill registry, local AI skill assessments, job-skill gap analysis and conservative keyword matching.
+- `src/agent/tools.ts`: `manage_digicoda_skills` agent tool exposes skill add/list/update/remove/assessment and job-fit actions.
+- `src/connectors/opportunities.ts`: job research includes a skill keyword shortlist; optional AI gap analysis is capped at five jobs and uses local inference only.
 - `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger using the existing local KV interface; payloads must be JSON-safe.
 - Corresponding unit tests cover evidence boundaries, unknown facts, no invented price, milestone validation, task dependencies, message draft-only behavior, bounded persistence, payload tampering, expiry, replay prevention, and unsafe payload rejection.
 
