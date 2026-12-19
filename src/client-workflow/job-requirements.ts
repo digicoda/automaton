@@ -53,6 +53,7 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
     const matched: string[] = [];
     const matchedFields: Array<"title" | "summary" | "roleOrCategory" | "industry"> = [];
     const evidenceParts: string[] = [];
+    let explicitMatched = false;
     for (const [field, raw] of fields) {
       const value = raw.slice(0, 12_000);
       const terms = item.terms.filter((term) => containsTerm(value, term));
@@ -60,14 +61,14 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
         matched.push(...terms);
         matchedFields.push(field);
         evidenceParts.push(`${field}: ${excerpt(value, terms[0])}`);
+        explicitMatched ||= isExplicitRequirement(value, terms[0]);
       }
     }
     if (matched.length) {
       const evidence = evidenceParts.join(" | ").slice(0, 600);
-      const explicit = /\b(required|must have|must-have|essential|minimum|need to|experience with|proven experience|proficiency in)\b/i.test(evidence);
       requirements.push({
         skill: item.skill, matchedTerms: [...new Set(matched)], fields: matchedFields,
-        evidence, strength: explicit ? "explicit" : "mentioned",
+        evidence, strength: explicitMatched ? "explicit" : "mentioned",
       });
     }
   }
@@ -85,6 +86,18 @@ export function extractJobRequirements(job: ResearchRecord): JobRequirementExtra
       "Human review of the original listing is required before deciding whether to apply.",
     ],
   };
+}
+
+function isExplicitRequirement(text: string, term: string): boolean {
+  const index = text.toLowerCase().indexOf(term.toLowerCase());
+  if (index < 0) return false;
+  const before = text.slice(0, index);
+  const after = text.slice(index + term.length);
+  const sentenceStart = Math.max(before.lastIndexOf("."), before.lastIndexOf("!"), before.lastIndexOf("?"), before.lastIndexOf(";"), before.lastIndexOf("\\n")) + 1;
+  const sentenceEndCandidates = [after.indexOf("."), after.indexOf("!"), after.indexOf("?"), after.indexOf(";"), after.indexOf("\\n")].filter((value) => value >= 0);
+  const sentenceEnd = sentenceEndCandidates.length ? index + term.length + Math.min(...sentenceEndCandidates) : text.length;
+  const sentence = text.slice(sentenceStart, sentenceEnd);
+  return /\\b(required|must have|must-have|essential|minimum|need to|experience with|proven experience|proficiency in)\\b/i.test(sentence);
 }
 
 function containsTerm(text: string, term: string): boolean {
