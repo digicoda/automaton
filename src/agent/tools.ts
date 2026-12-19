@@ -112,6 +112,100 @@ function isForbiddenCommand(command: string, sandboxId: string): string | null {
 
 export function createBuiltinTools(sandboxId: string): AutomatonTool[] {
   return [
+    {
+      name: "manage_digicoda_skills",
+      description: "Manage DigiCoda's owner-controlled skills inventory and ask local AI to assess a skill or compare a job with the saved skill profile. AI suggestions are advisory and require human review.",
+      category: "skills",
+      riskLevel: "caution",
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["list", "add", "update", "remove", "assess_skill", "assess_job"] },
+          skill_id: { type: "string" },
+          name: { type: "string" },
+          category: { type: "string", enum: ["web_development", "wordpress", "ecommerce", "seo", "automation", "ai_tools", "design", "content", "research", "qa_testing", "business", "other"] },
+          description: { type: "string" },
+          level: { type: "string", enum: ["not_started", "basic", "working", "proficient", "expert"] },
+          enabled: { type: "boolean" },
+          tags: { type: "array", items: { type: "string" } },
+          job_title: { type: "string" },
+          job_description: { type: "string" },
+        },
+        required: ["action"],
+      },
+      execute: async (args, ctx) => {
+        const {
+          createSkill, saveSkill, listSkills, getSkill, updateSkill, deleteSkill,
+          assessSkillWithAI, assessJobSkillFitWithAI,
+        } = await import("../client-workflow/skills.js");
+        const action = args.action as string;
+        const db = ctx.db;
+        if (action === "list") {
+          return JSON.stringify(listSkills(db, true), null, 2);
+        }
+        if (action === "add") {
+          const skill = createSkill({
+            name: args.name as string,
+            category: args.category as import("../client-workflow/skills.js").SkillCategory,
+            description: args.description as string,
+            level: args.level as import("../client-workflow/skills.js").SkillLevel,
+            enabled: args.enabled !== false,
+            tags: (args.tags as string[] | undefined) ?? [],
+          });
+          saveSkill(db, skill);
+          return JSON.stringify({ saved: true, skill });
+        }
+        if (action === "update") {
+          const id = args.skill_id as string;
+          const patch: Record<string, unknown> = {};
+          for (const key of ["name", "category", "description", "level", "enabled", "tags"]) {
+            if (args[key] !== undefined) patch[key] = args[key];
+          }
+          const skill = updateSkill(db, id, patch as Parameters<typeof updateSkill>[2]);
+          return JSON.stringify({ updated: true, skill });
+        }
+        if (action === "remove") {
+          const id = args.skill_id as string;
+          return JSON.stringify({ removed: deleteSkill(db, id), skillId: id });
+        }
+        if (action === "assess_skill") {
+          const skill = getSkill(db, args.skill_id as string);
+          if (!skill) return "Skill not found. Add it or choose an existing skill ID first.";
+          return JSON.stringify(await assessSkillWithAI(ctx.inference, skill), null, 2);
+        }
+        if (action === "assess_job") {
+          const title = args.job_title as string;
+          const description = args.job_description as string;
+          if (!title?.trim() || !description?.trim() || title.length > 240 || description.length > 8_000) {
+            return "A bounded job title and description are required.";
+          }
+          const job = {
+            recordId: "owner-supplied-job",
+            recordType: "job",
+            title,
+            organization: null,
+            summary: description,
+            country: null,
+            region: null,
+            remoteStatus: null,
+            industry: null,
+            roleOrCategory: null,
+            publishedAt: null,
+            updatedAt: null,
+            retrievedAt: new Date().toISOString(),
+            sourceId: "owner-input",
+            sourceName: "Owner supplied job description",
+            sourceUrl: "https://localhost.invalid/owner-input",
+            attribution: "Owner supplied job description",
+            evidence: [],
+            confidence: "low",
+            limitations: ["Owner-supplied job text has not been independently verified."],
+          } satisfies import("../research/types.js").ResearchRecord;
+          return JSON.stringify(await assessJobSkillFitWithAI(ctx.inference, job, listSkills(db)), null, 2);
+        }
+        return "Unsupported skill action.";
+      },
+    },
     // ── VM/Sandbox Tools ──
     {
       name: "exec",

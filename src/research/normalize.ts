@@ -181,6 +181,7 @@ function cleanText(value: unknown, maxLength: number): string {
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/\s+/g, " ")
+    .replace(/\s+([.,!?;:])/g, "$1")
     .trim()
     .slice(0, maxLength);
 }

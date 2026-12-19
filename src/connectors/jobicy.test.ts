@@ -75,14 +75,18 @@ describe("Jobicy free job-search connector", () => {
   it("rejects non-Jobicy URLs from untrusted API payloads", async () => {
     const payload = structuredClone(sample);
     payload.jobs[0].url = "https://example.com/phishing";
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(payload), {
+      status: 200, headers: { "content-type": "application/json" },
+    }));
     const tool = createJobicySearchTool(fetcher as unknown as typeof fetch, () => true);
     const result = JSON.parse(await tool.execute({}, {} as never));
     expect(result.resultCount).toBe(0);
   });
 
   it("caches identical requests for five minutes", async () => {
-    const fetcher = vi.fn(async () => new Response(JSON.stringify(sample), { status: 200 }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(sample), {
+      status: 200, headers: { "content-type": "application/json" },
+    }));
     const tool = createJobicySearchTool(fetcher as unknown as typeof fetch, () => true);
     await tool.execute({ keyword: "wordpress" }, {} as never);
     await tool.execute({ keyword: "wordpress" }, {} as never);

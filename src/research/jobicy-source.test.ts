@@ -50,7 +50,7 @@ describe("Jobicy research source", () => {
 
   it("does not return worldwide Jobicy results when a strict country filter is requested", async () => {
     const search = vi.fn(async () => [listing]);
-    const source = createJobicyResearchSource(search, { enabled: true });
+    const source = createJobicyResearchSource(search, { enabled: true, env: { AUTOMATON_ENABLE_JOBICY: "1" } });
     const briefResult = validateResearchBrief({ topic: "WordPress", countries: ["Pakistan"] });
     if (!briefResult.ok) throw new Error("Invalid fixture brief");
     const result = await runResearch(briefResult.brief, [source], { retrievedAt: "2026-12-18T12:00:00Z" });

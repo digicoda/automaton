@@ -143,7 +143,7 @@ describe("OpenRouter free-first runtime routing", () => {
     const controller = new AbortController();
     const pending = client.chat(
       [{ role: "user", content: "cancel during quota check" }],
-      { signal: controller.signal },
+      { signal: controller.signal, workload: "research" },
     );
     await Promise.resolve();
     controller.abort();
@@ -177,7 +177,7 @@ describe("OpenRouter free-first runtime routing", () => {
       openrouterQuotaDbPath: quotaPath(),
       getModelProvider: () => "ollama",
     });
-    const result = await client.chat([{ role: "user", content: "test" }]);
+    const result = await client.chat([{ role: "user", content: "test" }], { workload: "research" });
     expect(result.message.content).toBe("working response");
     expect(requests.some((request) => request.url.includes("openrouter.ai/api/v1/chat/completions") && request.body?.model === "openrouter/free")).toBe(true);
     expect(requests.some((request) => request.url.includes("localhost:11434"))).toBe(false);
@@ -204,7 +204,7 @@ describe("OpenRouter free-first runtime routing", () => {
       openrouterQuotaDbPath: quotaPath(),
       getModelProvider: () => "ollama",
     });
-    const result = await client.chat([{ role: "user", content: "test" }]);
+    const result = await client.chat([{ role: "user", content: "test" }], { workload: "research" });
     expect(result.model).toBe("qwen2.5:3b");
     expect(requests.some((url) => url.includes("localhost:11434"))).toBe(true);
     expect(requests.some((url) => url.includes("openrouter.ai/api/v1/chat/completions"))).toBe(false);
@@ -237,8 +237,8 @@ describe("OpenRouter free-first runtime routing", () => {
       getModelProvider: () => "ollama",
     });
 
-    const first = await client.chat([{ role: "user", content: "first" }]);
-    const second = await client.chat([{ role: "user", content: "second" }]);
+    const first = await client.chat([{ role: "user", content: "first" }], { workload: "research" });
+    const second = await client.chat([{ role: "user", content: "second" }], { workload: "research" });
     expect(first.model).toBe("qwen2.5:3b");
     expect(second.model).toBe("qwen2.5:3b");
     expect(quotaRequests).toBeGreaterThan(1);
@@ -288,7 +288,7 @@ describe("OpenRouter free-first runtime routing", () => {
       ollamaBaseUrl: "http://localhost:11434", groqApiKey: "test-groq-key", groqFreeEnabled: true,
       groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
     });
-    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }]);
+    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }], { workload: "research" });
     expect(result.model).toBe("openai/gpt-oss-20b");
     expect(requests).toHaveLength(1);
     expect(requests[0].url).toBe("https://api.groq.com/openai/v1/chat/completions");
@@ -309,7 +309,7 @@ describe("OpenRouter free-first runtime routing", () => {
       ollamaBaseUrl: "http://localhost:11434", groqApiKey: "test-groq-key", groqFreeEnabled: true,
       groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
     });
-    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }]);
+    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }], { workload: "research" });
     expect(result.model).toBe("qwen2.5:3b");
     expect(requests.some((url) => url.includes("api.groq.com"))).toBe(true);
     expect(requests.some((url) => url.includes("localhost:11434"))).toBe(true);
@@ -348,7 +348,7 @@ describe("OpenRouter free-first runtime routing", () => {
       groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
     });
     const controller = new AbortController();
-    const pending = client.chat([{ role: "user", content: "cancel request" }], { signal: controller.signal });
+    const pending = client.chat([{ role: "user", content: "cancel request" }], { signal: controller.signal, workload: "research" });
     await Promise.resolve();
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
