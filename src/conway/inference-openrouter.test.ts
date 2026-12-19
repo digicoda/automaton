@@ -204,7 +204,7 @@ describe("OpenRouter free-first runtime routing", () => {
       openrouterQuotaDbPath: quotaPath(),
       getModelProvider: () => "ollama",
     });
-    const result = await client.chat([{ role: "user", content: "test" }]);
+    const result = await client.chat([{ role: "user", content: "test" }], { workload: "research" });
     expect(result.model).toBe("qwen2.5:3b");
     expect(requests.some((url) => url.includes("localhost:11434"))).toBe(true);
     expect(requests.some((url) => url.includes("openrouter.ai/api/v1/chat/completions"))).toBe(false);
@@ -309,7 +309,7 @@ describe("OpenRouter free-first runtime routing", () => {
       ollamaBaseUrl: "http://localhost:11434", groqApiKey: "test-groq-key", groqFreeEnabled: true,
       groqQuotaDbPath: quotaPath(), getModelProvider: () => "ollama",
     });
-    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }]);
+    const result = await client.chat([{ role: "user", content: "non-sensitive test prompt" }], { workload: "research" });
     expect(result.model).toBe("qwen2.5:3b");
     expect(requests.some((url) => url.includes("api.groq.com"))).toBe(true);
     expect(requests.some((url) => url.includes("localhost:11434"))).toBe(true);
