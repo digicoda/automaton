@@ -24,7 +24,7 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 | 4.4c | Job-to-skill matching and AI gap suggestions | Keyword shortlist plus optional local AI analysis for up to five jobs/search |
 | 4.5 | Proposal and quotation drafts | Initial draft builder; price owner-entered only |
 | 4.6 | Email/WhatsApp/platform communication drafts | Draft-only templates implemented; no sending |
-| 4.7 | Project milestones and task planning | Sequential task planner implemented |
+| 4.7 | Project milestones and task planning | Sequential task planner and persisted project lifecycle implemented; owner approval required before project creation |
 | 4.8 | Safe development workspace and restricted execution | Reuse Phase 1 local workspace; deeper sandbox remains pending |
 | 4.9 | QA/test and delivery checklist integration | Service checklists and evidence-backed QA outcome/release gate implemented; real runners pending |
 | 4.10 | Exact-payload, expiring, one-time approval ledger | Initial library API; not yet wired to external action executors |
@@ -53,6 +53,7 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 - `src/client-workflow/communication.ts`: email, WhatsApp and platform application drafts with no recipient resolution or send capability.
 - `src/client-workflow/repository.ts`: bounded local lead/proposal persistence and capped workflow audit events using the existing KV interface.
 - `src/client-workflow/qa.ts`: service-aware delivery QA checklists plus evidence-backed QA outcomes and a release-readiness gate; checklist generation does not claim tests were executed.
+- `src/client-workflow/project.ts`: bounded persisted project/task lifecycle with dependency enforcement, blocker tracking and explicit owner approval before project creation.
 - `src/client-workflow/skills.ts`: custom skill registry, local AI skill assessments, job-skill gap analysis and conservative keyword matching.
 - `src/agent/tools.ts`: `manage_digicoda_skills` agent tool exposes skill add/list/update/remove/assessment and job-fit actions.
 - `src/connectors/opportunities.ts`: job research includes a skill keyword shortlist; optional AI gap analysis is capped at five jobs and uses local inference only.
