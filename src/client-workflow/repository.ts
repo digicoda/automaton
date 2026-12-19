@@ -88,6 +88,7 @@ export function listWorkflowAuditEvents(db: ClientWorkflowKVStore): WorkflowAudi
 
 function writeEntity(db: ClientWorkflowKVStore, key: string, value: unknown, indexKey: string, limit: number): void {
   const serialized = JSON.stringify(value);
+  if (typeof serialized !== "string") throw new Error("Workflow record is not JSON serializable.");
   if (Buffer.byteLength(serialized, "utf8") > MAX_ENTITY_BYTES) throw new Error("Workflow record exceeds the storage limit.");
   const ids = readIds(db, indexKey);
   const id = key.slice(key.lastIndexOf(":") + 1);
