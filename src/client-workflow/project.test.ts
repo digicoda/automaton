@@ -33,7 +33,7 @@ function approvedDb() {
 describe("managed client projects", () => {
   it("creates and persists a project from a validated proposal", () => {
     const db = new MemoryStore();
-    const payload = { proposalId: proposal.id, leadId: proposal.leadId };
+    const payload = projectStartApprovalPayload(proposal);
     const request = createApprovalRequest(db, "project_start", "Start owner-approved client project", payload);
     expect(() => createProjectFromProposal(proposal, db, request.id)).toThrow(/approved.*one-time owner approval/);
     decideApproval(db, request.id, "approve", payload);
