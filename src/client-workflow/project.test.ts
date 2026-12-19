@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createProjectFromProposal, deleteProject, getProject, listProjects, saveProject, updateProjectTask } from "./project.js";
+import { createProjectFromProposal, deleteProject, getProject, listProjects, projectStartApprovalPayload, saveProject, updateProjectTask } from "./project.js";
 import { createProposalDraft } from "./proposal.js";
 import { createApprovalRequest, decideApproval } from "./approval.js";
 import { buildDeliveryQaChecklist, recordQaOutcome, summarizeQaReadiness } from "./qa.js";
@@ -24,7 +24,7 @@ const proposal = createProposalDraft({
 
 function approvedDb() {
   const db = new MemoryStore();
-  const payload = { proposalId: proposal.id, leadId: proposal.leadId };
+  const payload = projectStartApprovalPayload(proposal);
   const request = createApprovalRequest(db, "project_start", "Start owner-approved client project", payload);
   decideApproval(db, request.id, "approve", payload);
   return { db, requestId: request.id };
@@ -44,6 +44,16 @@ describe("managed client projects", () => {
     expect(listProjects(db)).toHaveLength(1);
     expect(deleteProject(db, project.id)).toBe(true);
     expect(getProject(db, project.id)).toBeNull();
+  });
+
+  it("rejects a proposal changed after approval", () => {
+    const db = new MemoryStore();
+    const payload = projectStartApprovalPayload(proposal);
+    const request = createApprovalRequest(db, "project_start", "Start owner-approved client project", payload);
+    decideApproval(db, request.id, "approve", payload);
+    const changed = { ...proposal, scope: ["Different unreviewed scope"] };
+    expect(() => createProjectFromProposal(changed, db, request.id)).toThrow(/exact-payload/);
+    expect(createProjectFromProposal(proposal, db, request.id).proposalId).toBe(proposal.id);
   });
 
   it("enforces task dependencies before completion", () => {
