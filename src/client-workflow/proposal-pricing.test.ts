@@ -15,10 +15,13 @@ const proposal = createProposalDraft({
   exclusions: ["Hosting"], assumptions: ["Client supplies content"],
 });
 describe("proposal market guidance", () => {
-  it("shows benchmark separately without setting the actual quote price", () => {
-    const result = attachMarketPricingGuidance(proposal, "wordpress_business_site", "Islamabad, Pakistan");
-    expect(result.marketPricingSuggestion.minimum).toBe(30000);
-    expect(result.marketPricingSuggestion.maximum).toBe(120000);
+  it("keeps the actual quote empty while adding client-market comparison", () => {
+    const result = attachMarketPricingGuidance(proposal, "wordpress_business_site", "London, UK", undefined, {
+      estimatedHours: 50, deliveryCostPerHourInClientCurrency: 18, targetGrossMarginPercent: 35,
+    });
+    expect(result.marketPricingSuggestion.market).toBe("United Kingdom");
+    expect(result.marketPricingSuggestion.currency).toBe("GBP");
+    expect(result.marketPricingSuggestion.estimatedProjectRange).not.toBeNull();
     expect(result.price).toBeNull();
     expect(result.ownerReviewRequired).toBe(true);
   });
