@@ -42,7 +42,9 @@ export interface SkillJobFit {
   jobId: string;
   jobTitle: string;
   matchedSkills: string[];
+  /** Empty until job requirements are extracted; absence from text is not proof of a gap. */
   missingSkills: string[];
+  unmatchedOwnerSkills: string[];
   aiAssistableGaps: string[];
   humanLearningGaps: string[];
   fitBand: "strong" | "partial" | "weak" | "unknown";
@@ -211,14 +213,13 @@ export function matchJobToSkills(job: ResearchRecord, skills: readonly DigiCodaS
   const text = [job.title, job.summary ?? "", job.roleOrCategory ?? "", job.industry ?? ""].join(" ").toLowerCase();
   const enabled = skills.filter((skill) => skill.enabled);
   const matched = enabled.filter((skill) => skill.tags.some((tag) => containsTerm(text, tag)) || containsTerm(text, skill.name.toLowerCase()));
-  const missing = enabled.filter((skill) => !matched.includes(skill) && skill.level === "not_started");
   const matchedNames = matched.map((skill) => skill.name);
-  const missingNames = missing.map((skill) => skill.name);
+  const unmatchedNames = enabled.filter((skill) => !matched.includes(skill)).map((skill) => skill.name);
   const fitBand = matched.length === 0 ? "unknown" : "partial";
   return {
-    jobId: job.recordId, jobTitle: job.title, matchedSkills: matchedNames, missingSkills: missingNames,
-    aiAssistableGaps: [], humanLearningGaps: missingNames, fitBand,
-    reasons: matched.length ? ["Some owner-configured skill tags match the job text; this is not a qualification verdict."] : ["No configured skill tags matched the job text."],
+    jobId: job.recordId, jobTitle: job.title, matchedSkills: matchedNames, missingSkills: [],
+    unmatchedOwnerSkills: unmatchedNames, aiAssistableGaps: [], humanLearningGaps: [], fitBand,
+    reasons: matched.length ? ["Some owner-configured skill tags match the job text; requirements not represented in the job fields remain unknown."] : ["No configured skill tags matched the job text; this does not prove a skill gap."],
     limitations: [
       "Keyword matching is a shortlist only; job requirements may be missing or phrased differently.",
       "AI-assistable gap classification is not inferred from keywords; run a skill assessment and review it.",
