@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createOpportunitySearchTool } from "./opportunities.js";
+import { createSkill, saveSkill } from "../client-workflow/skills.js";
 
 function memoryDb() {
   const values = new Map<string, string>();
@@ -87,6 +88,49 @@ describe("multi-source earning opportunity search", () => {
     expect(result.opportunities[0].paymentStatus).toContain("not_an_earning_opportunity");
     expect(result.opportunities[0].sourceUrl).toContain("find-and-update.company-information.service.gov.uk");
     expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds keyword skill fit and optional local AI gap analysis to job results", async () => {
+    const db = memoryDb();
+    saveSkill(db, createSkill({
+      name: "AI Automation", category: "automation", description: "Build AI agent workflows.",
+      level: "basic", enabled: true, tags: ["ai", "automation", "agent"],
+    }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const inference = { chat: vi.fn(async () => ({
+      message: { content: JSON.stringify({
+        requiredSkills: ["AI automation", "API integration"],
+        matchedOwnerSkills: ["AI Automation"],
+        learningGaps: ["API integration"],
+        aiAssistableGaps: ["API integration"],
+        humanCriticalGaps: ["Validate security and API access"],
+        recommendedNextSteps: ["Learn API authentication foundations"],
+        fitBand: "partial", confidence: "medium",
+        limitations: ["Owner must verify the listing and skill requirements"],
+        requiresHumanReview: true,
+      }) },
+    })) };
+    const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
+    const result = JSON.parse(await tool.execute({
+      keyword: "AI agent", count: 5, includeAiSkillAssessment: true,
+    }, { db, inference } as never));
+    expect(result.opportunities[0].skillFit.aiAssessment.fitBand).toBe("partial");
+    expect(result.opportunities[0].skillFit.aiAssessment.aiAssistableGaps).toContain("API integration");
+    expect(inference.chat).toHaveBeenCalledTimes(1);
+    expect(inference.chat.mock.calls[0][1]).toMatchObject({ workload: "coding" });
+  });
+
+  it("does not claim AI skill fit when AI assessment is not requested", async () => {
+    const db = memoryDb();
+    saveSkill(db, createSkill({
+      name: "AI Automation", category: "automation", description: "Build AI agent workflows.",
+      level: "basic", enabled: true, tags: ["ai", "automation", "agent"],
+    }));
+    const fetcher = vi.fn(async () => new Response(JSON.stringify(jobicyPayload), { status: 200 }));
+    const tool = createOpportunitySearchTool(fetcher as unknown as typeof fetch, { AUTOMATON_ENABLE_JOBICY: "1" });
+    const result = JSON.parse(await tool.execute({ keyword: "AI agent", count: 5 }, { db } as never));
+    expect(result.opportunities[0].skillFit).toBeDefined();
+    expect(result.opportunities[0].skillFit.aiAssessment).toBeUndefined();
   });
 
   it("archives reports and supports saved-search management in the local database", async () => {
