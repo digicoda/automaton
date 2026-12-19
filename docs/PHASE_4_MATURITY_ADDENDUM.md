@@ -61,3 +61,7 @@ No external provider, paid API, automatic outreach, or production execution is e
 - Unsupported market behavior with no silent currency conversion.
 - Proposal price remains null until owner entry.
 - Lead review readiness and non-contact authorization boundary.
+
+## Full job-listing text extraction
+
+New module: `src/client-workflow/job-listing.ts`. When the source connector or owner provides the original public listing text, the parser now analyzes up to 12,000 characters in addition to the structured record fields. It preserves the existing explicit-versus-mentioned distinction, reports whether the text was truncated, and never applies or claims qualification automatically. The original listing URL and contents still require human review.
