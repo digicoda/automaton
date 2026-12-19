@@ -30,9 +30,16 @@ const INDEX = "phase4:projects:index:v1";
 const MAX_PROJECTS = 200;
 const MAX_PROJECT_BYTES = 100_000;
 
-export function createProjectFromProposal(proposal: ProposalDraft, now = new Date()): ManagedProject {
+export function createProjectFromProposal(
+  proposal: ProposalDraft,
+  ownerApproved: boolean,
+  now = new Date(),
+): ManagedProject {
+  if (ownerApproved !== true) {
+    throw new Error("Project creation requires explicit owner approval of the proposal scope.");
+  }
   if (proposal.status !== "draft" || !proposal.ownerReviewRequired) {
-    throw new Error("Project creation requires a valid owner-reviewed proposal draft.");
+    throw new Error("Project creation requires a valid proposal draft.");
   }
   if (proposal.milestones.length === 0 || proposal.deliverables.length === 0) {
     throw new Error("Project requires milestones and deliverables.");
