@@ -92,6 +92,7 @@ export function updateProjectTask(
   status: ProjectTaskStatus,
   blocker: string | null = null,
   now = new Date(),
+  qaReleaseReady = false,
 ): ManagedProject {
   const index = project.tasks.findIndex((task) => task.id === taskId);
   if (index < 0) throw new Error("Project task not found.");
@@ -101,6 +102,9 @@ export function updateProjectTask(
   }
   if (status === "completed" && current.dependsOn.some((id) => project.tasks.find((task) => task.id === id)?.status !== "completed")) {
     throw new Error("Task dependencies must be completed before this task can be completed.");
+  }
+  if (taskId === "task-final-qa" && status === "completed" && qaReleaseReady !== true) {
+    throw new Error("Final QA cannot be completed until the QA release gate reports ready.");
   }
   if (status === "blocked" && (!blocker || blocker.trim().length < 5 || blocker.length > 300)) {
     throw new Error("Blocked tasks require a bounded explanation.");
@@ -112,7 +116,7 @@ export function updateProjectTask(
   const nextStatus: ProjectStatus = tasks.every((task) => task.status === "completed")
     ? "completed"
     : tasks.some((task) => task.status === "blocked") ? "on_hold"
-    : tasks.every((task) => task.status === "cancelled") ? "cancelled" : "active";
+    : tasks.every((task) => task.status === "completed" || task.status === "cancelled") ? "cancelled" : "active";
   return { ...project, tasks, status: nextStatus, updatedAt: now.toISOString() };
 }
 
@@ -150,6 +154,9 @@ function validateProject(project: ManagedProject): void {
     ids.add(task.id);
     if (!Array.isArray(task.dependsOn) || task.dependsOn.some((id) => id === task.id)) throw new Error("Invalid task dependency.");
     if (task.status === "blocked" && !task.blocker) throw new Error("Blocked task requires a blocker explanation.");
+  }
+  for (const task of project.tasks) {
+    if (task.dependsOn.some((dependency) => !ids.has(dependency))) throw new Error("Project task references an unknown dependency.");
   }
   if (!Number.isFinite(Date.parse(project.createdAt)) || !Number.isFinite(Date.parse(project.updatedAt))) {
     throw new Error("Invalid project timestamps.");
