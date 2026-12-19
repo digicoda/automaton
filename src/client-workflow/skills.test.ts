@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  assessSkillWithAI, createSkill, deleteSkill, getSkill, listSkills, matchJobToSkills,
+  assessJobSkillFitWithAI, assessSkillWithAI, createSkill, deleteSkill, getSkill, listSkills, matchJobToSkills, parseAiJobSkillAssessment,
   parseSkillAssessment, saveSkill, updateSkill,
 } from "./skills.js";
 import type { InferenceClient, ResearchRecord } from "../types.js";
@@ -60,6 +60,22 @@ describe("AI skill intelligence", () => {
     expect(() => parseSkillAssessment('{"aiAssistability":"high"}', "WordPress")).toThrow();
   });
 
+  it("compares job requirements with the owner skill registry and validates AI gaps", () => {
+    const assessment = parseAiJobSkillAssessment(JSON.stringify({
+      requiredSkills: ["WordPress", "Accessibility"], matchedOwnerSkills: ["WordPress"],
+      learningGaps: ["Accessibility"], aiAssistableGaps: ["Accessibility"],
+      humanCriticalGaps: ["Accessibility review"], recommendedNextSteps: ["Learn accessibility foundations"],
+      fitBand: "partial", confidence: "medium", limitations: ["Human review required"], requiresHumanReview: true,
+    }), "job-1", [skill()]);
+    expect(assessment.matchedOwnerSkills).toEqual(["WordPress"]);
+    expect(assessment.aiAssistableGaps).toEqual(["Accessibility"]);
+    expect(() => parseAiJobSkillAssessment(JSON.stringify({
+      requiredSkills: ["WordPress"], matchedOwnerSkills: ["Fake skill"], learningGaps: [],
+      aiAssistableGaps: ["Fake skill"], humanCriticalGaps: [], recommendedNextSteps: [],
+      fitBand: "strong", confidence: "high", limitations: [], requiresHumanReview: true,
+    }), "job-1", [skill()])).toThrow();
+  });
+
   it("forces local-only workload for AI assessment", async () => {
     let captured: unknown;
     const inference = {
@@ -75,6 +91,9 @@ describe("AI skill intelligence", () => {
     } as unknown as InferenceClient;
     const result = await assessSkillWithAI(inference, skill());
     expect(result.skillName).toBe("WordPress");
+    expect(captured).toMatchObject({ workload: "coding" });
+    const jobAssessment = await assessJobSkillFitWithAI(inference, job, [skill()]);
+    expect(jobAssessment.jobId).toBe("job-1");
     expect(captured).toMatchObject({ workload: "coding" });
   });
 });
