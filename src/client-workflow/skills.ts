@@ -163,10 +163,14 @@ export async function assessSkillWithAI(
       }),
     },
   ], { workload: "coding", temperature: 0.1, maxTokens: 900 });
-  return parseSkillAssessment(response.message.content, skill.name);
+  return parseSkillAssessment(response.message.content, skill.name, skill.level);
 }
 
-export function parseSkillAssessment(raw: string, expectedSkillName: string): SkillIntelligenceAssessment {
+export function parseSkillAssessment(
+  raw: string,
+  expectedSkillName: string,
+  currentLevel?: SkillLevel,
+): SkillIntelligenceAssessment {
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { throw new Error("AI skill assessment was not valid JSON."); }
   if (!isRecord(parsed)) throw new Error("AI skill assessment must be a JSON object.");
@@ -180,17 +184,23 @@ export function parseSkillAssessment(raw: string, expectedSkillName: string): Sk
   }
   const requiresHumanReview = parsed.requiresHumanReview === true;
   if (!requiresHumanReview) throw new Error("AI skill assessment must require human review.");
+  const guardedLearningDepth = learningDepth === "none" &&
+    currentLevel !== "proficient" && currentLevel !== "expert" ? "foundations" : learningDepth as LearningDepth;
+  const limitations = stringList(parsed.limitations, "limitations", 12);
+  if (guardedLearningDepth !== learningDepth) {
+    limitations.push("Safety guard: a beginner or basic/working-level profile must learn foundations even when AI can assist many tasks.");
+  }
   return {
     skillName: expectedSkillName,
     aiAssistability: aiAssistability as AiAssistability,
-    learningDepth: learningDepth as LearningDepth,
+    learningDepth: guardedLearningDepth,
     rationale: boundedText(parsed.rationale, "rationale", 1_000),
     aiAssistableTasks: stringList(parsed.aiAssistableTasks, "AI-assistable tasks", 12),
     humanCriticalTasks: stringList(parsed.humanCriticalTasks, "human-critical tasks", 12),
     prerequisites: stringList(parsed.prerequisites, "prerequisites", 12),
     suggestedPractice: stringList(parsed.suggestedPractice, "suggested practice", 12),
     suitableJobSignals: stringList(parsed.suitableJobSignals, "job signals", 12),
-    limitations: stringList(parsed.limitations, "limitations", 12),
+    limitations,
     confidence: confidence as "low" | "medium" | "high",
     requiresHumanReview: true,
   };
