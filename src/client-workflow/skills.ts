@@ -1,5 +1,6 @@
 import { ulid } from "ulid";
-import type { InferenceClient, ResearchRecord } from "../types.js";
+import type { InferenceClient } from "../types.js";
+import type { ResearchRecord } from "../research/types.js";
 
 export const SKILL_CATEGORIES = [
   "web_development", "wordpress", "ecommerce", "seo", "automation", "ai_tools",
@@ -204,11 +205,11 @@ export function matchJobToSkills(job: ResearchRecord, skills: readonly DigiCodaS
   const missing = enabled.filter((skill) => !matched.includes(skill) && skill.level === "not_started");
   const matchedNames = matched.map((skill) => skill.name);
   const missingNames = missing.map((skill) => skill.name);
-  const fitBand = matched.length === 0 ? "unknown" : missing.length === 0 ? "strong" : "partial";
+  const fitBand = matched.length === 0 ? "unknown" : "partial";
   return {
     jobId: job.recordId, jobTitle: job.title, matchedSkills: matchedNames, missingSkills: missingNames,
     aiAssistableGaps: [], humanLearningGaps: missingNames, fitBand,
-    reasons: matched.length ? ["Some owner-configured skill tags match the job text."] : ["No configured skill tags matched the job text."],
+    reasons: matched.length ? ["Some owner-configured skill tags match the job text; this is not a qualification verdict."] : ["No configured skill tags matched the job text."],
     limitations: [
       "Keyword matching is a shortlist only; job requirements may be missing or phrased differently.",
       "AI-assistable gap classification is not inferred from keywords; run a skill assessment and review it.",
