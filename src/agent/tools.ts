@@ -115,7 +115,7 @@ export function createBuiltinTools(sandboxId: string): AutomatonTool[] {
     {
       name: "manage_digicoda_skills",
       description: "Manage DigiCoda's owner-controlled skills inventory and ask local AI to assess a skill or compare a job with the saved skill profile. AI suggestions are advisory and require human review.",
-      category: "productivity",
+      category: "skills",
       riskLevel: "caution",
       parameters: {
         type: "object",
