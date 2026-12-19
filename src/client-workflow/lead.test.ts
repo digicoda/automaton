@@ -9,7 +9,11 @@ const record: ResearchRecord = {
   roleOrCategory: "WordPress", publishedAt: "2026-12-01T00:00:00.000Z", updatedAt: null,
   retrievedAt: "2026-12-02T00:00:00.000Z", sourceId: "test", sourceName: "Test source",
   sourceUrl: "https://example.com/request", attribution: "Test source",
-  evidence: [{ field: "organization", sourceUrl: "https://example.com/request", excerpt: "Example Ltd", observedAt: "2026-12-02T00:00:00.000Z" }],
+  evidence: [
+    { field: "organization", sourceUrl: "https://example.com/request", excerpt: "Example Ltd", observedAt: "2026-12-02T00:00:00.000Z" },
+    { field: "title", sourceUrl: "https://example.com/request", excerpt: "WordPress website speed and SEO audit", observedAt: "2026-12-02T00:00:00.000Z" },
+    { field: "request", sourceUrl: "https://example.com/request", excerpt: "Public request for a relevant service", observedAt: "2026-12-02T00:00:00.000Z" },
+  ],
   confidence: "high", limitations: [],
 };
 
@@ -18,6 +22,7 @@ describe("qualifyLead", () => {
     const lead = qualifyLead({
       record, configuredServices: ["wordpress", "technical_seo"], explicitServiceRequest: true,
       verifiedOrganization: true, evidenceReviewedAt: "2026-12-03T00:00:00.000Z",
+      signalEvidenceFields: { explicitServiceRequest: ["request"] },
     });
     expect(lead.matchedServices).toEqual(["wordpress", "technical_seo"]);
     expect(lead.assessment.score).toBe(60);
@@ -30,6 +35,13 @@ describe("qualifyLead", () => {
     expect(lead.assessment.score).toBe(0);
     expect(lead.verification).toBe("unverified");
     expect(lead.limitations.some((item) => item.includes("budget"))).toBe(true);
+  });
+
+  it("ignores positive signal flags unless matching evidence fields are supplied", () => {
+    const lead = qualifyLead({
+      record, configuredServices: [], explicitServiceRequest: true, observedTechnicalIssue: true,
+    });
+    expect(lead.assessment.score).toBe(0);
   });
 
   it("does not mark a non-company record as a verified organization", () => {
