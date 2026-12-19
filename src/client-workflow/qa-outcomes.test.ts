@@ -9,6 +9,7 @@ describe("QA outcomes and release gate", () => {
     const check = buildDeliveryQaChecklist(proposal, [])[0];
     expect(() => recordQaOutcome(check, "passed", null, "")).toThrow();
     expect(() => recordQaOutcome(check, "blocked", null, "x")).toThrow();
+    expect(() => recordQaOutcome(check, "passed", "local-artifact:../secrets.txt", "Reviewed")).toThrow();
     expect(recordQaOutcome(check, "passed", "local-artifact:reports/qa.json", "Verified")).toMatchObject({ status: "passed" });
     expect(recordQaOutcome(check, "not_applicable", null, "Out of approved scope")).toMatchObject({ status: "not_applicable" });
   });
