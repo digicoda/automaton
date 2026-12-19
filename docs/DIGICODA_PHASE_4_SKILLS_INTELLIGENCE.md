@@ -25,7 +25,7 @@ Assessments use the Phase 2 `coding` workload classification, which forces local
 
 ## Job fit
 
-Initial matching is conservative keyword/tag triage over Phase 3 job title, summary, role and industry. It does not infer qualifications, AI-assistable gaps, country eligibility, salary, or hiring likelihood. AI-assistable gaps stay empty until a separate reviewed skill assessment is attached. No job applications or messages are sent.
+Initial matching is conservative whole-term keyword/tag triage over Phase 3 job title, summary, role and industry. It does not infer qualifications, missing requirements, AI-assistable gaps, country eligibility, salary, or hiring likelihood. Optional AI job analysis extracts stated requirements, compares them with the owner registry, and separates learning gaps from AI-assistable and human-critical gaps. It is limited to five jobs per search, runs locally, and requires human review. Skill-fit summaries are included in JSON, CSV and Markdown exports. No job applications or messages are sent.
 
 ## Safety and quality
 
