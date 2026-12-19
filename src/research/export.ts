@@ -13,6 +13,7 @@ export interface OpportunityExportRow {
   sourceUrl: string;
   attribution: string;
   confidence: string;
+  skillFitSummary?: string | null;
   limitations: readonly string[];
 }
 
@@ -28,14 +29,14 @@ export function toOpportunityCsv(rows: readonly OpportunityExportRow[]): string 
   const headers = [
     "record_type", "title", "organization", "summary", "country", "location",
     "category", "published_at", "opportunity_type", "payment_status", "source",
-    "source_url", "attribution", "confidence", "limitations",
+    "source_url", "attribution", "confidence", "skill_fit_summary", "limitations",
   ];
   const lines = [headers.map(csvCell).join(",")];
   for (const row of rows) {
     lines.push([
       row.recordType, row.title, row.organization, row.summary, row.country, row.location,
       row.category, row.publishedAt, row.opportunityType, row.paymentStatus, row.source,
-      row.sourceUrl, row.attribution, row.confidence, row.limitations.join("; "),
+      row.sourceUrl, row.attribution, row.confidence, row.skillFitSummary, row.limitations.join("; "),
     ].map(csvCell).join(","));
   }
   return lines.join("\r\n");
@@ -69,6 +70,7 @@ export function toOpportunityMarkdown(input: {
       "- Location: " + markdownText(row.location || row.country || "Unknown"),
       "- Source: [" + markdownText(row.source) + "](" + safeMarkdownUrl(row.sourceUrl) + ")",
       "- Confidence: " + markdownText(row.confidence),
+      ...(row.skillFitSummary ? ["- Skill fit: " + markdownText(row.skillFitSummary)] : []),
       "",
       markdownText(row.summary || "No description supplied by source."),
       "",
