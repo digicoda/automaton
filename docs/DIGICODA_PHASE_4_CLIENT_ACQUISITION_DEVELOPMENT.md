@@ -46,8 +46,11 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 
 - `src/client-workflow/lead.ts`: deterministic configured-service matching and evidence-aware lead qualification.
 - `src/client-workflow/proposal.ts`: validated proposal draft and sequential milestone/QA task plan.
-- `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger using the existing local KV interface.
-- Corresponding unit tests cover unknown evidence, verification boundaries, no invented price, milestone validation, task dependencies, payload tampering, expiry, and replay prevention.
+- `src/client-workflow/client-brief.ts`: source-backed client brief that retains only dated HTTPS evidence and lists unknowns explicitly.
+- `src/client-workflow/communication.ts`: email, WhatsApp and platform application drafts with no recipient resolution or send capability.
+- `src/client-workflow/repository.ts`: bounded local lead/proposal persistence and capped workflow audit events using the existing KV interface.
+- `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger using the existing local KV interface; payloads must be JSON-safe.
+- Corresponding unit tests cover evidence boundaries, unknown facts, no invented price, milestone validation, task dependencies, message draft-only behavior, bounded persistence, payload tampering, expiry, replay prevention, and unsafe payload rejection.
 
 ## Not yet complete / release boundaries
 
