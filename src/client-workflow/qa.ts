@@ -127,7 +127,11 @@ export function summarizeQaReadiness(checks: readonly QaCheck[], outcomes: reado
 
 function isSafeEvidenceRef(value: string | null): boolean {
   if (typeof value !== "string" || !value.trim() || value.length > 300) return false;
-  if (/^local-artifact:[a-zA-Z0-9._/-]+$/.test(value)) return true;
+  if (value.startsWith("local-artifact:")) {
+    const path = value.slice("local-artifact:".length);
+    return /^[a-zA-Z0-9._/-]+$/.test(path) && !path.startsWith("/") &&
+      !path.split("/").some((part) => part === "." || part === "..");
+  }
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password;
