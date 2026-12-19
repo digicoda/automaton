@@ -21,7 +21,7 @@ export function extractJobRequirementsFromFullListing(
   const bounded = fullListingText.trim().slice(0, 12_000);
   const extraction = extractJobRequirements({
     ...job,
-    summary: [job.summary ?? "", bounded].filter(Boolean).join("\n"),
+    summary: [bounded, job.summary ?? ""].filter(Boolean).join("\n"),
   });
   return {
     ...extraction,
