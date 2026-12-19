@@ -64,7 +64,7 @@ export function qualifyLead(input: LeadQualificationInput): QualifiedLead {
   );
 
   const evidenceReviewed = typeof input.evidenceReviewedAt === "string" &&
-    Number.isFinite(Date.parse(input.evidenceReviewedAt));
+    Number.isFinite(Date.parse(input.evidenceReviewedAt)) && Date.parse(input.evidenceReviewedAt) <= Date.now();
   const verifiedOrganization = input.verifiedOrganization === true &&
     record.recordType === "company" && record.evidence.some((item) => item.field === "organization");
   const verifiedWebsite = input.verifiedWebsite === true &&
