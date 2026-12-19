@@ -53,7 +53,7 @@ Phase 4 converts evidence from the Phase 3 Business Research Engine into a contr
 - `src/client-workflow/communication.ts`: email, WhatsApp and platform application drafts with no recipient resolution or send capability.
 - `src/client-workflow/repository.ts`: bounded local lead/proposal persistence and capped workflow audit events using the existing KV interface.
 - `src/client-workflow/qa.ts`: service-aware delivery QA checklists plus evidence-backed QA outcomes and a release-readiness gate; checklist generation does not claim tests were executed.
-- `src/client-workflow/project.ts`: bounded persisted project/task lifecycle with dependency enforcement, blocker tracking and explicit owner approval before project creation.
+- `src/client-workflow/project.ts`: bounded persisted project/task lifecycle with dependency enforcement, blocker tracking, explicit owner approval before project creation, and a final-QA completion gate tied to QA release readiness.
 - `src/client-workflow/skills.ts`: custom skill registry, local AI skill assessments, job-skill gap analysis and conservative keyword matching.
 - `src/agent/tools.ts`: `manage_digicoda_skills` agent tool exposes skill add/list/update/remove/assessment and job-fit actions.
 - `src/connectors/opportunities.ts`: job research includes a skill keyword shortlist; optional AI gap analysis is capped at five jobs and uses local inference only.
