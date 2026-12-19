@@ -210,7 +210,7 @@ export function parseSkillAssessment(
 export function matchJobToSkills(job: ResearchRecord, skills: readonly DigiCodaSkill[]): SkillJobFit {
   const text = [job.title, job.summary ?? "", job.roleOrCategory ?? "", job.industry ?? ""].join(" ").toLowerCase();
   const enabled = skills.filter((skill) => skill.enabled);
-  const matched = enabled.filter((skill) => skill.tags.some((tag) => text.includes(tag)) || text.includes(skill.name.toLowerCase()));
+  const matched = enabled.filter((skill) => skill.tags.some((tag) => containsTerm(text, tag)) || containsTerm(text, skill.name.toLowerCase()));
   const missing = enabled.filter((skill) => !matched.includes(skill) && skill.level === "not_started");
   const matchedNames = matched.map((skill) => skill.name);
   const missingNames = missing.map((skill) => skill.name);
@@ -334,6 +334,10 @@ function stringList(value: unknown, field: string, max: number): string[] {
 function normalizeTags(value: unknown): string[] {
   if (!Array.isArray(value) || value.length > 30) throw new Error("Tags must contain at most 30 items.");
   return [...new Set(value.map((tag) => boundedText(tag, "tag", 50).toLowerCase()))];
+}
+function containsTerm(text: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\function slugify(value: string): string {");
+  return new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, "i").test(text);
 }
 function slugify(value: string): string {
   const slug = value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
