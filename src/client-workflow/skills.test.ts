@@ -115,6 +115,15 @@ describe("job-to-skill shortlist", () => {
     expect(fit.limitations.some((item) => item.includes("shortlist"))).toBe(true);
   });
 
+  it("does not match short skill tags inside unrelated words", () => {
+    const aiSkill = createSkill({
+      name: "AI", category: "ai_tools", description: "AI tools",
+      level: "basic", enabled: true, tags: ["ai"],
+    });
+    const unrelated = { ...job, title: "Maintain a website", summary: "Routine maintenance" } as ResearchRecord;
+    expect(matchJobToSkills(unrelated, [aiSkill]).matchedSkills).toEqual([]);
+  });
+
   it("does not mark unknown missing skills as AI-assistable", () => {
     const unstarted = createSkill({
       name: "Magento", category: "ecommerce", description: "Magento storefront operations.",
