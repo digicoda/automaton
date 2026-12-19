@@ -88,13 +88,20 @@ describe("research aggregation and coverage", () => {
     expect(result.coverage[0]?.countryCoverage).toBe("unknown");
   });
 
-  it("rejects records with unapproved hosts and applies the global result limit", async () => {
-    const many = source({ search: vi.fn(async () => [item("one"), item("two"), item("three"), {
+  it("rejects records with unapproved hosts", async () => {
+    const many = source({ search: vi.fn(async () => [item("one"), item("two"), {
       ...item("bad", "https://evil.example/steal"),
     }]) });
-    const result = await runResearch(brief({ maxResults: 2 }), [many], { retrievedAt });
+    const result = await runResearch(brief({ maxResults: 5 }), [many], { retrievedAt });
     expect(result.records).toHaveLength(2);
     expect(result.invalidRecords).toBe(1);
+  });
+
+  it("applies the global result limit across approved sources", async () => {
+    const first = source({ id: "first", search: vi.fn(async () => [item("one"), item("two")]) });
+    const second = source({ id: "second", search: vi.fn(async () => [item("three"), item("four")]) });
+    const result = await runResearch(brief({ maxResults: 3 }), [first, second], { retrievedAt });
+    expect(result.records).toHaveLength(3);
   });
 
   it("reports unsupported requested record types per source", async () => {
