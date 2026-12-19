@@ -109,7 +109,11 @@ function readRequest(db: ApprovalKVStore, id: string): ApprovalRequest | null {
   if (!raw) return null;
   try {
     const item = JSON.parse(raw) as ApprovalRequest;
-    return item.id === id && isAction(item.action) && typeof item.payloadDigest === "string" ? item : null;
+    const validStatus = ["pending", "approved", "consumed", "rejected", "expired"].includes(item.status);
+    return item.id === id && isAction(item.action) && validStatus &&
+      typeof item.summary === "string" && item.summary.length >= 5 && item.summary.length <= 300 &&
+      typeof item.payloadDigest === "string" && /^[a-f0-9]{64}$/.test(item.payloadDigest) &&
+      Number.isFinite(Date.parse(item.createdAt)) && Number.isFinite(Date.parse(item.expiresAt)) ? item : null;
   } catch { return null; }
 }
 function readIds(db: ApprovalKVStore): string[] {
