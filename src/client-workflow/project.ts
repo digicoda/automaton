@@ -105,6 +105,9 @@ export function updateProjectTask(
   if (current.status === "completed" || current.status === "cancelled") {
     throw new Error("Completed/cancelled tasks are terminal and cannot be silently reopened.");
   }
+  if (current.status === "blocked" && status === "completed") {
+    throw new Error("A blocked task must return to in_progress after the blocker is resolved before completion.");
+  }
   if (status === "completed" && current.dependsOn.some((id) => project.tasks.find((task) => task.id === id)?.status !== "completed")) {
     throw new Error("Task dependencies must be completed before this task can be completed.");
   }
