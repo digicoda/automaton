@@ -1,0 +1,61 @@
+# DigiCoda Automaton — Phase 4: Client Acquisition & Development
+
+## Purpose
+
+Phase 4 converts evidence from the Phase 3 Business Research Engine into a controlled client workflow: qualify leads, prepare a public-fact research brief, draft proposals, plan delivery tasks, and preserve explicit owner approval boundaries. It does not send messages, apply to platforms, publish content, purchase services, or execute client work automatically.
+
+## Architecture and integration
+
+- **Phase 2 inference policy:** general/unclassified, coding, and development workloads remain local. Hosted free providers are not used for confidential client information, code, credentials, or private project files. No paid fallback is introduced.
+- **Phase 3 research:** consume normalized `ResearchRecord` data and retained evidence/source attribution. Do not duplicate opportunity discovery or infer missing country, budget, buying intent, or payment eligibility.
+- **Phase 4 workflow:** deterministic lead qualification, proposal drafting, project task planning, and an exact-payload approval ledger.
+- **Phase 6 readiness:** workflow types are UI-independent so a future desktop/web dashboard can present leads, proposals, tasks, and pending approvals.
+
+## Workstreams
+
+| ID | Workstream | Status |
+|---|---|---|
+| 4.1 | Lead intake and Phase 3 record reuse | Initial library API implemented |
+| 4.2 | Evidence-based lead qualification and service matching | Initial implementation |
+| 4.3 | Client research brief from verified public facts | Planned; avoid claims unsupported by evidence |
+| 4.4 | WordPress, WooCommerce, PrestaShop, Magento, web and SEO service matching | Initial configurable keyword matching; human review required |
+| 4.5 | Proposal and quotation drafts | Initial draft builder; price owner-entered only |
+| 4.6 | Email/WhatsApp/platform communication drafts | Planned; no sending |
+| 4.7 | Project milestones and task planning | Initial sequential task planner |
+| 4.8 | Safe development workspace and restricted execution | Reuse Phase 1 local workspace; deeper sandbox remains pending |
+| 4.9 | QA/test and delivery checklist integration | Initial final-QA task; service-specific runners planned |
+| 4.10 | Exact-payload, expiring, one-time approval ledger | Initial library API; not yet wired to external action executors |
+| 4.11 | Local persistence, exports and audit history | Approval KV storage API implemented; broader workflow persistence pending |
+| 4.12 | Provider/source integration and reliability | No new external provider enabled |
+| 4.13 | Documentation, security and commercial readiness | This scope and boundary document |
+
+## Safety invariants
+
+1. Lead scores are review-priority indicators only, not predictions of conversion or willingness to pay.
+2. Do not infer budgets, revenue, personal contacts, decision-makers, or purchase intent.
+3. Service matching is a deterministic keyword hint, not an autonomous diagnosis.
+4. Proposal prices are absent unless explicitly supplied by the owner. No market pricing is invented.
+5. Every proposal remains a draft and requires owner review of scope, assumptions, exclusions, taxes, IP, payment terms, and acceptance criteria.
+6. External actions require an approval request bound to a stable digest of the exact payload. Approval expires after 15 minutes and can be consumed once.
+7. The approval ledger does not itself send, publish, apply, purchase, or execute anything. A future executor must consume the approval immediately before the side effect and must re-check the exact payload.
+8. No secrets or client payloads are stored in the approval ledger; only a SHA-256 digest and bounded summary are persisted.
+9. Keep client secrets, private files, source code, and credentials local. Hosted free inference must not receive them.
+10. No new paid API, scraping, login-wall access, or unapproved connector is added.
+
+## Implemented modules
+
+- `src/client-workflow/lead.ts`: deterministic configured-service matching and evidence-aware lead qualification.
+- `src/client-workflow/proposal.ts`: validated proposal draft and sequential milestone/QA task plan.
+- `src/client-workflow/approval.ts`: expiring one-time exact-payload approval ledger using the existing local KV interface.
+- Corresponding unit tests cover unknown evidence, verification boundaries, no invented price, milestone validation, task dependencies, payload tampering, expiry, and replay prevention.
+
+## Not yet complete / release boundaries
+
+The first implementation slice is not the whole Phase 4. A source-backed client research brief, communication draft templates, persistent lead/project repositories, audit event stream, service-specific QA runners, and UI/executor integration remain to be implemented. No external side effect is currently exposed through these modules. The local owner must still run the live Ollama/Groq acceptance checks when their machine and credentials are available.
+
+## Acceptance criteria
+
+- TypeScript typecheck, ESLint, build, and full Vitest suite pass on the exact PR head.
+- Tests prove the score is deterministic, missing facts stay unknown, prices are never invented, invalid proposal fields are rejected, and approval cannot be replayed or applied to a changed payload.
+- Existing Phase 1–3 tests remain green.
+- No paid service, new data connector, automatic outreach, or repository merge is introduced.
