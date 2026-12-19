@@ -28,6 +28,11 @@ describe("proposal drafts", () => {
     expect(draft.limitations[0]).toContain("no proposal has been sent");
   });
 
+  it("rejects proposals without scope or deliverables", () => {
+    expect(() => createProposalDraft({ ...input, scope: [] })).toThrow();
+    expect(() => createProposalDraft({ ...input, deliverables: [] })).toThrow();
+  });
+
   it("rejects invalid milestone acceptance criteria and price", () => {
     expect(() => createProposalDraft({ ...input, milestones: [{ name: "Audit", acceptanceCriteria: [] }] })).toThrow();
     expect(() => createProposalDraft({ ...input, price: { amount: -1, currency: "PKR", paymentTerms: "advance" } })).toThrow();
