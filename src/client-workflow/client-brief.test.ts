@@ -15,6 +15,10 @@ const lead = {
 } as unknown as QualifiedLead;
 
 describe("buildClientResearchBrief", () => {
+  it("rejects an invalid primary source URL", () => {
+    expect(() => buildClientResearchBrief({ ...lead, sourceUrl: "http://example.com" })).toThrow(/HTTPS source/);
+  });
+
   it("keeps only dated HTTPS evidence and explicitly lists unknowns", () => {
     const brief = buildClientResearchBrief(lead);
     expect(brief.evidenceFacts).toHaveLength(1);
