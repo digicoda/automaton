@@ -70,8 +70,9 @@ describe("managed client projects", () => {
     expect(() => updateProjectTask(project, "task-1", "blocked")).toThrow(/explanation/);
     const blocked = updateProjectTask(project, "task-1", "blocked", "Waiting for approved staging access");
     expect(blocked.status).toBe("on_hold");
-    expect(() => updateProjectTask(blocked, "task-1", "completed")).toThrow(/dependencies/);
-    const completed = updateProjectTask(updateProjectTask(project, "task-1", "completed"), "task-2", "completed");
+    expect(() => updateProjectTask(blocked, "task-1", "completed")).toThrow(/blocked task must return/);
+    const unblocked = updateProjectTask(blocked, "task-1", "in_progress");
+    const completed = updateProjectTask(updateProjectTask(unblocked, "task-1", "completed"), "task-2", "completed");
     expect(() => updateProjectTask(completed, "task-1", "in_progress")).toThrow(/terminal/);
   });
 });
